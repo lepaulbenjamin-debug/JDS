@@ -174,8 +174,11 @@ function pageDuTheme(theme, page, autres) {
   const nombre = questionsDeBase().filter((q) => q.theme === theme.id).length;
   const url = `${SITE_URL}/${page.adresse}/`;
   const titreCourt = `Quiz ${page.titre}`;
+  // Google coupe un titre vers 60 caractères et une description vers 155 : le
+  // nom du site n'est donc pas répété au bout, et ce qui décide à cliquer passe
+  // avant la présentation du thème.
   const titre = `${majuscule(titreCourt)} : ${nombre} questions à jouer entre amis`;
-  const description = `${page.intro} ${nombre} questions à jouer à plusieurs sur vos téléphones, gratuitement et sans inscription.`;
+  const description = `${nombre} questions à jouer à plusieurs, chacun sur son téléphone. Gratuit, sans inscription. ${page.intro}`;
 
   const exemples = exemplesDuTheme(theme.id).map((q, rang) => `
       <details class="question">
@@ -206,7 +209,7 @@ function pageDuTheme(theme, page, autres) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f1116">
 
-<title>${echapper(titre)} | Quiz entre amis</title>
+<title>${echapper(titre)}</title>
 <meta name="description" content="${echapper(description)}">
 <link rel="canonical" href="${url}">
 

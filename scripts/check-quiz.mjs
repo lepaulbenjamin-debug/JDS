@@ -4305,6 +4305,8 @@ test('le site généré : chiffres justes, liens qui mènent quelque part, sitem
       assert.ok(urls.includes(`https://www.quizentreamis.fr/${page.adresse}/`));
       const html = await lire(join(sortie, page.adresse, 'index.html'), 'utf8');
       assert.match(html, new RegExp(`<link rel="canonical" href="https://www.quizentreamis.fr/${page.adresse}/">`));
+      const titre = html.match(/<title>([^<]*)<\/title>/)[1];
+      assert.ok(titre.length <= 80, `titre trop long (${titre.length}) : ${titre}`);
     }
   } finally {
     await rm(sortie, { recursive: true, force: true });

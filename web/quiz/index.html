@@ -2,10 +2,28 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>
+// « quizentreamis.fr/jouer », tapé sans la barre finale : les adresses relatives
+// ci-dessous viseraient la racine du site, et la page s'ouvrirait nue. On garde
+// ce qui suit l'adresse, le code du salon peut y être.
+if (/\/jouer$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12141c">
-<meta name="description" content="Le quiz de soirée où chaque téléphone devient un pupitre et où l'animateur, c'est l'appli. Questions, estimations, classements et rafales, avec des jokers pour renverser la table.">
-<title>Quiz entre amis</title>
+<meta name="description" content="Créez une partie, partagez le code, jouez à plusieurs : chacun répond sur son téléphone et l’appli anime. Gratuit, sans inscription.">
+<title>Jouer à un quiz en ligne à plusieurs | Quiz entre amis</title>
+<meta name="apple-mobile-web-app-title" content="Quiz entre amis">
+<link rel="canonical" href="https://www.quizentreamis.fr/jouer/">
+<!-- L'aperçu du lien d'invitation, quand on l'envoie dans une conversation. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quiz entre amis">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="On joue ? Rejoins la partie sur Quiz entre amis">
+<meta property="og:description" content="Ton téléphone devient ton pupitre. Rien à installer, aucun compte à créer.">
+<meta property="og:image" content="https://www.quizentreamis.fr/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
