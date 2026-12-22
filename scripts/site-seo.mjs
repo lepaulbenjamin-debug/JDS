@@ -17,6 +17,7 @@ import { join } from 'node:path';
 
 import { QUESTIONS, THEMES } from '../web/quiz/js/questions.js';
 import { entierEnLettres } from './nombres.mjs';
+import { QUESTIONS_DU_SITE, compterDuSite } from './questions-du-site.mjs';
 
 export const SITE_URL = 'https://www.quizentreamis.fr';
 
@@ -170,6 +171,27 @@ const PIED = `<footer>
   </div>
 </footer>`;
 
+/** Les questions écrites pour la page, réponse sous le doigt. */
+function questionsAPoser(contenu, nombre) {
+  let rang = 0;
+  const parties = contenu.parties.map(([titre, liste]) => `
+      <h3 class="partie">${echapper(titre)}</h3>${liste.map(([question, reponse, note]) => `
+      <details class="question">
+        <summary>${rang += 1}. ${echapper(question)}</summary>
+        <p><b>${echapper(reponse)}.</b> ${echapper(note)}</p>
+      </details>`).join('')}`).join('');
+  return `
+  <section>
+    <div class="enveloppe">
+      <h2>${nombre} questions avec réponses, à poser tout de suite</h2>
+      <p class="chapo">Touchez une question pour voir la réponse. Aucune n’est dans le jeu : vous pourrez y jouer ensuite sans rien connaître d’avance.</p>
+      <p>${echapper(contenu.conseil)}</p>
+${parties}
+    </div>
+  </section>
+`;
+}
+
 function pageDuTheme(theme, page, autres) {
   const nombre = questionsDeBase().filter((q) => q.theme === theme.id).length;
   const url = `${SITE_URL}/${page.adresse}/`;
@@ -177,8 +199,13 @@ function pageDuTheme(theme, page, autres) {
   // Google coupe un titre vers 60 caractères et une description vers 155 : le
   // nom du site n'est donc pas répété au bout, et ce qui décide à cliquer passe
   // avant la présentation du thème.
-  const titre = `${majuscule(titreCourt)} : ${nombre} questions à jouer entre amis`;
-  const description = `${nombre} questions à jouer à plusieurs, chacun sur son téléphone. Gratuit, sans inscription. ${page.intro}`;
+  const contenu = QUESTIONS_DU_SITE[theme.id];
+  const aPoser = contenu ? compterDuSite(contenu) : 0;
+  const titre = contenu ? contenu.titre.replace('{n}', aPoser)
+    : `${majuscule(titreCourt)} : ${nombre} questions à jouer entre amis`;
+  const description = contenu
+    ? `${contenu.accroche.replace('{n}', aPoser)} À lire, ou à jouer à plusieurs sur vos téléphones, gratuitement.`
+    : `${nombre} questions à jouer à plusieurs, chacun sur son téléphone. Gratuit, sans inscription. ${page.intro}`;
 
   const exemples = exemplesDuTheme(theme.id).map((q, rang) => `
       <details class="question">
@@ -249,9 +276,10 @@ ${ENTETE}
     </div>
   </div>
 
+${contenu ? questionsAPoser(contenu, aPoser) : ''}
   <section>
     <div class="enveloppe">
-      <h2>Trois questions pour s’échauffer</h2>
+      <h2>${contenu ? 'Trois questions tirées du jeu' : 'Trois questions pour s’échauffer'}</h2>
       <p class="chapo">Un avant-goût du thème. Touchez une question pour voir les propositions, la réponse et son explication.</p>
 ${exemples}
     </div>

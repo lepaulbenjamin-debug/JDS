@@ -4268,6 +4268,33 @@ test('chaque thème du jeu de base a sa page, avec trois questions de vitrine', 
   }
 });
 
+test('les questions écrites pour le site ne dévoilent rien du jeu ni des packs', async () => {
+  const { QUESTIONS_DU_SITE, compterDuSite } = await import('./questions-du-site.mjs');
+  const normal = (t) => t.toLowerCase().replace(/[^a-zà-ÿ0-9]/g, '');
+  const jeu = new Set();
+  const noter = (q) => {
+    jeu.add(normal(q.texte));
+    for (const n of q.niveaux ?? []) jeu.add(normal(n.texte));
+    for (const a of q.affirmations ?? []) jeu.add(normal(a.texte));
+  };
+  QUESTIONS.forEach(noter);
+  for (const f of nodeFs.readdirSync('packs').filter(estUnFichierDePack)) {
+    JSON.parse(nodeFs.readFileSync(join('packs', f), 'utf8')).questions.forEach(noter);
+  }
+  const vues = new Set();
+  for (const [theme, contenu] of Object.entries(QUESTIONS_DU_SITE)) {
+    assert.ok(THEMES.some((t) => t.id === theme), `thème inconnu : ${theme}`);
+    assert.ok(compterDuSite(contenu) >= 15, `${theme} : page trop mince`);
+    for (const [question, reponse, note] of contenu.parties.flatMap(([, liste]) => liste)) {
+      assert.ok(question && reponse && note?.length > 5, `${theme} : entrée incomplète, « ${question} »`);
+      assert.ok(!jeu.has(normal(question)), `déjà dans le jeu : ${question}`);
+      assert.ok(!vues.has(normal(question)), `en double sur le site : ${question}`);
+      vues.add(normal(question));
+      if (theme === 'fake') assert.match(reponse, /^(Vrai|Faux)$/, question);
+    }
+  }
+});
+
 test('le site généré : chiffres justes, liens qui mènent quelque part, sitemap complet', async () => {
   const { mkdtemp, cp, readFile: lire, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
