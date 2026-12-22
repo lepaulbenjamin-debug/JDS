@@ -293,7 +293,11 @@ function fournisseurOpenAI(voixDemandee) {
 export const VOIX_ELEVENLABS = {
   // « Cartoon Hero » : retenue à l'écoute, parmi douze voix françaises, comme
   // la plus « animateur de soirée ».
-  troy: { voiceId: '4TfTGcPwoefWe878B0rm', nom: 'Troy' },
+  // Le modèle est fixé avec la voix, et non laissé à la ligne de commande : il
+  // entre dans l'empreinte, et une relance sur un autre modèle referait toute la
+  // banque — ou pire, la finirait dans un autre grain. « Turbo » a été retenu à
+  // l'écoute contre eleven_v4 : à peine moins fin, deux fois moins cher.
+  troy: { voiceId: '4TfTGcPwoefWe878B0rm', nom: 'Troy', modele: 'eleven_v4_turbo' },
 };
 
 /**
@@ -322,9 +326,14 @@ export function reglagesDe(id) {
  */
 const graineDe = (id) => createHash('sha1').update(id).digest().readUInt32BE(0);
 
-export function fournisseurElevenLabs(nomCourt, { modele = process.env.ELEVENLABS_MODEL ?? 'eleven_v4' } = {}) {
+export function fournisseurElevenLabs(nomCourt, options = {}) {
   const voix = VOIX_ELEVENLABS[nomCourt];
   if (!voix) throw new Error(`Voix ElevenLabs inconnue : ${nomCourt}`);
+  const modele = options.modele ?? process.env.ELEVENLABS_MODEL ?? voix.modele ?? 'eleven_v4';
+  // Un plafond en caractères pour la campagne (ELEVENLABS_BUDGET) : garder de
+  // quoi faire des essais d'ici le renouvellement, plutôt que tout brûler.
+  const budget = Number(options.budget ?? process.env.ELEVENLABS_BUDGET ?? Infinity);
+  let depenses = 0;
   const cle = process.env.ELEVENLABS_API_KEY;
   if (!cle) {
     throw new Error('ELEVENLABS_API_KEY n’est pas définie (ou passez --blanc pour un essai).');
@@ -340,6 +349,11 @@ export function fournisseurElevenLabs(nomCourt, { modele = process.env.ELEVENLAB
     signature: (id) => `elevenlabs|${modele}|${voix.voiceId}|${JSON.stringify(reglagesDe(id))}`,
 
     async rendre(texte, id, essais = 5) {
+      if (depenses + texte.length > budget) {
+        throw new Error(`Plafond de ${budget} caractères atteint pour cette campagne. `
+          + 'Relancer la même commande reprendra là où ça s’est arrêté.');
+      }
+      depenses += texte.length;
       for (let essai = 1; ; essai += 1) {
         try {
           const res = await fetch(
@@ -429,6 +443,9 @@ async function ecrireLIndex(nouveauDefaut) {
     if (!entree.isDirectory()) continue;
     const manifeste = await manifestePrecedent(join(BANQUES, entree.name));
     if (!manifeste?.clips) continue;
+    // `complet` n'existe que depuis les banques ElevenLabs : une banque plus
+    // ancienne, sans le champ, a toujours été livrée entière.
+    if (manifeste.complet === false) continue;
     voix.push({ id: entree.name, nom: manifeste.voix ?? entree.name });
   }
   voix.sort((a, b) => a.id.localeCompare(b.id));
@@ -493,6 +510,10 @@ export async function produire({ racine, clips, fournisseur, tout, blanc }) {
   const manifeste = {
     voix: fournisseur.nom, id: fournisseur.id,
     format: fournisseur.extension,
+    // Une banque à moitié faite n'est pas proposée aux joueurs : l'animateur y
+    // passerait à la voix du téléphone au milieu d'une phrase sur deux. Le
+    // drapeau est posé à la fin, une fois tous les clips comptés.
+    complet: false,
     clips: tout ? {} : garder(ancien?.clips),
     empreintes: tout ? {} : garder(ancien?.empreintes),
   };
@@ -556,6 +577,8 @@ export async function produire({ racine, clips, fournisseur, tout, blanc }) {
   } catch (erreur) {
     panne = erreur;
   }
+
+  manifeste.complet = !panne && clips.every((c) => manifeste.clips[c.id] !== undefined);
 
   // Le manifeste est écrit même après une panne : c'est lui qui porte les
   // empreintes, donc lui qui permet de relancer sans tout refaire. Sans ça, une

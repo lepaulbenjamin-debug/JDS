@@ -69,8 +69,12 @@ async function taillerLesVoix() {
     : demande ? demande.split(',').map((v) => v.trim()).filter(Boolean)
       : [index.defaut].filter(Boolean);
 
-  for (const voix of index.voix) {
-    if (!garder.includes(voix.id)) await rm(join(dossier, voix.id), { recursive: true, force: true });
+  // Tous les dossiers, et pas seulement ceux de l'index : une banque en cours de
+  // fabrication n'y figure pas, et finirait sinon dans le paquet sans servir.
+  for (const entree of await readdir(dossier, { withFileTypes: true })) {
+    if (entree.isDirectory() && !garder.includes(entree.name)) {
+      await rm(join(dossier, entree.name), { recursive: true, force: true });
+    }
   }
 
   const restantes = index.voix.filter((v) => garder.includes(v.id));

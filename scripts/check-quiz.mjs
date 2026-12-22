@@ -4182,6 +4182,30 @@ test('une génération coupée en route ne fait rien perdre de ce qui était pay
   assert.equal(produits, 1, 'la relance ne devait refaire que le clip reformulé');
 });
 
+test('une banque interrompue est marquée incomplète, et ne l’est plus une fois finie', async () => {
+  const { produire } = await import('./generate-audio.mjs');
+  const { mkdtemp, readFile: lire, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const racine = await mkdtemp(join(tmpdir(), 'banque-'));
+  try {
+    const clips = [{ id: 'a', texte: 'Alpha' }, { id: 'b', texte: 'Bravo' }];
+    const fournisseur = (casseSur) => ({
+      nom: 'essai', id: 'essai', extension: 'mp3', enVol: 1,
+      rendre: async (texte) => {
+        if (texte === casseSur) throw new Error('crédits épuisés');
+        return { donnees: Buffer.from(texte), secondes: 1 };
+      },
+    });
+    await produire({ racine, clips, fournisseur: fournisseur('Bravo'), tout: false, blanc: false });
+    assert.equal(JSON.parse(await lire(`${racine}/manifeste.json`, 'utf8')).complet, false);
+
+    await produire({ racine, clips, fournisseur: fournisseur(null), tout: false, blanc: false });
+    assert.equal(JSON.parse(await lire(`${racine}/manifeste.json`, 'utf8')).complet, true);
+  } finally {
+    await rm(racine, { recursive: true, force: true });
+  }
+});
+
 /* --- Le référencement -------------------------------------------------------- */
 
 test('chaque thème du jeu de base a sa page, avec trois questions de vitrine', () => {
