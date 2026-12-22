@@ -29,6 +29,10 @@ export const SITE_URL = 'https://www.quizentreamis.fr';
  * — Google aurait à tout réapprendre.
  */
 export const PAGES_DE_THEMES = {
+  noel: {
+    adresse: 'quiz-noel', titre: 'Noël',
+    intro: 'Des balais cachés, une carpe dans la baignoire et un chat géant qui juge vos vêtements : un quiz de Noël drôle et facile, à jouer en famille entre le fromage et la bûche.',
+  },
   culture: {
     adresse: 'quiz-culture-generale', titre: 'culture générale',
     intro: 'Le thème fourre-tout, et le plus disputé de la soirée : un peu de tout, juste assez difficile pour que chacun ait sa chance.',

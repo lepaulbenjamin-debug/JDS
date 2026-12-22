@@ -1790,6 +1790,11 @@ function rendreReglages() {
     ? `Déjà jouées : ${bilan.vues} questions sur ${bilan.total} (${bilan.pourcent} %). `
       + 'Le tirage sert d’abord celles que vous n’avez jamais eues.'
     : 'Le pourcentage sur chaque thème dira ce que vous avez déjà joué, au fil des parties.';
+  // Dit seulement quand rien n'est coché : c'est là qu'on croirait tout avoir.
+  const aCocher = themesDisponibles(reglages.sources).filter((t) => t.surDemande).map((t) => t.nom);
+  if (!reglages.themes.length && aCocher.length) {
+    $('#note-themes').textContent += ` « ${aCocher.join(' », « ')} » ne sort que si on le coche.`;
+  }
   $('#btn-oublier-vues').hidden = !bilan.vues;
 
   // Décocher un thème peut faire passer le pool sous le nombre demandé : on

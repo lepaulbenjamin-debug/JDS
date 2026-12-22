@@ -1,7 +1,7 @@
 # La fiche App Store, prête à coller
 
 Tout ce qu'App Store Connect demande, écrit d'avance. Les chiffres sont relus
-dans le code : 448 questions offertes, 20 thèmes, 6 formes de manches, 16
+dans le code : 481 questions offertes, 21 thèmes, 6 formes de manches, 16
 joueurs, 5 jokers, 4 fils rouges, 4 animateurs, 7 packs à 3,99 € — ou 9,99 €
 l'ensemble. Si la banque grossit, ces nombres changent ici aussi : une fiche qui
 gonfle ses chiffres se fait rattraper à la première partie.
@@ -58,7 +58,7 @@ questions,culture,générale,multijoueur,quizz,buzzer,musique,trivia,cinéma,dis
 soirée à thème.*
 
 ```
-Nouveau : le thème Télé-réalité et vingt questions Disney de plus. 448
+Nouveau : le thème Noël insolite, drôle et facile, à jouer en famille. 481
 questions offertes, et toujours l'appli qui fait l'animateur.
 ```
 
@@ -94,11 +94,11 @@ Un même mot se cache dans les bonnes réponses de plusieurs manches. Le nommer
 rapporte une grosse prime — qui fond à chaque manche, alors mieux vaut être tôt
 que sûr.
 
-20 THÈMES, 448 QUESTIONS
+21 THÈMES, 481 QUESTIONS
 Culture générale, musique, cinéma et séries, années 2000, bouffe, insolite,
 sport, le monde, marques et pubs, mots et expressions, Disney et Pixar, les
 régions de France, nature, histoire, fake news ou pas ?, Harry Potter, Pokémon,
-serial killers, géopolitique, télé-réalité.
+serial killers, géopolitique, télé-réalité, Noël insolite.
 
 UN ÉCRAN COMMUN, SI VOUS VOULEZ
 Une télé ou un vidéoprojecteur affiche le classement en grand — et surtout, à
@@ -112,7 +112,7 @@ questions déjà jouées et vos packs d'un appareil à l'autre, et se supprime e
 deux taps.
 
 GRATUIT, ET HONNÊTE
-Les 448 questions et les 20 thèmes sont inclus. Des packs de questions
+Les 481 questions et les 21 thèmes sont inclus. Des packs de questions
 s'achètent à l'unité ou tous ensemble, sans abonnement — et un seul joueur de
 la table a besoin de les acheter : ses questions sont posées à tout le monde.
 ```
@@ -168,7 +168,7 @@ Achats intégrés : huit produits non consommables — sept packs de questions e
 une offre qui les réunit. Pour les voir : écran d'accueil → un prénom →
 « Créer une partie » → faire défiler jusqu'à « Packs de questions ». Ils ne
 débloquent aucune mécanique de jeu, seulement du contenu supplémentaire :
-l'application est entièrement jouable sans eux, avec 448 questions et 20
+l'application est entièrement jouable sans eux, avec 481 questions et 21
 thèmes inclus. « Restaurer les achats » est au bas de cette même page.
 
 Dans une partie à plusieurs, un seul joueur a besoin d'avoir acheté un pack :

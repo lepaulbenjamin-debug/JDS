@@ -27,6 +27,10 @@ const INDEX = `${BANQUES}/voix.json`;
 const CHOIX = 'quizroom.banque';
 
 let manifeste = null;
+// Le manifeste de la voix par défaut, quand une autre est choisie. Une voix peut
+// avoir du retard sur la banque ; un passage qu'elle n'a pas en entier est dit
+// par la voix par défaut, en entier lui aussi — plutôt que par la synthèse.
+let secours = null;
 let chargement = null;
 let banques = [];        // l'index : [{ id, nom }]
 let defaut = null;
@@ -87,6 +91,7 @@ export function charger() {
 async function ouvrir(id) {
   courante = id;
   cassee = false;
+  secours = null;
   if (!id) { panne = 'aucune banque installée'; manifeste = null; return null; }
   try {
     const res = await fetch(`${BANQUES}/${id}/manifeste.json`);
@@ -95,10 +100,22 @@ async function ouvrir(id) {
     if (!json?.clips) { panne = 'manifeste sans clips'; manifeste = null; return null; }
     panne = null;
     manifeste = json;
+    if (defaut && id !== defaut) secours = await lireLeSecours();
     return manifeste;
   } catch (erreur) {
     panne = `manifeste illisible (${erreur?.message ?? 'erreur'})`;
     manifeste = null;
+    return null;
+  }
+}
+
+/** Son absence n'est pas une panne : on retombe alors sur la synthèse. */
+async function lireLeSecours() {
+  try {
+    const res = await fetch(`${BANQUES}/${defaut}/manifeste.json`);
+    const json = res.ok ? await res.json() : null;
+    return json?.clips ? json : null;
+  } catch {
     return null;
   }
 }
@@ -177,7 +194,8 @@ export function ajouterDesClips({ durees = {}, adresses = {} } = {}) {
  * trouverait pas toute seule, il faut aller la chercher et en faire une URL
  * d'objet. D'où une résolution asynchrone, là où un chemin suffisait.
  */
-async function source(id) {
+async function source(id, parLeSecours = false) {
+  if (parLeSecours && secours?.clips[id] != null) return urlDuSecours(id);
   if (manifeste?.clips?.[id] != null) return url(id);
   const adresse = extras.adresses[id];
   if (!adresse || !globalThis.caches) return null;
@@ -206,10 +224,13 @@ export function enService() {
   return Boolean(Object.keys(manifeste?.clips ?? {}).length || Object.keys(extras.durees).length);
 }
 
+/** La voix choisie a-t-elle ce clip, elle ou un pack ? */
+const dansLaVoix = (id) => manifeste?.clips?.[id] != null || extras.durees[id] != null;
+
 /** Ce clip existe-t-il ? */
 export function existe(id) {
   if (cassee || !id) return false;
-  return manifeste?.clips?.[id] != null || extras.durees[id] != null;
+  return dansLaVoix(id) || secours?.clips[id] != null;
 }
 
 /**
@@ -222,10 +243,11 @@ export function existe(id) {
  */
 export function duree(id) {
   if (!existe(id)) return 0;
-  return manifeste?.clips?.[id] ?? extras.durees[id] ?? 0;
+  return manifeste?.clips?.[id] ?? extras.durees[id] ?? secours?.clips[id] ?? 0;
 }
 
 const url = (id) => `${BANQUES}/${courante}/${id}.${manifeste?.format ?? 'mp3'}`;
+const urlDuSecours = (id) => `${BANQUES}/${defaut}/${id}.${secours?.format ?? 'mp3'}`;
 
 /**
  * Met des clips en cache avant d'en avoir besoin. Appelé pendant la fenêtre de
@@ -242,10 +264,10 @@ export function precharger(ids) {
     if (!existe(id)) continue;
     // Un clip de pack est déjà sur l'appareil : rien à télécharger, mais son
     // URL d'objet est à fabriquer, et ça vaut mieux avant le top que pendant.
-    if (manifeste?.clips?.[id] == null) { source(id).catch(() => {}); continue; }
+    if (extras.durees[id] != null && manifeste?.clips?.[id] == null) { source(id).catch(() => {}); continue; }
     // Un GET nu : c'est la lecture elle-même qui remplit le cache, et les modes
     // de cache exotiques ne sont pas garantis derrière `capacitor://localhost`.
-    fetch(url(id)).catch(() => {});
+    fetch(dansLaVoix(id) ? url(id) : urlDuSecours(id)).catch(() => {});
   }
 }
 
@@ -284,6 +306,10 @@ export async function jouer(ids) {
   const liste = [].concat(ids).filter(Boolean);
   if (!liste.length || !liste.every(existe)) return false;
 
+  // Une voix par passage : dès qu'un clip manque à la voix choisie, c'est tout
+  // le passage qui part à la voix par défaut.
+  const parLeSecours = !liste.every(dansLaVoix);
+
   taire();
   const lemien = passage;
   const element = obtenirLecteur();
@@ -293,7 +319,7 @@ export async function jouer(ids) {
     // Résolue avant d'armer les écouteurs : un clip de pack va se chercher dans
     // le cache, et cette attente-là n'a rien à faire au milieu d'une promesse
     // de lecture.
-    const adresse = await source(id);
+    const adresse = await source(id, parLeSecours);
     if (!adresse) {
       // Un clip de pack annoncé mais absent du cache : on le retire de
       // l'inventaire, et la manche suivante retombera proprement sur la

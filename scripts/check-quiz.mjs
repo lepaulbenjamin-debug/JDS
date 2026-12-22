@@ -1674,6 +1674,46 @@ test('un tirage ne rend jamais deux fois la même question', () => {
   assert.equal(new Set(tirage.map((q) => q.id)).size, tirage.length);
 });
 
+test('un thème sur demande ne sort que si on le coche', async () => {
+  const { themesDisponibles } = await import('../web/quiz/js/questions.js');
+  const tout = tirerQuestions({ themes: [], nombre: QUESTIONS.length });
+  assert.ok(tout.every((q) => q.theme !== 'noel'), 'Noël sort dans une partie « tous thèmes »');
+  assert.ok(themesDisponibles().some((t) => t.id === 'noel'), 'Noël ne se voit plus dans la liste');
+  const coche = tirerQuestions({ themes: ['noel'], nombre: 20 });
+  assert.equal(coche.length, 20);
+  assert.ok(coche.every((q) => q.theme === 'noel'));
+});
+
+test('un passage absent de la voix choisie est dit en entier par la voix par défaut', async () => {
+  // Module chargé à part : son état ne doit pas déborder sur les autres tests.
+  const seul = await import('../web/quiz/js/audio.js?secours');
+  const avant = { fetch: globalThis.fetch, Audio: globalThis.Audio, localStorage: globalThis.localStorage };
+  const fichiers = {
+    'audio/voix.json': { defaut: 'a', voix: [{ id: 'a', nom: 'A' }, { id: 'b', nom: 'B' }] },
+    'audio/a/manifeste.json': { clips: { com: 1, vieux: 1, neuf: 2 } },
+    'audio/b/manifeste.json': { clips: { com: 1, vieux: 1 } },
+  };
+  const lus = [];
+  globalThis.fetch = async (u) => ({ ok: Boolean(fichiers[u]), json: async () => fichiers[u] });
+  Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => 'b', setItem() {} }, configurable: true, writable: true });
+  globalThis.Audio = class extends EventTarget {
+    pause() {}
+    async play() { lus.push(this.src); setTimeout(() => this.dispatchEvent(new Event('ended')), 0); }
+  };
+  try {
+    await seul.charger();
+    assert.equal(seul.duree('neuf'), 2);
+    assert.equal(await seul.jouer(['com', 'vieux']), true);
+    assert.equal(await seul.jouer(['com', 'neuf']), true);
+    assert.equal(await seul.jouer(['com', 'inconnu']), false);
+  } finally {
+    globalThis.fetch = avant.fetch;
+    globalThis.Audio = avant.Audio;
+    Object.defineProperty(globalThis, 'localStorage', { value: avant.localStorage, configurable: true, writable: true });
+  }
+  assert.deepEqual(lus, ['audio/b/com.mp3', 'audio/b/vieux.mp3', 'audio/a/com.mp3', 'audio/a/neuf.mp3']);
+});
+
 test('filtrer par thème restreint bien le tirage', () => {
   const tirage = tirerQuestions({ themes: ['musique'], nombre: 50 });
   assert.ok(tirage.length > 0);
@@ -2455,13 +2495,21 @@ test('toutes les banques de voix disent exactement la même chose', () => {
   assert.ok(index.voix.some((v) => v.id === index.defaut),
     `la voix par défaut « ${index.defaut} » n’est pas dans l’index`);
 
-  const attendus = inventaire().map((c) => c.id).sort();
+  // Le thème de Noël n'existe qu'avec la voix par défaut : `audio.js` lui passe
+  // la parole pour ces passages-là. La liste est nommée, pas devinée — tout
+  // autre trou dans une voix reste une erreur.
+  const deNoel = new Set(QUESTIONS.filter((q) => q.theme === 'noel').map((q) => q.id));
+  const prete = (id) => id.endsWith('/themeNoel/0') || deNoel.has(id.split('/')[1]);
+
+  const complet = inventaire().map((c) => c.id).sort();
   for (const voix of index.voix) {
+    const attendus = voix.id === index.defaut ? complet : complet.filter((id) => !prete(id));
     const chemin = `web/quiz/audio/${voix.id}/manifeste.json`;
     assert.ok(nodeFs.existsSync(chemin), `${voix.id} est annoncée sans manifeste`);
     const manifeste = JSON.parse(nodeFs.readFileSync(chemin, 'utf8'));
 
-    const presents = Object.keys(manifeste.clips).sort();
+    const presents = Object.keys(manifeste.clips).sort()
+      .filter((id) => voix.id === index.defaut || !prete(id));
     const manquants = attendus.filter((id) => !manifeste.clips[id]);
     assert.deepEqual(manquants, [],
       `${voix.id} : ${manquants.length} clips de l’inventaire manquent au manifeste`);

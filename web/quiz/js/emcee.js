@@ -642,6 +642,7 @@ const DIT = {
     themeCrimes: ['Une question sur les grandes affaires criminelles.'],
     themeGeopolitique: ['Une question de géopolitique.'],
     themeTelerealite: ['Direction la télé-réalité.'],
+    themeNoel: ['Une question de Noël.'],
     typeDj: [
       'Place au blind test : écoutez, puis donnez le titre et l’artiste.',
       'Un morceau va passer. Le titre, l’artiste, et vite.',
@@ -799,6 +800,7 @@ const DIT = {
     themeCrimes: ['Les grandes affaires criminelles. Fermez bien la porte.'],
     themeGeopolitique: ['Géopolitique. Ceux qui lisent les journaux, à vous.'],
     themeTelerealite: ['Télé-réalité ! Ne faites pas semblant de ne pas regarder.'],
+    themeNoel: ['Noël ! Posez la bûche et concentrez-vous.'],
     typeDj: [
       'Blind test ! Ouvrez les oreilles, fermez la bouche.',
       'Un morceau arrive. Interdit de chanter faux pour gagner du temps.',
@@ -957,6 +959,7 @@ const DIT = {
     themeCrimes: ['Affaires criminelles. Restons calmes.'],
     themeGeopolitique: ['Géopolitique. Sujet léger, comme toujours.'],
     themeTelerealite: ['Télé-réalité. Personne ne regarde, évidemment.'],
+    themeNoel: ['Noël. Je contiens ma joie.'],
     typeDj: [
       'Un morceau, choisi par le DJ. Je décline toute responsabilité.',
       'Blind test. Le titre et l’artiste, si vous les connaissez.',
@@ -1120,6 +1123,7 @@ const DIT = {
     themeCrimes: ['Affaires criminelles. Ne prenez pas de notes, ça m’inquiéterait.'],
     themeGeopolitique: ['Géopolitique. Le journal de vingt heures ne suffira pas.'],
     themeTelerealite: ['Télé-réalité. Enfin votre spécialité.'],
+    themeNoel: ['Noël. Votre cadeau, il va falloir le mériter.'],
     typeDj: [
       'Blind test. On va voir qui a vraiment de la culture musicale.',
       'Un morceau. Fredonner ne compte pas comme une réponse.',

@@ -20,6 +20,9 @@
 import { TYPES, typeDeManche } from './manches/index.js';
 
 export const THEMES = [
+  // `surDemande` : ce thème ne sort que s'il est coché. Sans ça, une partie
+  // « tous thèmes » poserait des questions sur la dinde en plein mois de juillet.
+  { id: 'noel', nom: 'Noël insolite', emoji: '🎅', surDemande: true },
   { id: 'culture', nom: 'Culture générale', emoji: '🧠' },
   { id: 'musique', nom: 'Musique', emoji: '🎧' },
   { id: 'cinema', nom: 'Cinéma & séries', emoji: '🍿' },
@@ -4386,6 +4389,347 @@ export const QUESTIONS = [
     ],
     note: 'Le format vient de Suède — « Expedition Robinson », 1997 — et le vainqueur est élu par les aventuriers éliminés, jamais par les téléspectateurs.',
   },
+  /* --- Noël insolite -----------------------------------------------------
+
+     Un thème de saison : il ne sort que si on le coche (voir `surDemande`).
+     Le pack « Spécial Noël » reste à part, et aucune question n'est commune. */
+  {
+    id: 'nol-01', theme: 'noel',
+    niveau: 1,
+    texte: 'Que cachent les Norvégiens le soir de Noël, pour que les sorcières ne les volent pas ?',
+    reponses: ['Les balais', 'Les chaussettes', 'Les clés de la voiture', 'Les restes du repas'],
+    bonne: 0,
+    note: 'Pas de balai, pas de décollage. C’est aussi une excellente excuse pour ne pas faire le ménage.',
+  },
+  {
+    id: 'nol-02', theme: 'noel',
+    niveau: 1,
+    texte: 'À Caracas, au Venezuela, comment va-t-on à la messe du matin avant Noël ?',
+    reponses: ['En patins à roulettes', 'À dos de lama', 'En pyjama', 'En marchant à reculons'],
+    bonne: 0,
+    note: 'Des rues entières sont fermées aux voitures pour laisser passer les patineurs. Le freinage devant l’église fait partie du spectacle.',
+  },
+  {
+    id: 'nol-03', theme: 'noel',
+    niveau: 1,
+    texte: 'En Ukraine, quelle décoration porte bonheur dans le sapin ?',
+    reponses: ['Une toile d’araignée', 'Une gousse d’ail', 'Une vieille chaussette', 'Une dent de lait'],
+    bonne: 0,
+    note: 'Une légende raconte qu’une araignée a décoré le sapin d’une famille trop pauvre pour le faire. Chez vous, ce n’est pas de la poussière : c’est de la tradition.',
+  },
+  {
+    id: 'nol-04', theme: 'noel',
+    niveau: 1,
+    texte: 'Au Canada, que peut-on lire dans le code postal du Père Noël ?',
+    reponses: ['Ho ho ho', 'Miam miam', 'Papa Noël', 'Glagla'],
+    bonne: 0,
+    note: 'Des H et des zéros à la place des O. La poste canadienne répond pour de vrai aux lettres envoyées à cette adresse.',
+  },
+  {
+    id: 'nol-05', theme: 'noel',
+    niveau: 1,
+    texte: 'Quel air de Noël deux astronautes ont-ils joué dans l’espace en 1965 ?',
+    reponses: ['Vive le vent', 'Petit Papa Noël', 'Mon beau sapin', 'Douce nuit'],
+    bonne: 0,
+    note: 'Avec un harmonica et des grelots cachés à bord. Juste avant, ils avaient signalé un drôle d’engin en approche : c’était le Père Noël.',
+  },
+  {
+    id: 'nol-06', theme: 'noel',
+    niveau: 2,
+    texte: 'Quel papier officiel le gouvernement américain a-t-il remis au Père Noël en 1927 ?',
+    reponses: ['Une licence de pilote', 'Un permis de chasse', 'Un avis d’imposition', 'Une amende pour excès de vitesse'],
+    bonne: 0,
+    note: 'Avec des cartes aériennes, et la promesse de laisser les pistes allumées le soir de Noël. Il n’a jamais eu d’accident déclaré.',
+  },
+  {
+    id: 'nol-07', theme: 'noel',
+    niveau: 2,
+    texte: 'Que perdent la plupart des rennes mâles juste avant Noël ?',
+    reponses: ['Leurs bois', 'Leurs dents', 'Leur queue', 'Leur sens de l’orientation'],
+    bonne: 0,
+    note: 'Les femelles, elles, les gardent tout l’hiver. Le traîneau est donc sans doute tiré par une équipe de filles, et Rudolph s’appelle peut-être Rudolphine.',
+  },
+  {
+    id: 'nol-08', theme: 'noel',
+    niveau: 2,
+    texte: 'De quelle couleur deviennent les yeux des rennes en hiver ?',
+    reponses: ['Bleus', 'Rouges', 'Verts', 'Violets'],
+    bonne: 0,
+    note: 'Dorés en été, bleus en hiver : le fond de l’œil change pour mieux voir dans le noir. Le nez rouge, lui, reste à prouver.',
+  },
+  {
+    id: 'nol-09', theme: 'noel',
+    niveau: 1,
+    texte: 'En Irlande, quelle boisson laisse-t-on souvent au Père Noël ?',
+    reponses: ['Une bière brune', 'Un jus de tomate', 'Une soupe de poireaux', 'Un thé glacé'],
+    bonne: 0,
+    note: 'Une pinte par maison, et des millions de maisons. Heureusement que ce sont les rennes qui conduisent.',
+  },
+  {
+    id: 'nol-10', theme: 'noel',
+    niveau: 1,
+    texte: 'En Finlande, dans quel endroit très chaud va-t-on en famille le soir de Noël ?',
+    reponses: ['Au sauna', 'Dans un four à pain', 'Dans une serre', 'Au solarium'],
+    bonne: 0,
+    note: 'On y va avant le repas, et tout nu. Autrefois, on laissait même le sauna chaud pour que le lutin de la maison ait son tour.',
+  },
+  {
+    id: 'nol-11', theme: 'noel',
+    niveau: 1,
+    texte: 'Aux États-Unis, quel aliment en verre cache-t-on dans le sapin ?',
+    reponses: ['Un cornichon', 'Un hamburger', 'Un brocoli', 'Un épi de maïs'],
+    bonne: 0,
+    note: 'Le premier qui le trouve gagne un cadeau. On y raconte que la tradition vient d’Allemagne ; la plupart des Allemands n’en ont jamais entendu parler.',
+  },
+  {
+    id: 'nol-12', theme: 'noel',
+    niveau: 2,
+    texte: 'En Slovaquie, que jetait-on au plafond au début du repas de Noël ?',
+    reponses: ['Une cuillerée de dessert', 'Une chaussure', 'Le chat de la maison', 'Un verre de vin'],
+    bonne: 0,
+    note: 'Plus il en restait collé, plus l’année serait bonne. Sauf pour la personne chargée du nettoyage.',
+  },
+  {
+    id: 'nol-13', theme: 'noel',
+    niveau: 2,
+    texte: 'En République tchèque, que lançaient les célibataires par-dessus leur épaule à Noël ?',
+    reponses: ['Une chaussure', 'Une fourchette', 'Une boule de neige', 'Un ex'],
+    bonne: 0,
+    note: 'Si la pointe regarde la porte, il y a un mariage dans l’année. Sinon, on remet sa chaussure et on reprend du dessert.',
+  },
+  {
+    id: 'nol-14', theme: 'noel',
+    niveau: 1,
+    texte: 'Dans certaines familles tchèques, où garde-t-on la carpe vivante avant le repas de Noël ?',
+    reponses: ['Dans la baignoire', 'Dans le lave-vaisselle', 'Dans un seau à champagne', 'Dans les toilettes'],
+    bonne: 0,
+    note: 'Au bout de deux jours, les enfants lui ont donné un prénom. Au bout de trois, plus personne ne veut la manger.',
+  },
+  {
+    id: 'nol-15', theme: 'noel',
+    niveau: 1,
+    texte: 'Quel personnage des millions de Suédois regardent-ils à la télé chaque 24 décembre ?',
+    reponses: ['Donald', 'Titeuf', 'James Bond', 'Bob l’éponge'],
+    bonne: 0,
+    note: 'La même émission de 1958, à la même heure, tous les ans. N’appelez jamais un Suédois à quinze heures ce jour-là.',
+  },
+  {
+    id: 'nol-16', theme: 'noel',
+    niveau: 1,
+    texte: 'En Italie, qui remplit les chaussettes des enfants dans la nuit du 5 au 6 janvier ?',
+    reponses: ['Une vieille sorcière', 'Un gladiateur', 'Un pizzaïolo géant', 'Un chat noir'],
+    bonne: 0,
+    note: 'La Befana passe sur son balai : bonbons pour les enfants sages, charbon pour les autres. Aujourd’hui, le charbon est en sucre, donc tout le monde gagne.',
+  },
+  {
+    id: 'nol-17', theme: 'noel',
+    niveau: 1,
+    texte: 'En Islande, quel animal géant dévore ceux qui n’ont pas reçu d’habit neuf à Noël ?',
+    reponses: ['Un chat', 'Un macareux', 'Un mouton', 'Un hamster'],
+    bonne: 0,
+    note: 'Voilà enfin une bonne raison de dire merci quand on vous offre des chaussettes.',
+  },
+  {
+    id: 'nol-18', theme: 'noel',
+    niveau: 2,
+    texte: 'Dans « Le Père Noël est une ordure », pour quoi Pierre prend-il le gilet tricoté par Thérèse ?',
+    reponses: ['Une serpillière', 'Un hamac', 'Un filet de pêche', 'Un panier pour chien'],
+    bonne: 0,
+    note: 'C’était pourtant facile à reconnaître : il y avait des trous plus grands pour les bras.',
+  },
+  {
+    id: 'nol-19', theme: 'noel',
+    niveau: 1,
+    texte: 'Quel légume les Britanniques servent-ils à Noël, même si beaucoup le détestent ?',
+    reponses: ['Le chou de Bruxelles', 'L’artichaut', 'Le concombre', 'Le radis'],
+    bonne: 0,
+    note: 'En 2014, un Britannique en a poussé jusqu’au sommet d’une montagne avec son nez. Il lui en a fallu vingt-deux.',
+  },
+  {
+    id: 'nol-20', theme: 'noel',
+    niveau: 2,
+    texte: 'Au Groenland, dans quoi fait-on fermenter des oiseaux entiers pour un plat de fête ?',
+    reponses: ['Une peau de phoque', 'Une botte en caoutchouc', 'Un tonneau de bière', 'Un igloo'],
+    bonne: 0,
+    note: 'Plusieurs mois de patience, et une odeur inoubliable. Finalement, elle n’est pas si sèche, la dinde de tante Monique.',
+  },
+  {
+    id: 'nol-21', theme: 'noel',
+    niveau: 1,
+    texte: 'Dans quel film ne faut-il surtout pas nourrir son cadeau de Noël après minuit ?',
+    reponses: ['Gremlins', 'Beethoven', 'Babe', 'Stuart Little'],
+    bonne: 0,
+    note: 'Ni eau, ni lumière vive, ni repas après minuit. Un cadeau avec plus de règles qu’un Monopoly.',
+  },
+  {
+    id: 'nol-22', theme: 'noel',
+    niveau: 2,
+    texte: 'Quel film d’action avec Bruce Willis se passe pendant une fête de Noël au bureau ?',
+    reponses: ['Piège de cristal', 'Armageddon', 'Le Cinquième Élément', 'Sixième Sens'],
+    bonne: 0,
+    note: 'Film de Noël ou pas ? Le débat gâche des réveillons chaque année. Il est pourtant sorti en plein mois de juillet.',
+  },
+  {
+    id: 'nol-23', theme: 'noel',
+    niveau: 2,
+    texte: 'Que risquait-on à Boston, en 1659, si on fêtait Noël ?',
+    reponses: ['Une amende', 'Un bain glacé', 'Une perruque obligatoire', 'Une année sans dessert'],
+    bonne: 0,
+    note: 'Cinq shillings. Les puritains trouvaient la fête trop joyeuse, et l’interdiction a tenu vingt-deux ans.',
+  },
+  {
+    id: 'nol-24', theme: 'noel',
+    niveau: 1,
+    texte: 'Quel ingrédient trouve-t-on dans le lait de poule ?',
+    reponses: ['Des œufs', 'Du bouillon de volaille', 'Des graines', 'Des plumes'],
+    bonne: 0,
+    note: 'Des œufs, du lait, du sucre et souvent un bon trait de rhum. Aucune poule n’a été traite pour cette recette.',
+  },
+  {
+    id: 'nol-25', theme: 'noel',
+    type: 'estimation',
+    texte: 'Combien de Pères Noël se sont réunis en Inde en 2014, pour battre un record ?',
+    valeur: 18112,
+    unite: 'Pères Noël',
+    note: 'Plus de dix-huit mille, tous au même endroit. Le vrai était forcément dans le lot, mais bonne chance pour le retrouver.',
+  },
+  {
+    id: 'nol-26', theme: 'noel',
+    type: 'estimation',
+    texte: 'Combien de mètres mesurait la bûche de Noël géante préparée à Shanghai en 2011 ?',
+    valeur: 1068,
+    unite: 'mètres',
+    note: 'Plus d’un kilomètre de gâteau, préparé par quatre-vingts cuisiniers. Et il s’est sûrement trouvé quelqu’un pour dire « juste une petite part ».',
+  },
+  {
+    id: 'nol-27', theme: 'noel',
+    type: 'estimation',
+    texte: 'Combien de pattes compte l’attelage du Père Noël, avec Rudolph ?',
+    valeur: 36,
+    unite: 'pattes',
+    note: 'Neuf rennes, quatre pattes chacun. Et autant de sabots à essuyer avant de monter sur votre toit.',
+  },
+  {
+    id: 'nol-28', theme: 'noel',
+    type: 'ordre',
+    texte: 'Du plus léger au plus lourd',
+    elements: ['Une papillote', 'Une bûche pâtissière', 'Une dinde de Noël', 'Un renne'],
+    note: 'Quelques grammes, un kilo, quelques kilos, et plus de cent. Après le repas, vous vous situez entre les deux derniers.',
+  },
+  {
+    id: 'nol-29', theme: 'noel',
+    type: 'ordre',
+    texte: 'Un réveillon, du début à la fin',
+    elements: ['L’apéro', 'La dinde', 'La bûche', 'La vaisselle'],
+    note: 'Et comme par magie, à la dernière étape, la moitié des invités ont disparu.',
+  },
+  {
+    id: 'nol-30', theme: 'noel',
+    type: 'rafale',
+    texte: 'Les bêtes de Noël',
+    affirmations: [
+      { texte: 'Les rennes savent nager.', vrai: true },
+      { texte: 'Les dindes sauvages savent voler.', vrai: true },
+      { texte: 'Les rennes femelles ont aussi des bois.', vrai: true },
+      { texte: 'Un renne adulte pèse moins lourd qu’un labrador.', vrai: false },
+      { texte: 'La dinde vient de Turquie.', vrai: false },
+    ],
+    note: 'La dinde vient d’Amérique. En anglais elle s’appelle « turkey », comme la Turquie, et en français c’est une « poule d’Inde » : personne ne savait d’où elle sortait.',
+  },
+  {
+    id: 'nol-31', theme: 'noel',
+    type: 'rafale',
+    texte: 'Noël en vadrouille',
+    affirmations: [
+      { texte: 'Il existe une ville américaine qui s’appelle Santa Claus.', vrai: true },
+      { texte: 'L’île Christmas est envahie chaque année par des crabes rouges.', vrai: true },
+      { texte: 'En Nouvelle-Zélande, l’arbre de Noël a des fleurs rouges.', vrai: true },
+      { texte: 'Le facteur relève une boîte aux lettres au pôle Nord chaque matin.', vrai: false },
+      { texte: 'La Suède interdit d’offrir des chaussettes.', vrai: false },
+    ],
+    note: 'Les crabes de l’île Christmas traversent les routes par millions pour aller pondre. On leur a même construit des ponts.',
+  },
+  {
+    id: 'nol-32', theme: 'noel',
+    type: 'rafale',
+    texte: 'Cadeaux et emballages',
+    affirmations: [
+      { texte: 'Le tout premier SMS disait « Joyeux Noël ».', vrai: true },
+      { texte: 'Le papier bulle devait servir de papier peint.', vrai: true },
+      { texte: 'La tour Eiffel était un cadeau de Noël.', vrai: false },
+      { texte: 'Les sapins sentent bon grâce à un parfum ajouté en usine.', vrai: false },
+      { texte: 'Le Père Noël a un compte en banque officiel en Suisse.', vrai: false },
+    ],
+    note: 'Le premier SMS est parti le 3 décembre 1992, en anglais. Il souhaitait donc un joyeux Noël avec trois semaines d’avance.',
+  },
+  {
+    id: 'nol-33', theme: 'noel',
+    type: 'ttmc',
+    texte: 'La table du réveillon — tu te mets combien ?',
+    note: 'Chacun a répondu à sa propre question : la correction est sur votre écran.',
+    niveaux: [
+      {
+        texte: 'Quelle volaille est la star du repas de Noël ?',
+        reponses: ['La dinde', 'Le pigeon', 'L’autruche', 'Le canari'],
+        bonne: 0,
+        note: 'Farcie, dorée, et trop cuite une année sur deux.',
+      },
+      {
+        texte: 'Avec quoi ouvre-t-on les huîtres ?',
+        reponses: ['Un couteau', 'Un tire-bouchon', 'Un sèche-cheveux', 'Une perceuse'],
+        bonne: 0,
+        note: 'Et un torchon autour de la main, si l’on veut éviter les urgences.',
+      },
+      {
+        texte: 'Que trouve-t-on dans une papillote, en plus du chocolat ?',
+        reponses: ['Un petit message', 'Un cure-dent', 'Une fève', 'Un ticket de caisse'],
+        bonne: 0,
+        note: 'Une citation ou une blague, que quelqu’un lit toujours à voix haute.',
+      },
+      {
+        texte: 'Quel dessert de Noël imite un morceau de bois ?',
+        reponses: ['La bûche', 'Le mille-feuille', 'L’éclair', 'Le baba'],
+        bonne: 0,
+        note: 'Avec sa petite scie en plastique, que tout le monde garde sans savoir pourquoi.',
+      },
+      {
+        texte: 'Avec quoi fait-on les marrons glacés ?',
+        reponses: ['Des châtaignes', 'Des marrons d’Inde', 'Des noisettes', 'Des dattes'],
+        bonne: 0,
+        note: 'Le marron d’Inde, celui des cours d’école, est toxique.',
+      },
+      {
+        texte: 'De quel animal vient presque tout le foie gras français ?',
+        reponses: ['Le canard', 'L’oie', 'Le dindon', 'La pintade'],
+        bonne: 0,
+        note: 'L’oie a fait la légende, mais le canard fait plus de neuf foies gras sur dix.',
+      },
+      {
+        texte: 'Quel poisson donne le caviar ?',
+        reponses: ['L’esturgeon', 'Le saumon', 'Le thon', 'La sardine'],
+        bonne: 0,
+        note: 'Les œufs de lump, eux, sont ceux du budget raisonnable.',
+      },
+      {
+        texte: 'De quel pays vient le panettone ?',
+        reponses: ['L’Italie', 'L’Espagne', 'Le Portugal', 'La Grèce'],
+        bonne: 0,
+        note: 'De Milan, plus précisément. Le reste sert de petit déjeuner jusqu’en février.',
+      },
+      {
+        texte: 'Combien de bouteilles normales contient un magnum de champagne ?',
+        reponses: ['Deux', 'Trois', 'Quatre', 'Six'],
+        bonne: 0,
+        note: 'Un litre et demi. Le jéroboam en contient quatre, et là il faut des amis.',
+      },
+      {
+        texte: 'Quel gâteau de Noël allemand, couvert de sucre glace, rappelle un bébé emmailloté ?',
+        reponses: ['Le stollen', 'Le strudel', 'Le bretzel', 'La forêt-noire'],
+        bonne: 0,
+        note: 'Il rappellerait l’Enfant Jésus dans ses langes. On évite d’y penser en le coupant.',
+      },
+    ],
+  },
   {
     id: 'pom-04', theme: 'culture', fil: 'pomme',
     texte: 'Dans la mythologie grecque, quel objet gravé « à la plus belle » déclenche la guerre de Troie ?',
@@ -4541,6 +4885,8 @@ export function provenancesDisponibles() {
   return [...new Set(toutesLesQuestions().map(provenanceDe))];
 }
 
+const surDemande = (id) => Boolean(THEMES.find((t) => t.id === id)?.surDemande);
+
 const poolDe = (themes, types, niveau, sources) => {
   const cotes = niveau ? cotesDuNiveau(niveau) : null;
   return toutesLesQuestions().filter((q) => {
@@ -4548,7 +4894,7 @@ const poolDe = (themes, types, niveau, sources) => {
     // fil rouge appartient au jeu de base, et le laisser passer ramènerait des
     // questions de la banque dans une soirée qu'on a voulue « pack seul ».
     if (sources?.length && !sources.includes(provenanceDe(q))) return false;
-    if (themes?.length && !themes.includes(q.theme)) return false;
+    if (themes?.length ? !themes.includes(q.theme) : surDemande(q.theme)) return false;
     if (types?.length && !types.includes(q.type ?? 'qcm')) return false;
     // Les questions du fil rouge ne se filtrent jamais : elles portent les
     // indices de l'énigme, et en écarter la moitié laisserait une table
@@ -4647,7 +4993,11 @@ export function typesDisponibles(themes, sources = null) {
 
 /** Les thèmes réellement représentés dans les provenances choisies. */
 export function themesDisponibles(sources = null) {
-  const presents = new Set(poolDe(null, null, null, sources).map((q) => q.theme));
+  // Pas par `poolDe` : il écarte les thèmes sur demande, et un thème qu'on ne
+  // voit pas dans la liste ne pourrait jamais être demandé.
+  const presents = new Set(toutesLesQuestions()
+    .filter((q) => !sources?.length || sources.includes(provenanceDe(q)))
+    .map((q) => q.theme));
   return THEMES.filter((t) => presents.has(t.id));
 }
 

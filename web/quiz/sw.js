@@ -39,7 +39,10 @@ const SHELL = [
 
 /** Ce qui porte le code du jeu, et doit donc être à jour avant d'être joué. */
 const estCoquille = (url) => url.pathname.endsWith('/')
-  || /\.(?:html|js|css|webmanifest)$/i.test(url.pathname);
+  // Le catalogue des voix et ses manifestes aussi : en « cache d'abord », un
+  // appareil déjà venu gardait l'ancienne voix par défaut et ne savait rien des
+  // clips ajoutés depuis.
+  || /\.(?:html|js|css|webmanifest|json)$/i.test(url.pathname);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
