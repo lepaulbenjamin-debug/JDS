@@ -8,6 +8,10 @@
     {
       "id": "coral",
       "nom": "OpenAI TTS — coral"
+    },
+    {
+      "id": "troy",
+      "nom": "ElevenLabs — Troy"
     }
   ]
 }
