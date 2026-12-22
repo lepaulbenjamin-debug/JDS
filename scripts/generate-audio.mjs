@@ -2,6 +2,7 @@
 //
 //   node scripts/generate-audio.mjs --blanc            # clips muets, pour tester la chaîne
 //   OPENAI_API_KEY=sk-... node scripts/generate-audio.mjs --voix=onyx
+//   ELEVENLABS_API_KEY=... node scripts/generate-audio.mjs --voix=troy
 //   node scripts/generate-audio.mjs --mesurer          # remesure les durées des clips déjà là
 //
 // Pourquoi pré-générer plutôt que lire en direct : `speechSynthesis` ne donne
@@ -282,6 +283,109 @@ function fournisseurOpenAI(voixDemandee) {
   };
 }
 
+/**
+ * Les voix ElevenLabs du jeu, par nom de banque.
+ *
+ * Le nom court (`troy`) est ce qui se retrouve dans les dossiers et les URL ;
+ * l'identifiant ElevenLabs n'en sort pas. Une voix de la bibliothèque doit être
+ * AJOUTÉE au compte avant de servir par l'API — c'est fait une fois, à la main.
+ */
+export const VOIX_ELEVENLABS = {
+  // « Cartoon Hero » : retenue à l'écoute, parmi douze voix françaises, comme
+  // la plus « animateur de soirée ».
+  troy: { voiceId: '4TfTGcPwoefWe878B0rm', nom: 'Troy' },
+};
+
+/**
+ * Le jeu d'acteur, par animateur, en réglages ElevenLabs.
+ *
+ * ElevenLabs ne prend pas de consigne écrite comme OpenAI : la direction passe
+ * par la stabilité (bas = plus de relief, plus de variations d'une prise à
+ * l'autre) et le style (l'exagération du caractère de la voix). Les mêmes
+ * intentions que `DIRECTIONS`, traduites en curseurs.
+ */
+const REGLAGES_ELEVENLABS = {
+  defaut: { stability: 0.4, similarity_boost: 0.75, style: 0.45, speed: 1.05 },
+  chambreur: { stability: 0.35, similarity_boost: 0.75, style: 0.6, speed: 1.0 },
+  pincesansrire: { stability: 0.75, similarity_boost: 0.75, style: 0.1, speed: 0.95 },
+  clasheur: { stability: 0.3, similarity_boost: 0.75, style: 0.7, speed: 1.05 },
+};
+
+export function reglagesDe(id) {
+  const persona = id.startsWith('emcee/') ? id.split('/')[1] : null;
+  return REGLAGES_ELEVENLABS[persona] ?? REGLAGES_ELEVENLABS.defaut;
+}
+
+/**
+ * Une graine par clip, tirée de son identifiant : refaire un clip dont le texte
+ * n'a pas bougé donne la même prise, au lieu d'en tirer une nouvelle au hasard.
+ */
+const graineDe = (id) => createHash('sha1').update(id).digest().readUInt32BE(0);
+
+export function fournisseurElevenLabs(nomCourt, { modele = process.env.ELEVENLABS_MODEL ?? 'eleven_v4' } = {}) {
+  const voix = VOIX_ELEVENLABS[nomCourt];
+  if (!voix) throw new Error(`Voix ElevenLabs inconnue : ${nomCourt}`);
+  const cle = process.env.ELEVENLABS_API_KEY;
+  if (!cle) {
+    throw new Error('ELEVENLABS_API_KEY n’est pas définie (ou passez --blanc pour un essai).');
+  }
+
+  return {
+    nom: `ElevenLabs — ${voix.nom}`,
+    id: nomCourt,
+    extension: 'mp3',
+    // Le forfait Starter accepte trois requêtes simultanées sur les modèles
+    // haute qualité : au-delà, ce ne sont que des 429 à réessayer.
+    enVol: Number(process.env.ELEVENLABS_EN_VOL ?? 3),
+    signature: (id) => `elevenlabs|${modele}|${voix.voiceId}|${JSON.stringify(reglagesDe(id))}`,
+
+    async rendre(texte, id, essais = 5) {
+      for (let essai = 1; ; essai += 1) {
+        try {
+          const res = await fetch(
+            `https://api.elevenlabs.io/v1/text-to-speech/${voix.voiceId}?output_format=mp3_44100_128`,
+            {
+              method: 'POST',
+              headers: { 'xi-api-key': cle, 'content-type': 'application/json' },
+              body: JSON.stringify({
+                text: texte,
+                model_id: modele,
+                language_code: 'fr',
+                voice_settings: reglagesDe(id),
+                seed: graineDe(id),
+              }),
+            },
+          );
+          if (!res.ok) {
+            const corps = await res.text();
+            const code = (() => { try { return JSON.parse(corps).detail?.code; } catch { return null; } })();
+            // Plus de crédits : rien à réessayer avant le renouvellement. Le
+            // manifeste est enregistré, la relance du mois suivant reprendra là.
+            if (res.status === 402 || code === 'insufficient_credits' || code === 'quota_exceeded') {
+              throw new Error('ElevenLabs : crédits du mois épuisés. Relancer la même commande '
+                + 'après le renouvellement reprendra là où ça s’est arrêté.');
+            }
+            const detail = `ElevenLabs ${res.status}${code ? ` (${code})` : ''} : ${corps.slice(0, 200)}`;
+            const passager = res.status === 429 || res.status >= 500;
+            if (!passager || essai >= essais) throw new Error(detail);
+            throw Object.assign(new Error(detail), { passager: true });
+          }
+          const donnees = Buffer.from(await res.arrayBuffer());
+          const mesuree = dureeMp3(donnees);
+          return {
+            donnees,
+            secondes: Number((mesuree || Math.max(1, texte.length / 14)).toFixed(2)),
+          };
+        } catch (erreur) {
+          const reseau = !Object.hasOwn(erreur, 'passager') && erreur.name === 'TypeError';
+          if (essai >= essais || (!erreur.passager && !reseau)) throw erreur;
+          await new Promise((ok) => setTimeout(ok, 1000 * 2 ** essai));
+        }
+      }
+    },
+  };
+}
+
 /* --- Génération ----------------------------------------------------------- */
 
 /**
@@ -448,7 +552,7 @@ export async function produire({ racine, clips, fournisseur, tout, blanc }) {
   // Une coupure au clip 180 coûtait 180 requêtes ; elle n'en coûte plus aucune.
   let panne = null;
   try {
-    await Promise.all(Array.from({ length: blanc ? 1 : EN_VOL }, ouvrier));
+    await Promise.all(Array.from({ length: blanc ? 1 : (fournisseur.enVol ?? EN_VOL) }, ouvrier));
   } catch (erreur) {
     panne = erreur;
   }
@@ -517,7 +621,11 @@ async function main() {
   // qu'essayer une voix ne doit pas changer celle du jeu par accident.
   const devientDefaut = args.includes('--defaut');
 
-  const fournisseur = blanc ? fournisseurBlanc() : fournisseurOpenAI(voixDemandee);
+  // Une voix ElevenLabs se désigne par son nom de banque (`--voix=troy`) ;
+  // tout autre nom est une voix OpenAI.
+  const fournisseur = blanc ? fournisseurBlanc()
+    : VOIX_ELEVENLABS[voixDemandee] ? fournisseurElevenLabs(voixDemandee)
+      : fournisseurOpenAI(voixDemandee);
 
   console.log(`\nAnimateur : ${fournisseur.nom}`);
   if (!blanc && !tout) console.log('Les clips déjà présents sont conservés (--tout pour tout refaire).');

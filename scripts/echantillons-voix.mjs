@@ -9,6 +9,12 @@
 //   node scripts/echantillons-voix.mjs --autonome         # un seul fichier, sons embarqués
 //   node scripts/echantillons-voix.mjs --reference=coral  # marque la voix déjà en place
 //
+//   ElevenLabs : une voix, plusieurs MODÈLES en colonnes (le modèle compte
+//   autant que la voix, et c'est lui qui fixe le prix au caractère) :
+//   export ELEVENLABS_API_KEY=...
+//   node scripts/echantillons-voix.mjs --fournisseur=elevenlabs --voix=troy \
+//        --modeles=eleven_v4,eleven_v4_turbo --animateur=chambreur
+//
 // Sans --voix, la liste n'est pas écrite en dur : elle est DEMANDÉE à l'API. Un
 // catalogue recopié vieillit en silence, et on croirait avoir tout essayé. Le
 // sondage porte sur le modèle en cours (OPENAI_TTS_MODEL), donc changer de
@@ -40,7 +46,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // La direction de jeu vient du générateur, et non d'une copie locale : c'est
 // elle qui décide du rendu bien plus que le nom de la voix, donc un échantillon
 // joué sur une autre consigne ne dirait rien de la banque qu'on fabriquerait.
-import { inventaire, directionDe } from './generate-audio.mjs';
+import { inventaire, directionDe, fournisseurElevenLabs, reglagesDe } from './generate-audio.mjs';
 
 const SORTIE = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'echantillons');
 
@@ -160,6 +166,44 @@ function repliques(clips, animateur) {
     .map(([role, clip]) => ({ role, id: clip.id, texte: clip.texte }));
 }
 
+/**
+ * Le même banc d'essai pour ElevenLabs, mais les colonnes sont des modèles :
+ * la voix est déjà choisie, reste à entendre ce que chaque modèle en fait — et
+ * ce qu'il coûte, le prix au caractère allant du simple au double.
+ *
+ * Les clips passent par le fournisseur du générateur, avec leur VRAI
+ * identifiant : ce qui sonne ici est exactement ce que la banque donnera.
+ */
+async function avecElevenLabs({ lignes, animateur, autonome }) {
+  const voix = arg('voix') ?? 'troy';
+  const modeles = (arg('modeles') ?? 'eleven_v4,eleven_v4_turbo').split(',').map((m) => m.trim());
+  const caracteres = lignes.reduce((t, l) => t + l.texte.length, 0);
+  console.log(`\nVoix      : ${voix} (ElevenLabs), animateur : ${animateur}`);
+  console.log(`Modèles   : ${modeles.join(', ')}`);
+  console.log(`Coût      : ${caracteres} caractères par modèle (la moitié pour un modèle « turbo »)\n`);
+
+  await rm(SORTIE, { recursive: true, force: true });
+  await mkdir(SORTIE, { recursive: true });
+  const sons = new Map();
+  for (const modele of modeles) {
+    const fournisseur = fournisseurElevenLabs(voix, { modele });
+    for (const [i, ligne] of lignes.entries()) {
+      const { donnees } = await fournisseur.rendre(ligne.texte, ligne.id);
+      await writeFile(join(SORTIE, `${modele}-${i}.mp3`), donnees);
+      sons.set(`${modele}-${i}`, donnees.toString('base64'));
+      process.stdout.write(`\r  ${modele} … ${i + 1}/${lignes.length}   `);
+    }
+  }
+  const reglages = reglagesDe(`emcee/${animateur}/ouverture/0`);
+  await writeFile(join(SORTIE, 'index.html'), page({
+    animateur,
+    modele: `voix ${voix}`,
+    direction: `Réglages de l’animateur : ${JSON.stringify(reglages)}`,
+    lignes, rendus: modeles, reference: null, sons: autonome ? sons : null,
+  }), 'utf8');
+  console.log(`\n\nÀ écouter :  open dist/echantillons/index.html\n`);
+}
+
 async function main() {
   const sec = process.argv.includes('--sec');
   const autonome = process.argv.includes('--autonome');
@@ -179,6 +223,8 @@ async function main() {
     console.error('Animateurs : classique, chambreur, pincesansrire, clasheur\n');
     process.exit(1);
   }
+
+  if (arg('fournisseur') === 'elevenlabs') return avecElevenLabs({ lignes, animateur, autonome });
 
   // Le catalogue avant tout le reste : c'est lui qui décide combien on en fait,
   // et il est demandé même en essai à blanc — la requête est refusée, donc
