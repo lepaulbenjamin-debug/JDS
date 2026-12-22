@@ -326,6 +326,22 @@ export function reglagesDe(id) {
  */
 const graineDe = (id) => createHash('sha1').update(id).digest().readUInt32BE(0);
 
+/**
+ * Ce qui, avec le texte, fait l'empreinte d'un clip — pour n'importe quelle
+ * banque, d'après son seul nom. Les tests s'en servent pour vérifier qu'aucun
+ * clip ne lit un texte périmé, sans clé d'API : recopier la formule dans le
+ * test l'avait figée sur OpenAI, et toute la banque de Troy y passait pour
+ * périmée.
+ */
+export function signatureDeLaBanque(banque, id) {
+  const voix = VOIX_ELEVENLABS[banque];
+  if (voix) {
+    const modele = process.env.ELEVENLABS_MODEL ?? voix.modele ?? 'eleven_v4';
+    return `elevenlabs|${modele}|${voix.voiceId}|${JSON.stringify(reglagesDe(id))}`;
+  }
+  return `${process.env.OPENAI_TTS_MODEL ?? 'gpt-4o-mini-tts'}|${banque}|${directionDe(id)}`;
+}
+
 export function fournisseurElevenLabs(nomCourt, options = {}) {
   const voix = VOIX_ELEVENLABS[nomCourt];
   if (!voix) throw new Error(`Voix ElevenLabs inconnue : ${nomCourt}`);

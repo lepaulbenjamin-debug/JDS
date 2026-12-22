@@ -3877,13 +3877,12 @@ test('aucun clip ne lit un texte périmé', async () => {
   // la direction, donc reproductible sans clé d'API.
   const { readFileSync, readdirSync, existsSync } = await import('node:fs');
   const { createHash } = await import('node:crypto');
-  const { inventaire: inventaireDeLaBanque, inventaireDuPack, directionDe } = await import('./generate-audio.mjs');
+  const { inventaire: inventaireDeLaBanque, inventaireDuPack, signatureDeLaBanque } = await import('./generate-audio.mjs');
 
   if (!existsSync('web/quiz/audio')) return;             // clips pas encore générés
 
-  const MODELE = process.env.OPENAI_TTS_MODEL ?? 'gpt-4o-mini-tts';
   const empreinte = (voix, clip) => createHash('sha1')
-    .update(`${MODELE}|${voix}|${directionDe(clip.id)}\u0000${clip.texte}`)
+    .update(`${signatureDeLaBanque(voix, clip.id)}\u0000${clip.texte}`)
     .digest('hex').slice(0, 12);
 
   const perimes = [];
