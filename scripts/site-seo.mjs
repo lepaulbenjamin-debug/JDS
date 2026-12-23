@@ -246,7 +246,8 @@ function pageDuTheme(theme, page, autres) {
 <meta property="og:image" content="${SITE_URL}/og.png">
 <meta name="twitter:card" content="summary_large_image">
 
-<link rel="icon" href="/jouer/icons/icon-192.png" type="image/png">
+<link rel="icon" href="/jouer/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/jouer/icons/favicon-96.png" type="image/png" sizes="96x96">
 <link rel="apple-touch-icon" href="/jouer/icons/apple-touch-icon.png">
 <link rel="preload" href="/jouer/polices/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/jouer/polices/outfit.woff2" as="font" type="font/woff2" crossorigin>

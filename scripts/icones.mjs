@@ -29,6 +29,11 @@ const demarrage = dessin(`<rect width="1024" height="1024" fill="#8f0f36"/>
   <circle cx="512" cy="512" r="330" fill="#a5113b"/>
   ${centre(0.3, `<rect width="1024" height="1024" rx="300" fill="#d0282f"/>${enseigne}`)}`);
 
+// L'onglet du navigateur : seize pixels, où les ampoules ne sont plus que du
+// bruit. Il n'en reste que le Q, aussi grand que possible, sur le rouge.
+const lettre = source.match(/<path fill="#ffd23c"[^>]*\/>/)[0];
+const onglet = dessin(`<rect width="1024" height="1024" rx="230" fill="#d0282f"/>${centre(1.85, lettre)}`);
+
 const IOS = 'ios/App/App/Assets.xcassets';
 const sorties = [
   [source, 1024, ['assets/icon.png', `${IOS}/AppIcon.appiconset/AppIcon-512@2x.png`]],
@@ -52,4 +57,29 @@ for (const [svg, taille, fichiers] of sorties) {
   for (const fichier of fichiers) await writeFile(`${RACINE}${fichier}`, image);
   console.log(`${taille} px  ${fichiers.join(', ')}`);
 }
+
+// Les coins de l'onglet sont transparents : seul endroit où c'est voulu.
+const enPng = async (taille) => {
+  await page.setViewportSize({ width: taille, height: taille });
+  await page.setContent(`<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>${onglet}`);
+  return page.screenshot({ omitBackground: true });
+};
+await writeFile(`${RACINE}web/quiz/icons/favicon.svg`, `${onglet}\n`);
+await writeFile(`${RACINE}web/quiz/icons/favicon-96.png`, await enPng(96));
+
+// `favicon.ico`, demandé à la racine sans que la page en parle : une image PNG
+// dans un en-tête de 22 octets, forme que tous les navigateurs lisent.
+const ico = await enPng(48);
+const entete = Buffer.alloc(22);
+entete.writeUInt16LE(1, 2);                  // type : icône
+entete.writeUInt16LE(1, 4);                  // une seule image
+entete.writeUInt8(48, 6);
+entete.writeUInt8(48, 7);
+entete.writeUInt16LE(1, 10);
+entete.writeUInt16LE(32, 12);
+entete.writeUInt32LE(ico.length, 14);
+entete.writeUInt32LE(22, 18);
+await writeFile(`${RACINE}web/site/favicon.ico`, Buffer.concat([entete, ico]));
+console.log('onglet  favicon.svg, favicon-96.png, favicon.ico');
+
 await navigateur.close();

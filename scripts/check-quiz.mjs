@@ -1786,7 +1786,7 @@ test('le quiz ne va chercher ses icônes nulle part ailleurs', () => {
     assert.doesNotMatch(nodeFs.readFileSync(page, 'utf8'), /\.\.\/icons\//,
       `${page} cherche ses icônes hors de web/quiz/`);
   }
-  for (const nom of ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png']) {
+  for (const nom of ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.svg', 'favicon-96.png']) {
     assert.ok(nodeFs.existsSync(join('web/quiz/icons', nom)), `icône manquante : ${nom}`);
   }
 });
