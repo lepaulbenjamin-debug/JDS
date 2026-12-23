@@ -36,6 +36,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
 };
 
 function sendJson(res, status, body) {
@@ -155,7 +156,8 @@ async function handleContact(req, res) {
 
 async function serveStatic(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  const requested = decodeURIComponent(url.pathname);
+  // En ligne, le jeu vit sous `/jouer/` ; le site lui emprunte ses polices.
+  const requested = decodeURIComponent(url.pathname).replace(/^\/jouer(?=\/|$)/, '/quiz');
   const relative = normalize(requested === '/' ? '/index.html' : requested).replace(/^(\.\.[/\\])+/, '');
 
   // Le même découpage qu'en production, et c'est le point : `build-web.mjs`

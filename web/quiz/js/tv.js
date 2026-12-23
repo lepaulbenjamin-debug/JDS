@@ -18,7 +18,7 @@
 // explique lequel.
 
 import * as net from './net.js';
-import { el, clear } from './ui.js';
+import { el, clear, typo } from './ui.js';
 import { typeDeManche } from './manches/index.js';
 import { THEMES } from './questions.js';
 import { coupDeJoker } from './jokers.js';
@@ -251,7 +251,31 @@ function rendreLobby() {
   $('#tv-lobby-note').textContent = joueurs.length
     ? 'En attente du lancement…'
     : 'Ouvrez la page du quiz sur vos téléphones et tapez ce code.';
+  ajuster();
 }
+
+/**
+ * Tout faire tenir à l'écran, sans défilement : personne n'ira toucher une télé
+ * au milieu d'une manche.
+ *
+ * Douze joueurs, une question longue et une explication bavarde dépassent en
+ * hauteur, et ce qui sortait par le bas, c'était le tableau des scores. On
+ * réduit donc l'écran entier, par petits crans, juste ce qu'il faut : mieux vaut
+ * un texte un peu plus petit qu'un score coupé.
+ */
+function ajuster() {
+  const ecran = [...document.querySelectorAll('.tv-ecran')].find((e) => !e.hidden);
+  if (!ecran) return;
+  let echelle = 1;
+  ecran.style.zoom = echelle;
+  while (echelle > 0.5 && ecran.scrollHeight > ecran.clientHeight + 1) {
+    echelle -= 0.04;
+    ecran.style.zoom = echelle;
+  }
+}
+// Les polices arrivent après le premier affichage, et changent les hauteurs.
+window.addEventListener('resize', ajuster);
+document.fonts?.ready.then(ajuster);
 
 function rendreJeu() {
   montrer('jeu');
@@ -312,7 +336,7 @@ function rendreJeu() {
     $('#tv-question').textContent = !enonce ? ''
       : question?.type === 'ttmc'
         ? (THEMES.find((t) => t.id === question.theme)?.nom ?? '')
-        : (question?.texte ?? '');
+        : typo(question?.texte);
     $('#tv-question').hidden = !enonce || !question || etat.phase === 'intro';
   }
 
@@ -326,6 +350,7 @@ function rendreJeu() {
   rendreLesDits(question, montrerLaRevelation);
   rendreChrono();
   rendreScores();
+  ajuster();
 }
 
 /**
@@ -485,6 +510,7 @@ function rendreFin() {
       el('span', { class: 'tv-podium-score', text: `${joueur.score} pts` }),
     ]));
   });
+  ajuster();
 }
 
 /* --- Démarrage ------------------------------------------------------------ */

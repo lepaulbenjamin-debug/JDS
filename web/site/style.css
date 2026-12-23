@@ -7,11 +7,11 @@
    Les deux polices sont servies d'ici et non par Google : la page
    confidentialité promet qu'aucun tiers ne voit passer les visiteurs. */
 @font-face {
-  font-family: Shrikhand; src: url(/polices/shrikhand.woff2) format("woff2");
+  font-family: Shrikhand; src: url(/jouer/polices/shrikhand.woff2) format("woff2");
   font-weight: 400; font-display: swap;
 }
 @font-face {
-  font-family: Outfit; src: url(/polices/outfit.woff2) format("woff2");
+  font-family: Outfit; src: url(/jouer/polices/outfit.woff2) format("woff2");
   font-weight: 100 900; font-display: swap;
 }
 

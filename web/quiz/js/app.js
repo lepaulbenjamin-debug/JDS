@@ -5,7 +5,7 @@
 // il publie l'état, les autres le lisent. Personne n'a de rôle d'animateur à
 // tenir, tout le monde joue.
 
-import { $, $$, el, clear, toast, confirmDialog } from './ui.js';
+import { $, $$, el, clear, toast, confirmDialog, typo } from './ui.js';
 import * as net from './net.js';
 import { creerRegie, JOKERS, jokersPossibles } from './engine.js';
 import { coupDeJoker } from './jokers.js';
@@ -546,7 +546,7 @@ function rendreJeu() {
     }
     // Sur un TTMC, `texte` est l'annonce de la carte ; l'énoncé joué dépend du
     // niveau et vit dans la vue, qui est seule à savoir lequel a été choisi.
-    $('#jeu-question').textContent = question?.type === 'ttmc' ? '' : (question?.texte ?? '');
+    $('#jeu-question').textContent = question?.type === 'ttmc' ? '' : typo(question?.texte);
   }
 
   // La zone de saisie se reconstruit au changement de MANCHE, pas de phase.

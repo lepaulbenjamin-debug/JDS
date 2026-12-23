@@ -248,8 +248,8 @@ function pageDuTheme(theme, page, autres) {
 
 <link rel="icon" href="/jouer/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/jouer/icons/apple-touch-icon.png">
-<link rel="preload" href="/polices/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/polices/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/jouer/polices/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/jouer/polices/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 
 <script type="application/ld+json">
@@ -272,7 +272,7 @@ ${ENTETE}
       </div>
       <p class="hero-note">Gratuit, sans inscription et sans publicité.</p>
     </div>
-    <div class="decor"><img src="/plateau.svg" alt="Quatre joueurs derrière leurs pupitres, chacun avec son buzzer et son score" width="1246" height="442"></div>
+    <div class="decor"><img src="/jouer/plateau.svg" alt="Quatre joueurs derrière leurs pupitres, chacun avec son buzzer et son score" width="1246" height="442"></div>
   </div>
   <div class="rampe"></div>
 

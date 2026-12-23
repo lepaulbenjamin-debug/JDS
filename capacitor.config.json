@@ -4,7 +4,7 @@
   "webDir": "dist/ios",
   "ios": {
     "contentInset": "always",
-    "backgroundColor": "#0f1116"
+    "backgroundColor": "#8f0f36"
   },
   "server": {
     "iosScheme": "capacitor"

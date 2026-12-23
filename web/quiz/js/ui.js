@@ -28,6 +28,14 @@ export function el(tag, props = {}, children = []) {
   return node;
 }
 
+/**
+ * Un texte affiché en grand, sans ponctuation orpheline : « : », « ? » ou un
+ * guillemet ne passent jamais seuls à la ligne. Les banques s'écrivent avec des
+ * espaces ordinaires, et c'est très bien : la voix, elle, n'en a que faire.
+ */
+export const typo = (texte) => String(texte ?? '')
+  .replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+
 export function clear(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
   return node;

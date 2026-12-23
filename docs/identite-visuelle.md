@@ -7,19 +7,25 @@ les codes hexadécimaux. Ce qui est entre crochets est à remplacer.
 La palette n'est pas un choix à faire ici : elle est déjà dans
 `web/quiz/styles.css`. Si elle change là-bas, ce document a tort.
 
-**Depuis décembre 2026, le site a son propre décor** : un plateau de jeu télévisé
-des années 70 (`web/site/style.css`, `web/site/plateau.svg`, polices Shrikhand et
-Outfit servies depuis `web/site/polices/`). Le jeu, l'icône et l'App Store gardent
-pour l'instant la palette ci-dessous.
+**Depuis décembre 2026, tout le produit partage un décor** : un plateau de jeu
+télévisé des années 70. Le site (`web/site/style.css`), le jeu et l'écran commun
+(`web/quiz/styles.css`) utilisent les mêmes couleurs, les mêmes polices
+(Shrikhand et Outfit, dans `web/quiz/polices/`) et les mêmes candidats
+(`web/quiz/plateau.svg`). Le site prend ces fichiers sous `/jouer/`.
 
 | Rôle | Hex |
 |---|---|
-| Fond | `#0f1116` |
-| Surface | `#171a22` |
-| Indigo (accent) | `#6366f1` |
-| Or | `#f5c518` |
-| Menthe | `#34d399` |
-| Corail | `#f87171` |
+| Fond | `#8f0f36`, halos `#a5113b` et `#bf2230` |
+| Encadrés | `#5b0a2a` |
+| Ombres portées | `#3f061d` |
+| Titres, boutons, cadres | `#ffd23c` |
+| Réponses | `#fff1b5` |
+| Soleil et ampoules (décor seul) | `#ff8f1f`, `#ffb01f` |
+| Juste | `#0b8746` |
+
+**L'icône, l'écran de démarrage et les prompts ci-dessous datent de l'ancienne
+palette**, sombre et indigo (`#0f1116`, `#6366f1`, or `#f5c518`). Ils restent en
+place tant qu'une nouvelle icône n'est pas choisie.
 
 ## L'icône : retenue
 

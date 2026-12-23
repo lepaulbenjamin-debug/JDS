@@ -38,6 +38,9 @@ const SHELL = [
   'js/ui.js',
   'js/speech.js',
   'icons/icon-192.png',
+  'plateau.svg',
+  'polices/shrikhand.woff2',
+  'polices/outfit.woff2',
 ];
 
 /** Ce qui porte le code du jeu, et doit donc être à jour avant d'être joué. */

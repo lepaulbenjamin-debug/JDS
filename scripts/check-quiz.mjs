@@ -1791,6 +1791,25 @@ test('le quiz ne va chercher ses icônes nulle part ailleurs', () => {
   }
 });
 
+test('tout ce que le service worker promet hors ligne existe', () => {
+  // `addAll` échoue en bloc : un seul nom périmé dans la liste, et plus rien
+  // n'est mis en cache. Le jeu marche encore, mais plus sans réseau.
+  const sw = nodeFs.readFileSync('web/quiz/sw.js', 'utf8');
+  const liste = sw.match(/SHELL = \[([\s\S]*?)\];/)[1];
+  const noms = [...liste.matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((n) => !n.endsWith('/'));
+  assert.ok(noms.includes('polices/shrikhand.woff2'));
+  for (const nom of noms) {
+    assert.ok(nodeFs.existsSync(join('web/quiz', nom)), `${nom} manque à web/quiz/`);
+  }
+});
+
+test('l’écran commun et les questions gardent leur ponctuation attachée', async () => {
+  const { typo } = await import('../web/quiz/js/ui.js');
+  assert.equal(typo('Du premier au dernier : lequel ?'), 'Du premier au dernier\u00a0: lequel\u00a0?');
+  assert.equal(typo('Qui a chanté « Thriller » ?'), 'Qui a chanté «\u00a0Thriller\u00a0»\u00a0?');
+  assert.equal(typo(undefined), '');
+});
+
 test('les clips d’un pack restent hors de web/', async () => {
   // L'invariant qui tient tout le modèle économique. Un énoncé lu à voix haute
   // EST le contenu du pack : posé sous `web/`, il serait servi en statique à qui
@@ -2843,7 +2862,8 @@ test('le paquet natif embarque tout ce que l’appli demande', () => {
   if (!paquet) return;
   for (const chemin of [
     'js/ui.js', 'js/speech.js',
-    'icons/icon-192.png', 'styles.css',
+    'icons/icon-192.png', 'styles.css', 'plateau.svg',
+    'polices/shrikhand.woff2', 'polices/outfit.woff2',
     'audio/voix.json',
     'js/app.js', 'js/engine.js', 'js/emcee.js', 'js/questions.js',
   ]) {

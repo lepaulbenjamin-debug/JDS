@@ -15,7 +15,7 @@
 // `ctx.repondre(valeur)` envoie la réponse. `etat` porte `{ ouvert, revele,
 // monChoix, manche }`.
 
-import { el, clear } from './ui.js';
+import { el, clear, typo } from './ui.js';
 
 /* --- QCM ------------------------------------------------------------------ */
 
@@ -415,7 +415,7 @@ const ttmc = {
 
     if (vue.niveauRendu !== niveau) {
       vue.niveauRendu = niveau;
-      vue.enonce.textContent = ligne.texte;
+      vue.enonce.textContent = typo(ligne.texte);
       clear(vue.boutons);
       vue.rendus = ligne.reponses.map((texte, index) => el('button', {
         class: 'reponse',

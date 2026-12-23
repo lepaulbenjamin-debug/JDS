@@ -1,25 +1,56 @@
-/* Quiz entre amis.
-   Mêmes jetons de couleur que le compteur de points : les deux applis vivent
-   sous le même toit et doivent se ressembler. Ce qui change ici, c'est la
-   taille des cibles — on joue une main occupée, souvent debout, parfois avec un
-   verre dans l'autre. */
+/* Quiz entre amis : le jeu et l'écran commun.
+   Le même plateau de jeu télévisé que le site (`web/site/style.css`) : rouges
+   de studio, écran cerclé de jaune pour la question, ampoules, titres en
+   Shrikhand. Une règle de lecture traverse toute la feuille : le texte se pose
+   sur les rouges, le prune ou le crème, jamais sur l'orange ni le jaune du
+   soleil, réservés au décor et aux boutons.
+   Les cibles sont grandes : on joue une main occupée, souvent debout, parfois
+   avec un verre dans l'autre. */
+
+/* Servies d'ici, pour le hors-ligne comme pour l'appli iPhone. Le site prend
+   les mêmes fichiers, sous /jouer/polices/. */
+@font-face {
+  font-family: Shrikhand; src: url(polices/shrikhand.woff2) format("woff2");
+  font-weight: 400; font-display: swap;
+  /* Tout sauf l'espace insécable, que cette police dessine trois fois trop
+     large : elle vient alors de la suivante, et « ? » reste près de son mot. */
+  unicode-range: U+0-9F, U+A1-FFFF;
+}
+@font-face {
+  font-family: Outfit; src: url(polices/outfit.woff2) format("woff2");
+  font-weight: 100 900; font-display: swap;
+}
 
 :root {
-  --bg: #0f1116;
-  --surface: #171a22;
-  --surface-2: #1e222c;
-  --border: #2a2f3c;
-  --text: #e9ebf2;
-  --muted: #99a1b3;
-  --accent: #6366f1;
-  --accent-soft: #6366f133;
-  --gold: #f5c518;
-  --ok: #34d399;
-  --warn: #fbbf24;
-  --danger: #f87171;
-  --radius: 14px;
+  --prune: #5b0a2a;
+  --nuit: #3f061d;
+  --bordeaux: #8f0f36;
+  --cerise: #a5113b;
+  --rouge: #bf2230;
+  --orange: #ff8f1f;
+  --soleil: #ffb01f;
+  --jaune: #ffd23c;
+  --creme: #fff1b5;
+  --vert: #0b8746;
+
+  --bg: var(--bordeaux);
+  --surface: var(--prune);
+  --surface-2: var(--nuit);
+  --border: #8b3156;
+  --text: #fff;
+  --muted: #ffe3ea;
+  --accent: var(--jaune);
+  --gold: var(--jaune);
+  /* Ces trois-là se lisent sur le prune des encadrés, jamais sur le crème. */
+  --ok: #6fe3a8;
+  --warn: var(--jaune);
+  --danger: #ffa391;
+  --radius: 20px;
   --pad: 16px;
   --safe-b: env(safe-area-inset-bottom, 0px);
+
+  --titre: Shrikhand, Outfit, system-ui, sans-serif;
+  --ampoules: radial-gradient(circle, #fff6cf 33%, var(--orange) 36% 45%, transparent 48%);
 }
 
 * { box-sizing: border-box; }
@@ -27,13 +58,22 @@
 html { -webkit-text-size-adjust: 100%; }
 
 body {
-  margin: 0;
+  margin: 0; overflow-x: clip;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 500 17px/1.5 Outfit, "Avenir Next", system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: contain;
 }
+
+/* Les halos du studio. Fixes, et tous assez sombres pour que le texte blanc s'y
+   lise où qu'il tombe pendant qu'on défile. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: radial-gradient(circle at 50% 100%,
+    var(--rouge) 34vh, var(--cerise) calc(34vh + 1px) 66vh, var(--bordeaux) calc(66vh + 1px));
+}
+:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
 
 /* --- Barre du haut ------------------------------------------------------- */
 
@@ -45,26 +85,24 @@ body {
   grid-template-columns: 44px 1fr 44px;
   align-items: center;
   gap: 8px;
-  padding: 10px var(--pad);
-  padding-top: calc(10px + env(safe-area-inset-top, 0px));
-  background: color-mix(in srgb, var(--bg) 97%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  padding: 8px var(--pad);
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  background: var(--bordeaux);
 }
 .topbar h1 {
   margin: 0;
-  font-size: 17px; font-weight: 600;
+  font: 400 22px/1.3 var(--titre);
   text-align: center;
   /* Un nom long ne doit pas faire grandir la barre : il se réduit. */
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 .icon-btn {
-  width: 40px; height: 40px;
+  width: 44px; height: 44px;
   display: grid; place-items: center;
-  border: 0; border-radius: 12px;
-  background: transparent; color: var(--muted);
-  font-size: 20px; cursor: pointer;
+  border: 0; border-radius: 999px;
+  background: transparent; color: #fff;
+  font-size: 22px; cursor: pointer;
 }
 .icon-btn:active { background: var(--surface-2); }
 /* Masqué, le bouton retour doit garder sa colonne : sans ça il sort de la
@@ -76,144 +114,152 @@ body {
 
 #app {
   max-width: 720px;
+  min-height: calc(100dvh - 60px - env(safe-area-inset-top, 0px));
   margin: 0 auto;
   padding: var(--pad);
-  padding-bottom: calc(120px + var(--safe-b));
+  padding-bottom: calc(60px + var(--safe-b));
 }
 
-.screen-title { margin: 4px 0 8px; font-size: 22px; }
-.section-title {
-  margin: 26px 0 10px;
-  font-size: 13px; font-weight: 600;
-  letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--muted);
-}
+/* Un écran qui a une barre d'actions va jusqu'en bas : la barre est le bord de
+   la scène, avec sa rampe d'ampoules, et rien ne doit dépasser dessous. */
+#app:has(.screen:not([hidden]) > .sticky-actions:not([hidden])) { display: flex; flex-direction: column; padding-bottom: 0; }
+#app:has(.screen:not([hidden]) > .sticky-actions:not([hidden])) > .screen { flex: 1; display: flex; flex-direction: column; }
+.screen > :has(+ .sticky-actions) { margin-bottom: 26px; }
+
+.screen-title { margin: 4px 0 8px; font: 400 34px/1.1 var(--titre); }
+.section-title { margin: 34px 0 10px; font: 400 23px/1.15 var(--titre); color: var(--jaune); }
 .stack { display: grid; gap: 10px; }
 .muted { color: var(--muted); }
-.small { font-size: 13px; }
+.small { font-size: 15px; line-height: 1.42; }
 .centre { text-align: center; }
 
 /* --- Boutons et champs --------------------------------------------------- */
 
 .btn {
   appearance: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  color: var(--text);
-  padding: 12px 16px;
-  font: inherit; font-weight: 600;
+  border: 0;
+  border-radius: 999px;
+  background: var(--creme);
+  color: var(--prune);
+  padding: 13px 20px;
+  font: inherit; font-weight: 700; line-height: 1.25;
+  box-shadow: 0 4px 0 var(--nuit);
   cursor: pointer;
 }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: 0.45; cursor: default; }
-.btn-primary { background: var(--accent); border-color: transparent; color: #fff; }
-.btn-ghost { background: transparent; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--nuit); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn-primary { background: var(--jaune); color: var(--prune); font: 400 21px/1.2 var(--titre); }
+.btn-ghost { background: var(--prune); color: #fff; }
 .btn-block { display: block; width: 100%; }
 /* Deux boutons pleine largeur qui se suivent se touchaient : sur un téléphone
    tenu d'une main, le pouce vise entre les deux et part dans une partie solo
    au lieu d'en créer une. Ces deux-là ne mènent pas au même endroit — l'écart
    doit se voir, pas seulement exister. */
 .btn-block + .btn-block { margin-top: 12px; }
-.btn-lg { padding: 16px; font-size: 17px; }
+.btn-lg { padding: 17px 20px; font-size: 24px; }
 
 .field { display: grid; gap: 6px; margin: 14px 0; }
-.field label { font-size: 13px; color: var(--muted); }
+.field label { font-size: 16px; font-weight: 600; }
 .field input {
   width: 100%;
-  padding: 13px 14px;
-  border: 1px solid var(--border);
+  padding: 14px 18px;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
+  background: #fff;
+  color: var(--prune);
+  font: inherit; font-weight: 600;
 }
-.field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field input:focus-visible { outline: 4px solid var(--jaune); outline-offset: 0; }
 
 .sticky-actions {
   position: sticky;
   bottom: 0;
-  margin-top: 22px;
-  padding: 12px 0 calc(12px + var(--safe-b));
-  background: linear-gradient(to top, var(--bg) 68%, transparent);
+  z-index: 5;
+  margin: auto calc(50% - 50vw) 0;
+  padding: 26px max(var(--pad), calc(50vw - 344px)) calc(16px + var(--safe-b));
+  background: var(--ampoules) 50% 1px / 22px 20px repeat-x, var(--prune);
 }
 
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
-  border: 1px solid var(--border);
+  min-height: 44px;
+  border: 0;
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  padding: 9px 14px;
-  font: inherit; font-size: 14px;
+  background: var(--prune);
+  color: #fff;
+  padding: 9px 16px;
+  font: inherit; font-size: 16px; font-weight: 600;
   cursor: pointer;
 }
-.chip.est-actif { background: var(--accent-soft); border-color: var(--accent); }
+.chip.est-actif { background: var(--jaune); color: var(--prune); box-shadow: 0 4px 0 var(--nuit); }
 /* La part déjà jouée d'un thème. Discrète : c'est une indication pour choisir,
    pas un score à battre. */
-.chip-part { margin-left: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chip-part { margin-left: 6px; opacity: 0.85; font-size: 14px; font-variant-numeric: tabular-nums; }
 
 /* Un bouton d'appoint, pour les actions qu'on ne fait qu'une fois par an. */
-.btn-petit { padding: 8px 12px; font-size: 13px; color: var(--muted); }
+.btn-petit { padding: 10px 16px; font-size: 15px; }
 
 /* --- Accueil ------------------------------------------------------------- */
 
 .hero {
-  padding: 20px;
-  border-radius: 18px;
-  background: linear-gradient(160deg, #3a2a5e 0%, #1f1d33 55%, var(--surface) 100%);
-  border: 1px solid var(--border);
+  --h: 172px;
+  margin: calc(-1 * var(--pad)) calc(50% - 50vw) 20px;
+  padding: 18px var(--pad) 0;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 100%,
+      var(--soleil) calc(var(--h) * .62), var(--orange) calc(var(--h) * .62 + 1px) calc(var(--h) * .82),
+      #f2602a calc(var(--h) * .82 + 1px) calc(var(--h) * 1.02), var(--rouge) calc(var(--h) * 1.02 + 1px) calc(var(--h) * 1.5),
+      var(--cerise) calc(var(--h) * 1.5 + 1px) calc(var(--h) * 2.1), var(--bordeaux) calc(var(--h) * 2.1 + 1px));
 }
-.hero-kicker {
-  margin: 0 0 6px;
-  font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--gold);
-}
-.hero-title { margin: 0 0 6px; font-size: 24px; line-height: 1.25; }
-.hero-sub { margin: 0; color: var(--muted); font-size: 14px; }
+.hero-title { margin: 0 0 8px; font: 400 clamp(29px, 8.2vw, 42px)/1.06 var(--titre); text-shadow: 0 .075em 0 var(--prune); text-wrap: balance; }
+.hero-sub { margin: 0 auto; max-width: 30em; font-size: 17px; line-height: 1.4; text-wrap: balance; }
+
+/* Les candidats débordent des deux côtés : un téléphone cadre les deux du milieu. */
+.decor { display: flex; justify-content: center; height: var(--h); margin: 12px calc(-1 * var(--pad)) 0; overflow: hidden; }
+.decor img { height: 100%; width: auto; max-width: none; flex: none; display: block; }
 
 .join-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .code-input {
   min-width: 0;
   padding: 13px 10px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: 700 22px/1.2 ui-monospace, "SF Mono", Menlo, monospace;
-  letter-spacing: 0.35em;
+  background: #fff;
+  color: var(--prune);
+  font: 800 24px/1.2 Outfit, system-ui, sans-serif;
+  letter-spacing: 0.3em;
   text-align: center;
   text-transform: uppercase;
 }
 
 .reglage-avance { margin-top: 26px; }
-.reglage-avance summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+.reglage-avance summary { padding: 8px 0; font-size: 16px; font-weight: 600; cursor: pointer; }
 
 .voix-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 10px 0; }
 .voix-etat {
   grid-column: 1 / -1;
   margin: 0;
-  padding: 11px 14px;
-  border-left: 3px solid var(--ok);
-  border-radius: 0 10px 10px 0;
+  padding: 12px 16px;
+  border-radius: var(--radius);
   background: var(--surface);
-  font-size: 14px;
+  font-size: 15.5px;
 }
 .voix-row select {
   min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
+  padding: 12px 16px;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
+  background: #fff;
+  color: var(--prune);
   font: inherit;
 }
 
 .carte-pack {
   display: grid; gap: 4px;
-  padding: 13px 15px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 16px 18px;
+  border: 4px solid transparent;
+  border-radius: 26px;
   background: var(--surface);
 }
 .carte-pack.est-installe { border-color: var(--ok); }
@@ -221,27 +267,20 @@ body {
 /* L'offre groupée. Elle est posée au-dessus des packs et doit se distinguer
    d'eux au premier coup d'œil, sinon elle se lit comme un pack de plus — et
    une offre d'entrée qu'on ne remarque pas ne sert à rien. */
-.carte-offre {
-  border-color: var(--accent);
-  background: linear-gradient(160deg,
-    color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface));
-}
-.carte-offre .pack-etat {
-  background: color-mix(in srgb, var(--accent) 24%, transparent);
-  color: var(--accent);
-}
+.carte-offre { border-color: var(--jaune); }
+.carte-offre .pack-etat { background: var(--jaune); color: var(--prune); }
 .pack-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.pack-nom { font-weight: 600; }
+.pack-nom { font: 400 21px/1.2 var(--titre); }
 .pack-etat {
   flex: none;
-  padding: 3px 10px;
+  padding: 3px 11px;
   border-radius: 999px;
   background: var(--surface-2);
-  color: var(--muted);
-  font-size: 12px; font-weight: 700;
+  color: #fff;
+  font-size: 14px; font-weight: 700;
   white-space: nowrap;
 }
-.pack-etat.est-acquis { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+.pack-etat.est-acquis { background: var(--ok); color: var(--nuit); }
 .pack-resume { margin: 0; }
 .carte-pack .btn { margin-top: 8px; }
 
@@ -249,70 +288,76 @@ body {
   display: grid; gap: 2px;
   text-align: left;
   width: 100%;
-  padding: 13px 15px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 26px;
   background: var(--surface);
-  color: var(--text);
+  color: #fff;
   font: inherit;
   cursor: pointer;
 }
-.carte-persona.est-actif { border-color: var(--accent); background: var(--accent-soft); }
-.persona-nom { font-weight: 600; }
-.persona-desc { font-size: 13px; color: var(--muted); }
+.carte-persona.est-actif { background: var(--jaune); color: var(--prune); box-shadow: 0 4px 0 var(--nuit); }
+.persona-nom { font: 400 21px/1.2 var(--titre); }
+.persona-desc { font-size: 15.5px; line-height: 1.4; }
 
 /* --- Lobby --------------------------------------------------------------- */
 
 .code-affiche {
-  margin: 6px 0 4px;
+  width: fit-content; max-width: 100%;
+  margin: 8px auto 12px;
+  padding: 14px 18px 14px calc(18px + 0.14em);
   text-align: center;
-  font: 800 clamp(48px, 18vw, 76px)/1 ui-monospace, "SF Mono", Menlo, monospace;
-  letter-spacing: 0.18em;
-  color: var(--gold);
+  font: 800 clamp(48px, 17vw, 78px)/1.05 Outfit, system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  color: var(--jaune);
+  border: 7px solid var(--jaune);
+  border-radius: 34px;
+  background: var(--prune);
 }
 
 .lien-partage { display: grid; gap: 8px; justify-items: center; margin-top: 16px; }
 .lien-texte {
   margin: 0;
-  font-size: 12px; color: var(--muted);
+  font-size: 14px; color: var(--muted);
   word-break: break-all; text-align: center;
 }
 
 .ligne-joueur {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 13px 18px;
+  border-radius: 999px;
   background: var(--surface);
 }
-.pastille-nom { font-weight: 600; }
+.pastille-nom { font-weight: 700; font-size: 18px; }
 
 /* --- La manche ----------------------------------------------------------- */
 
-.jeu-entete { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jeu-entete { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .pastille {
-  padding: 5px 11px;
+  padding: 5px 14px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent);
-  font-size: 12px; font-weight: 600;
+  background: var(--jaune);
+  color: var(--prune);
+  font-size: 15px; font-weight: 700;
 }
-.pastille-douce { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
+.pastille-douce { background: var(--prune); color: #fff; }
 
 .chrono {
   position: relative;
-  height: 8px;
-  margin: 26px 0 16px;
+  height: 24px;
+  margin: 14px 0 12px;
   border-radius: 999px;
-  background: var(--surface-2);
+  background:
+    radial-gradient(circle, #8b3156 33%, transparent 37%) 0 50% / 20px 20px repeat-x,
+    var(--prune);
+  background-origin: content-box; padding: 0 6px;
 }
 .chrono-jauge {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--ok), var(--accent));
+  background: var(--ampoules) 0 50% / 20px 20px repeat-x;
   transition: width 0.12s linear;
 }
-.chrono-jauge.est-urgent { background: var(--danger); }
+.chrono-jauge.est-urgent { background-image: radial-gradient(circle, #fff 26%, #ff5a4a 33% 46%, transparent 49%); }
 /* Le décompte de la fenêtre de jokers, sous la jauge. La marge lui réserve sa
    place : le chiffre est en position absolue et ne pousse rien tout seul. */
 .chrono[data-compte] { margin-bottom: 116px; }
@@ -320,56 +365,67 @@ body {
   content: attr(data-compte);
   position: absolute;
   inset-inline: 0;
-  top: 22px;
+  top: 34px;
   text-align: center;
-  font: 800 clamp(56px, 20vw, 88px)/1 system-ui, sans-serif;
-  color: var(--gold);
+  font: 400 clamp(56px, 20vw, 88px)/1 var(--titre);
+  color: var(--jaune);
+  text-shadow: 0 .06em 0 var(--nuit);
 }
 
-.annonce { margin: 26px 0 6px; color: var(--muted); font-size: 14px; font-style: italic; }
-.question { margin: 0 0 18px; font-size: clamp(21px, 5.2vw, 28px); line-height: 1.28; }
+/* Entre deux manches il n'y a pas d'énoncé : l'écran s'éteint, il ne reste pas
+   un cadre vide. */
+.question:empty, .ttmc-enonce:empty, .annonce:empty, .estimation-resultat:empty { display: none; }
+.annonce { margin: 12px 0 10px; font-size: 16.5px; line-height: 1.4; text-align: center; text-wrap: balance; }
+.question {
+  margin: 0 0 14px;
+  padding: 18px 16px 20px;
+  border: 6px solid var(--jaune);
+  border-radius: 32px;
+  background: var(--prune);
+  font: 400 clamp(21px, 5.6vw, 30px)/1.22 var(--titre);
+  text-align: center; text-wrap: balance;
+  overflow-wrap: break-word;
+}
 
-.reponses { display: grid; gap: 10px; }
+.reponses { display: grid; gap: 13px; }
 .reponse {
   display: grid;
-  grid-template-columns: 34px 1fr 22px;
+  grid-template-columns: 26px 1fr 22px;
   align-items: center;
   gap: 12px;
-  min-height: 60px;
-  padding: 11px 14px;
+  min-height: 58px;
+  padding: 9px 18px;
   text-align: left;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit; font-size: 17px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--creme);
+  color: var(--prune);
+  font: inherit; font-size: 18px; font-weight: 700; line-height: 1.25;
+  box-shadow: 0 5px 0 var(--nuit);
   cursor: pointer;
 }
 .reponse:disabled { cursor: default; }
-.reponse-lettre {
-  display: grid; place-items: center;
-  width: 34px; height: 34px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  font-weight: 800; font-size: 15px;
-  color: var(--muted);
-}
+.reponse:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--nuit); }
+.reponse-lettre { font: 400 25px/1 var(--titre); color: var(--bordeaux); text-align: center; }
 .reponse-marque { text-align: right; font-weight: 800; }
-.reponse.est-choisi { border-color: var(--accent); background: var(--accent-soft); }
-.reponse.est-choisi .reponse-lettre { background: var(--accent); color: #fff; }
-.reponse.est-juste { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
-.reponse.est-juste .reponse-marque { color: var(--ok); }
-.reponse.est-faux { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.reponse.est-choisi { background: var(--jaune); outline: 4px solid #fff; outline-offset: -1px; }
+.reponse.est-choisi .reponse-lettre { color: var(--prune); }
+.reponse.est-juste { background: var(--vert); color: #fff; }
+.reponse.est-juste .reponse-lettre { color: #fff; }
+.reponse.est-juste .reponse-marque { color: #fff; }
+.reponse.est-faux { background: var(--nuit); color: #fff; }
+.reponse.est-faux .reponse-lettre { color: var(--danger); }
 .reponse.est-faux .reponse-marque { color: var(--danger); }
 /* Une réponse fausse non choisie s'efface : seul compte ce qu'on regarde. */
-.reponse:disabled:not(.est-juste):not(.est-faux):not(.est-choisi) { opacity: 0.5; }
+/* Éteinte, mais lisible : on relit les mauvaises réponses à la révélation. */
+.reponse:disabled:not(.est-juste):not(.est-faux):not(.est-choisi) { background: #dcb795; }
 
 /* Retirée par le 50/50 : barrée et presque effacée, mais toujours à sa place —
    les réponses ne doivent pas se réorganiser sous le doigt en pleine manche. */
 .reponse.est-retiree { opacity: 0.22; }
 .reponse.est-retiree .reponse-texte { text-decoration: line-through; }
 
-.consigne { margin: -8px 0 16px; color: var(--gold); font-size: 14px; font-weight: 600; }
+.consigne { margin: 0 0 14px; font-size: 16px; font-weight: 600; line-height: 1.35; text-align: center; }
 
 /* --- Estimation ---------------------------------------------------------- */
 
@@ -378,17 +434,20 @@ body {
 .estimation-champ {
   width: 100%;
   max-width: 260px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: 800 34px/1.1 ui-monospace, "SF Mono", Menlo, monospace;
+  padding: 12px;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--prune);
+  font: 800 38px/1.1 Outfit, system-ui, sans-serif;
   text-align: center;
 }
 .estimation-champ:disabled { opacity: 0.7; }
-.estimation-unite { color: var(--muted); font-size: 15px; white-space: nowrap; }
-.estimation-resultat { display: grid; gap: 4px; }
+.estimation-unite { font-size: 18px; font-weight: 600; white-space: nowrap; }
+.estimation-resultat {
+  display: grid; gap: 4px;
+  text-align: center;
+}
 .estimation-solution {
   display: flex; align-items: baseline; gap: 10px; justify-content: center;
   margin: 0; font-size: 26px;
@@ -400,22 +459,24 @@ body {
 .mix { display: grid; gap: 12px; }
 .mix-champ {
   width: 100%;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: 600 19px/1.3 inherit;
+  padding: 15px 20px;
+  border: 0;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--prune);
+  font: 600 19px/1.3 Outfit, system-ui, sans-serif;
 }
 .mix-champ:disabled { opacity: 0.7; }
 .mix-resultat { display: grid; gap: 8px; }
 /* La liste peut faire vingt titres : on la borne et on la fait défiler, sinon
    elle pousse le classement et les jokers hors de l'écran à chaque révélation. */
 .mix-liste {
-  margin: 0; padding: 0 0 0 2px; list-style: none;
+  margin: 0; padding: 14px 18px; list-style: none;
   display: grid; gap: 6px;
   max-height: 42vh; overflow-y: auto;
-  font-size: 15px; line-height: 1.35;
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 16px; line-height: 1.35;
 }
 .mix-liste li { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
 .mix-liste li:last-child { border-bottom: 0; }
@@ -427,7 +488,7 @@ body {
 .dj-saisie { display: grid; gap: 12px; }
 .dj-resultat { display: grid; gap: 8px; }
 .dj-solution { margin: 0; font-size: 18px; }
-.dj-solution strong { color: var(--ok); }
+.dj-solution strong { color: var(--jaune); }
 
 /* Le pupitre du DJ : il se lit d'un coup d'œil entre deux morceaux, téléphone
    dans une main et télécommande de l'enceinte dans l'autre. */
@@ -439,192 +500,193 @@ body {
 .dj-ligne {
   display: grid; gap: 4px;
   width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 13px 18px;
+  border: 4px solid transparent;
+  border-radius: 26px;
   background: var(--surface);
-  color: var(--text);
+  color: #fff;
   font: inherit; text-align: left;
   cursor: pointer;
 }
-.dj-ligne.est-juste { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface)); }
-.dj-ligne.est-partiel { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--surface)); }
+.dj-ligne.est-juste { border-color: var(--ok); }
+.dj-ligne.est-partiel { border-color: var(--jaune); }
 .dj-propose { font-size: 16px; overflow-wrap: anywhere; }
 /* L'état, en bout de ligne et en gras : c'est lui qu'on regarde en tapant. */
 .dj-etat { justify-self: end; font-weight: 700; font-size: 15px; }
 .dj-ligne.est-juste .dj-etat { color: var(--ok); }
 .dj-ligne.est-partiel .dj-etat { color: var(--gold); }
-.dj-note summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; }
+.dj-note summary { cursor: pointer; font-size: 16px; padding: 4px 0; }
 .dj-note[open] summary { margin-bottom: 8px; }
 
 /* --- Tu vises combien ? ----------------------------------------------------- */
 
-.pari { display: grid; gap: 10px; margin: 4px 0 14px; }
+.pari { display: grid; gap: 12px; margin: 4px 0 14px; text-align: center; }
 /* Le thème de la carte, seule information sur laquelle on puisse miser. Il
    passe devant « tu vises combien ? », qui ne dit rien qu'on ne sache déjà
    après la première manche du genre. */
-.pari-theme {
-  margin: 0 0 2px;
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--gold);
-}
-.pari-titre { margin: 0; font-size: 19px; font-weight: 800; }
+.pari-theme { margin: 0; font: 400 34px/1.1 var(--titre); color: var(--jaune); }
+.pari-titre { margin: 0; font: 400 25px/1.15 var(--titre); }
 /* Dix crans sur une largeur de téléphone : cinq par ligne, assez gros pour le
    pouce. Une seule ligne de dix donnerait des cibles de 30 px. */
-.pari-grille { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pari-grille { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 9px; }
 .pari-cran {
-  padding: 14px 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: 800 20px/1 inherit;
+  padding: 13px 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--creme);
+  color: var(--prune);
+  font: 400 26px/1.1 var(--titre);
+  box-shadow: 0 5px 0 var(--nuit);
   cursor: pointer;
 }
-.pari-cran.est-actif { border-color: var(--accent); background: var(--accent); color: #fff; }
+.pari-cran.est-actif { background: var(--jaune); outline: 4px solid #fff; outline-offset: -1px; }
 .pari-cran:disabled { opacity: 0.45; cursor: default; }
 .pari-cran.est-actif:disabled { opacity: 1; }
 .ttmc { display: grid; gap: 14px; }
-.ttmc-enonce { margin: 0; font-size: 21px; line-height: 1.25; }
+.ttmc-enonce {
+  margin: 0;
+  padding: 18px 16px 20px;
+  border: 6px solid var(--jaune);
+  border-radius: 32px;
+  background: var(--prune);
+  font: 400 clamp(21px, 5.6vw, 30px)/1.22 var(--titre);
+  text-align: center; text-wrap: balance;
+}
 .ttmc-correction:empty { display: none; }
 
 /* --- Dans l'ordre -------------------------------------------------------- */
 
 .ordre { display: grid; gap: 10px; }
-.elements { display: grid; gap: 8px; }
+.elements { display: grid; gap: 13px; }
 .element {
   display: grid;
   grid-template-columns: 34px 1fr;
   align-items: center; gap: 12px;
   min-height: 56px;
-  padding: 10px 14px;
+  padding: 9px 18px 9px 12px;
   text-align: left;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit; font-size: 16px;
+  border: 0;
+  border-radius: 30px;
+  background: var(--creme);
+  color: var(--prune);
+  font: inherit; font-size: 17.5px; font-weight: 700; line-height: 1.25;
+  box-shadow: 0 5px 0 var(--nuit);
   cursor: pointer;
 }
 .element:disabled { cursor: default; }
 .element-rang {
   display: grid; place-items: center;
-  width: 34px; height: 34px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--muted);
-  font-weight: 800;
+  width: 36px; height: 36px;
+  border-radius: 999px;
+  background: #ecd27f;
+  color: var(--prune);
+  font: 400 20px/1 var(--titre);
 }
-.element.est-place { border-color: var(--accent); background: var(--accent-soft); }
-.element.est-place .element-rang { background: var(--accent); color: #fff; }
-.element.est-juste { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
-.element.est-juste .element-rang { background: var(--ok); color: #10221c; }
-.element.est-faux { border-color: var(--danger); }
-.element.est-faux .element-rang { background: var(--danger); color: #2a1414; }
+.element.est-place { background: var(--jaune); }
+.element.est-place .element-rang { background: var(--prune); color: var(--jaune); }
+.element.est-juste { background: var(--vert); color: #fff; }
+.element.est-juste .element-rang { background: #fff; color: var(--vert); }
+.element.est-faux { background: var(--nuit); color: #fff; }
+.element.est-faux .element-rang { background: var(--danger); color: var(--nuit); }
 
 /* --- Rafale -------------------------------------------------------------- */
 
-.rafale { display: grid; gap: 8px; }
+.rafale { display: grid; gap: 10px; }
 .affirmation {
-  display: grid; gap: 8px;
-  padding: 11px 13px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  display: grid; gap: 10px;
+  padding: 14px 16px 18px;
+  border-radius: 26px;
   background: var(--surface);
 }
-.affirmation-texte { margin: 0; font-size: 15px; line-height: 1.35; }
-.vf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.affirmation-texte { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.vf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .vf {
   padding: 11px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--muted);
+  border: 0;
+  border-radius: 999px;
+  background: var(--creme);
+  color: var(--prune);
   font: inherit; font-weight: 700;
+  box-shadow: 0 4px 0 var(--nuit);
   cursor: pointer;
 }
 .vf:disabled { cursor: default; }
-.vf.est-choisi { background: var(--accent); border-color: transparent; color: #fff; }
-.vf.est-juste { border-color: var(--ok); color: var(--ok); }
-.vf.est-choisi.est-juste { background: var(--ok); color: #10221c; }
-.vf.est-faux { border-color: var(--danger); color: var(--danger); }
+.vf.est-choisi { background: var(--jaune); outline: 4px solid #fff; outline-offset: -1px; }
+.vf.est-juste { background: var(--vert); color: #fff; }
+.vf.est-choisi.est-juste { background: var(--vert); color: #fff; }
+.vf.est-faux { background: var(--nuit); color: var(--danger); }
 
 /* --- Le fil rouge -------------------------------------------------------- */
 
 .fil-rouge { margin-top: 18px; }
 .fil-boite {
-  border: 1px dashed var(--gold);
-  border-radius: var(--radius);
-  padding: 11px 14px;
-  background: color-mix(in srgb, var(--gold) 7%, transparent);
+  border-radius: 26px;
+  padding: 13px 18px;
+  background: var(--prune);
 }
-.fil-boite summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.fil-boite summary { cursor: pointer; font-weight: 700; font-size: 16.5px; }
 .fil-boite p { margin: 8px 0 0; }
 /* L'indice est ce qu'on relit à chaque tentative : il ressort du mode d'emploi
    qui l'entoure, lequel ne se lit qu'une fois. */
 .fil-indice {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--gold);
+  color: var(--jaune);
 }
 .fil-ligne { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
 .fil-champ {
   min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
+  padding: 12px 16px;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
+  background: #fff;
+  color: var(--prune);
+  font: inherit; font-weight: 600;
 }
 .fil-trouve {
   margin: 0;
-  padding: 12px 14px;
-  border-left: 3px solid var(--gold);
-  border-radius: 0 10px 10px 0;
+  padding: 13px 18px;
+  border-radius: 26px;
   background: var(--surface);
-  font-size: 14px;
 }
 
-.jeu-etat { display: grid; gap: 8px; margin-top: 18px; }
-.atteinte { margin: 0; font-weight: 600; color: var(--ok); }
-.gain { margin: 0; font-size: 30px; font-weight: 800; }
-.gain-plus { color: var(--ok); }
-.gain-moins { color: var(--danger); }
-.gain-zero { color: var(--muted); }
+.jeu-etat { display: grid; gap: 10px; margin-top: 20px; }
+.jeu-etat > .muted { margin: 0; text-align: center; }
+.atteinte { margin: 0; font-weight: 700; text-align: center; }
+.gain { margin: 0; font: 400 46px/1.05 var(--titre); text-align: center; text-shadow: 0 .06em 0 var(--nuit); }
+.gain-plus { color: var(--jaune); }
+.gain-moins { color: #ffc4b8; }
+.gain-zero { color: #fff; }
 .note {
   margin: 0;
-  padding: 12px 14px;
-  border-left: 3px solid var(--gold);
-  border-radius: 0 10px 10px 0;
+  padding: 15px 18px;
+  border-radius: 26px;
   background: var(--surface);
-  font-size: 14px;
+  font-size: 16.5px; line-height: 1.45;
 }
-.evenement { margin: 0; font-weight: 600; color: var(--gold); }
+.evenement { margin: 0; font-weight: 700; color: var(--jaune); text-align: center; }
 
 /* --- Jokers -------------------------------------------------------------- */
 
 /* En ligne souple plutôt qu'en grille fixe : une partie peut n'ouvrir que deux
    jokers, et deux boutons calés à gauche d'une grille de cinq font accident. */
-.jokers { display: flex; flex-wrap: wrap; gap: 6px; }
+.jokers { display: flex; flex-wrap: wrap; gap: 7px; }
 .joker {
-  flex: 1 1 0; min-width: 62px;
-  display: grid; gap: 3px; justify-items: center;
-  padding: 10px 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  flex: 1 1 0; min-width: 56px;
+  display: grid; gap: 3px; justify-items: center; align-content: start;
+  padding: 11px 3px;
+  border: 0;
+  border-radius: 18px;
   background: var(--surface);
-  color: var(--text);
+  color: #fff;
   font: inherit;
   cursor: pointer;
 }
-.joker-emoji { font-size: 20px; }
-.joker-nom { font-size: 10px; line-height: 1.15; text-align: center; color: var(--muted); }
-.joker.est-arme { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, transparent); }
-.joker.est-arme .joker-nom { color: var(--text); }
-.joker.est-use { opacity: 0.3; }
+.joker-emoji { font-size: 24px; line-height: 1.2; }
+.joker-nom { font-size: 13px; font-weight: 600; line-height: 1.15; text-align: center; }
+.joker.est-arme { background: var(--jaune); color: var(--prune); box-shadow: 0 4px 0 var(--nuit); }
+.joker.est-arme .joker-nom { color: inherit; }
+.joker.est-use { opacity: 0.4; }
 .joker:disabled { cursor: default; }
 
 /* Le choix de la cible, juste sous la rangée : on vient d'armer le joker, la
@@ -638,32 +700,32 @@ body {
    qu'une ligne perdue sous le classement. */
 .fin-fil {
   margin-top: 18px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--gold);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 16px 18px;
+  border-radius: 26px;
   background: var(--surface);
   display: grid;
   gap: 6px;
 }
 .fin-fil p { margin: 0; }
-.fil-mot { font-size: 18px; font-weight: 700; }
+.fil-mot { font: 400 24px/1.2 var(--titre); color: var(--jaune); }
 
 /* La légende : ce que fait chaque joker, le temps de la fenêtre. Assez petite
    pour ne pas repousser la rangée hors de l'écran, assez lisible pour qu'on la
    parcoure en dix secondes. */
 .joker-legende {
   list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
+  margin: 12px 0 0;
+  padding: 13px 16px;
   display: grid;
-  gap: 5px;
-  font-size: 12.5px;
+  gap: 6px;
+  border-radius: var(--radius);
+  background: var(--prune);
+  font-size: 15px;
   line-height: 1.3;
 }
 .joker-legende li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; align-items: start; }
 .joker-legende-emoji { font-size: 13px; }
-.joker-legende b { font-weight: 600; }
+.joker-legende b { font-weight: 700; }
 
 /* --- Le compte ------------------------------------------------------------ */
 
@@ -677,75 +739,77 @@ body {
 }
 .stat {
   display: grid; gap: 2px;
-  padding: 12px 14px;
-  border-radius: var(--radius);
+  padding: 14px 18px;
+  border-radius: 26px;
   background: var(--surface);
 }
-.stat-valeur { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.stat-libelle { font-size: 12.5px; color: var(--muted); }
+.stat-valeur { font: 400 32px/1.1 var(--titre); color: var(--jaune); }
+.stat-libelle { font-size: 15px; line-height: 1.3; }
 
 /* --- Ce que la table a répondu -------------------------------------------- */
 
 /* Le bloc de la révélation où l'on découvre les réponses des autres. Il vient
    avant le classement : les points, on les regarde après avoir ri. */
-.dits { display: grid; gap: 5px; margin: 12px 0 4px; }
+.dits { display: grid; gap: 7px; margin: 12px 0 4px; }
 .dit {
   display: grid;
   grid-template-columns: minmax(60px, auto) 1fr auto;
-  align-items: baseline; gap: 10px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  align-items: baseline; gap: 2px 12px;
+  padding: 9px 18px;
+  border-radius: 22px;
   background: var(--surface);
-  font-size: 14.5px;
+  font-size: 16px; line-height: 1.35;
 }
-.dit.est-moi { outline: 1px solid var(--accent); }
-.dit.est-juste { background: color-mix(in srgb, var(--ok) 16%, var(--surface)); }
-.dit.est-partiel { background: color-mix(in srgb, var(--gold) 14%, var(--surface)); }
-.dit-nom { color: var(--muted); font-weight: 600; }
+.dit.est-moi { outline: 3px solid var(--jaune); outline-offset: -3px; }
+.dit.est-juste { background: var(--vert); }
+.dit.est-partiel { background: #8a4a00; }
+.dit-nom { font-weight: 500; }
 /* Une estimation à cinq chiffres et un titre tapé à la va-vite tiennent sur la
    même ligne : on coupe plutôt que de pousser la pastille hors de l'écran. */
-.dit-texte { font-weight: 600; overflow-wrap: anywhere; }
-.dit-marque { font-variant-numeric: tabular-nums; font-size: 13px; }
+.dit-texte { font-weight: 700; overflow-wrap: anywhere; }
+.dit-marque { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
 /* Sur toute la largeur, en dessous : « a saboté Bob » est une phrase, pas une
    pastille, et la ligne du dessus est déjà pleine. */
 .dit-joker {
   grid-column: 1 / -1;
-  font-size: 13px; font-weight: 600;
-  color: var(--gold);
+  font-size: 15px; font-weight: 700;
+  color: var(--jaune);
 }
 /* Un joker dépensé pour rien se lit, mais ne se pavane pas. */
-.dit-joker.est-rate { color: var(--muted); font-weight: 500; }
+.dit-joker.est-rate { color: #fff; font-weight: 500; }
 
 /* --- Classement et podium ------------------------------------------------ */
 
-.classement { display: grid; gap: 6px; margin-top: 8px; }
+.classement { display: grid; gap: 7px; margin-top: 8px; }
 .rang {
   display: grid;
   grid-template-columns: 26px 1fr auto;
   align-items: center; gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
+  padding: 9px 18px;
+  border-radius: 999px;
   background: var(--surface);
-  font-size: 15px;
+  font-size: 17px;
 }
-.rang.est-moi { background: var(--accent-soft); }
-.rang-place { color: var(--muted); font-weight: 700; }
+.rang.est-moi { background: var(--jaune); color: var(--prune); }
+.rang.est-moi .muted { color: inherit; }
+.rang-place { font: 400 19px/1.2 var(--titre); }
 .rang-score { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .podium-ligne {
   display: grid;
   grid-template-columns: 42px 1fr auto;
   align-items: center; gap: 12px;
-  padding: 15px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 14px 20px;
+  border-radius: 30px;
   background: var(--surface);
-  font-size: 17px;
+  font-size: 19px;
 }
-.podium-ligne.est-moi { border-color: var(--accent); }
-.podium-medaille { font-size: 26px; text-align: center; }
-.podium-nom { font-weight: 600; }
-.podium-score { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold); }
+.podium-ligne:first-child { background: var(--jaune); color: var(--prune); font-size: 25px; box-shadow: 0 6px 0 var(--nuit); }
+.podium-ligne:first-child .podium-score { color: inherit; font-size: 30px; }
+.podium-ligne.est-moi { outline: 4px solid #fff; outline-offset: -4px; }
+.podium-medaille { font-size: 30px; text-align: center; }
+.podium-nom { font-weight: 700; overflow-wrap: anywhere; }
+.podium-score { font: 400 24px/1.1 var(--titre); color: var(--jaune); }
 
 /* Message de dernier recours si le câblage n'a pas pu se faire. */
 .panne {
@@ -762,30 +826,33 @@ body {
   position: fixed;
   left: 50%; bottom: calc(22px + var(--safe-b));
   transform: translate(-50%, 20px);
+  width: max-content;
   max-width: min(92vw, 460px);
-  padding: 11px 16px;
-  border-radius: 12px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: 14px;
+  padding: 13px 20px;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--prune);
+  font-size: 16px; font-weight: 600;
+  box-shadow: 0 5px 0 var(--nuit);
   opacity: 0; pointer-events: none;
   transition: opacity 0.18s, transform 0.18s;
   z-index: 40;
 }
 #toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
-#toast[data-kind="warn"] { border-color: var(--warn); }
+#toast[data-kind="warn"] { background: var(--jaune); }
 
 .dialog {
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--text);
+  border: 7px solid var(--jaune);
+  border-radius: 34px;
+  background: var(--prune);
+  color: #fff;
   max-width: min(92vw, 420px);
-  padding: 20px;
+  padding: 22px;
+  font-size: 18px;
 }
-.dialog::backdrop { background: #0008; }
+.dialog::backdrop { background: #2a0413b3; }
 .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
-.btn-danger { background: var(--danger); border-color: transparent; color: #1a1a1a; }
+.btn-danger { background: var(--danger); color: var(--nuit); }
 
 /* --- Écrans larges ------------------------------------------------------- */
 
@@ -808,8 +875,8 @@ body {
 .vote-titre { margin: 0; font-weight: 600; }
 .vote-ligne {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 18px;
+  border-radius: 26px;
   background: var(--surface);
 }
 .vote-quoi { min-width: 0; }
@@ -817,11 +884,11 @@ body {
 .vote-boutons { display: flex; gap: 8px; flex: none; }
 /* Assez large pour le pouce : on vote vite, et souvent de travers sinon. */
 .vote-boutons .btn { padding: 10px 14px; }
-.vote-oui.est-actif { background: color-mix(in srgb, var(--ok) 30%, transparent); border-color: var(--ok); }
-.vote-non.est-actif { background: color-mix(in srgb, var(--danger) 30%, transparent); border-color: var(--danger); }
+.vote-oui.est-actif { background: var(--vert); color: #fff; }
+.vote-non.est-actif { background: var(--danger); color: var(--nuit); }
 
 /* Le lien vers l'écran commun, sous le partage du lobby. */
-.lien-tv { color: var(--accent); }
+.lien-tv { color: #fff; font-weight: 600; }
 
 /* --- L'écran commun ------------------------------------------------------- */
 
@@ -834,52 +901,73 @@ body {
   display: grid;
   place-items: center;
 }
-.tv { width: 100%; height: 100%; padding: 4vmin; display: grid; }
+.tv { width: 100%; height: 100vh; padding: 3.4vmin 5vmin; display: grid; grid-template-rows: minmax(0, 1fr); }
 .tv-ecran { align-self: center; justify-self: center; width: 100%; max-width: 1600px; }
 
-.tv-kicker {
-  margin: 0 0 1vmin;
-  font-size: 2vmin; letter-spacing: 0.18em; text-transform: uppercase;
-  color: var(--gold);
+/* Ici le soleil se lève pour de bon : le bas de l'écran n'appartient qu'aux
+   pupitres, aucun texte ne s'y pose nu. */
+.tv-body::before {
+  background: radial-gradient(circle at 50% 100%,
+    var(--soleil) 15vh, var(--orange) calc(15vh + 1px) 21vh, #f2602a calc(21vh + 1px) 27vh,
+    var(--rouge) calc(27vh + 1px) 46vh, var(--cerise) calc(46vh + 1px) 74vh, var(--bordeaux) calc(74vh + 1px));
 }
-.tv-titre { margin: 0 0 3vmin; font-size: 6vmin; }
-.tv-note { color: var(--muted); font-size: 2.2vmin; margin: 3vmin 0 0; }
+.tv-body::after {
+  content: ""; position: fixed; inset: auto 0 0; height: 3.4vmin;
+  background: var(--ampoules) 50% 50% / 3.6vmin 3.4vmin repeat-x, var(--prune);
+}
+/* Aucun écran ne défile : `ajuster()` (tv.js) réduit celui qui déborde, et il lui
+   faut pour cela des blocs qui ne se laissent pas écraser en silence. */
+.tv-ecran { align-self: stretch; display: flex; flex-direction: column; justify-content: safe center; min-height: 0; }
+.tv-ecran > * { flex: none; }
+.tv-ecran[data-tv="jeu"] { justify-content: flex-start; }
+/* Avant la partie, les candidats du site attendent au bas de l'écran. */
+.tv-ecran[data-tv="code"], .tv-ecran[data-tv="lobby"] {
+  padding-bottom: 29.6vmin;
+  background: url(plateau.svg) 50% 100% / auto 28vmin no-repeat;
+}
+.tv-body .btn { padding: 2vmin 4vmin; font-size: 3.6vmin; }
+/* Tant que la question se tait, c'est l'annonce qui tient l'écran. */
+.tv-ecran:has(> .tv-question[hidden]) > .tv-annonce { margin: 4vmin auto; max-width: 26em; font: 400 5.4vmin/1.2 var(--titre); text-wrap: balance; }
+
+.tv-kicker { margin: 0 0 1vmin; font: 400 4vmin/1.1 var(--titre); color: var(--jaune); }
+.tv-titre { margin: 0 0 3vmin; font: 400 8vmin/1.05 var(--titre); text-shadow: 0 .075em 0 var(--prune); }
+.tv-note { font-size: 2.6vmin; margin: 2.4vmin 0 0; }
 
 /* Le choix de ce que la télé montre pendant la manche. Posé sur l'écran du
    code, avant la partie : c'est le seul moment où quelqu'un est debout près de
    l'écran, télécommande ou souris en main. */
-.tv-sous-titre { margin: 5vmin 0 2vmin; font-size: 3vmin; color: var(--muted); font-weight: 600; }
-.tv-modes { display: flex; flex-wrap: wrap; gap: 1.5vmin; }
+.tv-sous-titre { margin: 4vmin 0 1.6vmin; font: 400 3.6vmin/1.1 var(--titre); }
+.tv-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5vmin; }
 .tv-mode {
-  padding: 1.6vmin 2.4vmin;
-  border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--surface); color: var(--text);
-  font-size: 2.4vmin; font-weight: 600; cursor: pointer;
+  padding: 1.4vmin 2.8vmin;
+  border: 0; border-radius: 999px;
+  background: var(--prune); color: #fff;
+  font: 600 2.6vmin/1.2 Outfit, system-ui, sans-serif; cursor: pointer;
 }
-.tv-mode.est-actif { border-color: var(--gold); color: var(--gold); }
+.tv-mode.est-actif { background: var(--jaune); color: var(--prune); }
 .tv-modes + .tv-note { margin-top: 2vmin; }
 
 /* La même bascule pendant la partie, mais effacée : le bon réglage ne se
    trouve qu'une fois la première manche passée, et personne ne rouvrira la
    page pour ça. Elle ne doit pour autant rien voler à la question. */
 .tv-mode-bascule {
-  position: fixed; right: 2vmin; bottom: 2vmin;
-  padding: 1vmin 1.6vmin;
-  border: 1px solid var(--border); border-radius: var(--radius);
-  background: transparent; color: var(--muted);
-  font-size: 1.8vmin; cursor: pointer;
-  opacity: 0.35; transition: opacity 0.2s;
+  position: fixed; right: 5vmin; top: 3.4vmin;
+  padding: 0.9vmin 2vmin;
+  border: 0; border-radius: 999px;
+  background: var(--prune); color: #fff;
+  font: 500 2vmin/1.4 Outfit, system-ui, sans-serif; cursor: pointer;
+  opacity: 0.6; transition: opacity 0.2s;
 }
 .tv-mode-bascule:hover, .tv-mode-bascule:focus-visible { opacity: 1; }
 
-.tv-form { display: flex; gap: 2vmin; align-items: center; }
+.tv-form { display: flex; gap: 2vmin; align-items: center; justify-content: center; }
 .tv-champ {
-  flex: 1; min-width: 0;
-  padding: 2vmin;
-  border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--surface); color: var(--text);
-  font: 700 6vmin/1 ui-monospace, "SF Mono", Menlo, monospace;
-  letter-spacing: 0.3em; text-align: center; text-transform: uppercase;
+  flex: 0 1 46vmin; min-width: 0;
+  padding: 1.6vmin 2vmin;
+  border: 0; border-radius: 4vmin;
+  background: #fff; color: var(--prune);
+  font: 800 7vmin/1.1 Outfit, system-ui, sans-serif;
+  letter-spacing: 0.2em; text-align: center; text-transform: uppercase;
 }
 
 /* Le code du salon : c'est ce qu'on lit du fond de la pièce pour rejoindre. */
@@ -889,62 +977,83 @@ body {
 .tv-ecran[data-tv="code"] .tv-form { text-align: left; }
 
 .tv-code {
-  margin: 0 0 4vmin;
-  font: 800 22vmin/1 ui-monospace, "SF Mono", Menlo, monospace;
-  letter-spacing: 0.12em; text-align: center;
-  color: var(--gold);
+  width: fit-content;
+  margin: 1vmin auto 3vmin;
+  padding: 1vmin 4vmin 1vmin calc(4vmin + 0.1em);
+  font: 800 21vmin/1.1 Outfit, system-ui, sans-serif;
+  letter-spacing: 0.1em; text-align: center;
+  color: var(--jaune);
+  border: 1.4vmin solid var(--jaune); border-radius: 7vmin;
+  background: var(--prune);
 }
 .tv-joueurs { display: flex; flex-wrap: wrap; gap: 1.5vmin; justify-content: center; }
 .tv-joueur {
-  padding: 1.2vmin 2.4vmin;
-  border-radius: 999px; background: var(--surface-2);
-  font-size: 2.6vmin; font-weight: 600;
+  padding: 1vmin 3vmin;
+  border-radius: 999px; background: var(--creme); color: var(--prune);
+  font-size: 3.2vmin; font-weight: 700;
+  box-shadow: 0 .7vmin 0 var(--nuit);
 }
 
-.tv-entete { display: flex; gap: 1.5vmin; margin-bottom: 2vmin; }
+.tv-entete { display: flex; gap: 1.5vmin; margin-bottom: 1.8vmin; }
 .tv-pastille {
-  padding: 0.9vmin 2vmin; border-radius: 999px;
-  background: var(--surface-2); color: var(--muted);
-  font-size: 2vmin; font-weight: 700;
+  padding: 0.7vmin 2.4vmin; border-radius: 999px;
+  background: var(--jaune); color: var(--prune);
+  font-size: 2.6vmin; font-weight: 700;
 }
-.tv-pastille-douce { background: transparent; border: 1px solid var(--border); }
+.tv-pastille-douce { background: var(--prune); color: #fff; }
 
 .tv-chrono {
-  position: relative;
-  height: 1.2vmin; margin-bottom: 3vmin;
-  border-radius: 999px; background: var(--surface-2); overflow: hidden;
+  position: relative; flex: none;
+  height: 3.4vmin; margin-bottom: 2vmin; padding: 0 1vmin;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, #8b3156 33%, transparent 37%) 0 50% / 3vmin 3vmin repeat-x content-box,
+    var(--prune);
 }
-.tv-jauge { height: 100%; background: var(--accent); transition: width 0.2s linear; }
-.tv-jauge.est-urgent { background: var(--danger); }
+.tv-jauge { height: 100%; background: var(--ampoules) 0 50% / 3vmin 3vmin repeat-x; transition: width 0.2s linear; }
+.tv-jauge.est-urgent { background-image: radial-gradient(circle, #fff 26%, #ff5a4a 33% 46%, transparent 49%); }
 /* Le décompte d'avant-question, en très grand : c'est le signal que la table
    doit lâcher son verre. */
 .tv-chrono[data-compte]::after {
   content: attr(data-compte);
-  position: absolute; inset: 0; top: 2vmin;
-  display: grid; place-items: center;
-  font: 800 12vmin/1 system-ui, sans-serif; color: var(--muted);
+  position: absolute; inset-inline: 0; top: 5vmin;
+  text-align: center;
+  font: 400 20vmin/1 var(--titre); color: var(--jaune);
+  text-shadow: 0 .06em 0 var(--nuit);
 }
-.tv-chrono[data-compte] { margin-bottom: 16vmin; }
+.tv-chrono[data-compte] { margin-bottom: 25vmin; }
 
-.tv-annonce { margin: 0 0 1.5vmin; color: var(--muted); font-size: 2.6vmin; font-style: italic; }
-.tv-question { margin: 0 0 3vmin; font-size: 5.5vmin; line-height: 1.2; }
-.tv-explication { margin: 2vmin 0 0; color: var(--muted); font-size: 2.4vmin; line-height: 1.4; }
+.tv-annonce { margin: 0 0 1.6vmin; font-size: 3vmin; font-weight: 600; line-height: 1.3; text-align: center; }
+.tv-question {
+  margin: 0 0 2.2vmin;
+  padding: 2.2vmin 4vmin 2.6vmin;
+  border: 1vmin solid var(--jaune); border-radius: 5vmin;
+  background: var(--prune);
+  font: 400 5vmin/1.16 var(--titre);
+  text-align: center; text-wrap: balance;
+}
+.tv-explication {
+  margin: 2vmin 0 0; padding: 1.6vmin 3vmin;
+  border-radius: 3.4vmin; background: var(--prune);
+  font-size: 2.7vmin; line-height: 1.35;
+}
 
-.tv-reponses { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vmin; }
+.tv-reponses { display: grid; grid-template-columns: 1fr 1fr; gap: 2vmin 1.8vmin; }
 .tv-reponse {
-  padding: 2vmin 2.4vmin;
-  border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--surface);
-  font-size: 3vmin; font-weight: 600;
+  padding: 1.5vmin 3.4vmin;
+  border-radius: 4vmin;
+  background: var(--creme); color: var(--prune);
+  font-size: 3.5vmin; font-weight: 700; line-height: 1.25;
+  box-shadow: 0 .8vmin 0 var(--nuit);
 }
-.tv-reponse.est-juste {
-  background: color-mix(in srgb, var(--ok) 22%, transparent);
-  border-color: var(--ok);
-}
+.tv-reponse.est-juste { background: var(--vert); color: #fff; }
+/* Douze titres en deux colonnes chassaient les scores de l'écran : en ligne, ils
+   tiennent en trois rangées. */
+.tv-reponses:has(> .tv-titre-accepte) { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2vmin; }
 .tv-titre-accepte {
-  padding: 1.2vmin 2vmin;
-  border-radius: var(--radius); background: var(--surface);
-  font-size: 2.4vmin;
+  padding: 1vmin 2.6vmin;
+  border-radius: 999px; background: var(--prune);
+  font-size: 2.6vmin;
 }
 
 /* Le classement ne quitte jamais l'écran : sur un téléphone il faut défiler
@@ -960,68 +1069,93 @@ body {
   margin-top: 2vmin;
 }
 .tv-dit {
-  display: flex; align-items: baseline; gap: 2vmin;
-  padding: 1vmin 2.4vmin;
-  border-radius: 999px; background: var(--surface);
-  font-size: 2.6vmin;
+  display: flex; align-items: baseline; gap: 1.6vmin;
+  padding: 0.8vmin 2.6vmin;
+  border-radius: 999px; background: var(--prune);
+  font-size: 2.8vmin;
 }
-.tv-dit.est-juste { background: color-mix(in srgb, var(--ok) 20%, var(--surface)); }
-.tv-dit.est-partiel { background: color-mix(in srgb, var(--gold) 16%, var(--surface)); }
-.tv-dit-nom { color: var(--muted); font-weight: 600; }
+.tv-dit.est-juste { background: var(--vert); }
+.tv-dit.est-partiel { background: #8a4a00; }
+.tv-dit-nom { font-weight: 500; }
 .tv-dit-texte { font-weight: 700; }
 /* Le coup de joker, dans la pastille : c'est la ligne que toute la table
    cherche à la révélation — qui m'a fait ça. */
-.tv-dit-joker { color: var(--gold); font-weight: 700; }
-.tv-dit-joker.est-rate { color: var(--muted); font-weight: 600; }
+.tv-dit-joker { color: var(--jaune); font-weight: 700; }
+.tv-dit-joker.est-rate { color: #fff; font-weight: 500; }
 
 .tv-scores {
-  display: flex; flex-wrap: wrap; gap: 1.2vmin;
-  margin-top: 3vmin; padding-top: 2vmin;
-  border-top: 1px solid var(--border);
+  display: flex; justify-content: center; align-items: flex-end; gap: 2.4vmin;
+  margin-top: auto; padding-top: 2.4vmin;
 }
 .tv-score {
-  display: flex; align-items: baseline; gap: 1.2vmin;
-  padding: 1vmin 2vmin;
-  border-radius: 999px; background: var(--surface);
-  font-size: 2.4vmin;
+  position: relative;
+  flex: 0 1 25vmin; min-width: 0;
+  display: grid; justify-items: center; gap: 0.7vmin;
+  padding: 1vmin 1.4vmin 4.6vmin;
+  background: linear-gradient(var(--creme) 5.2vmin, var(--jaune) 5.2vmin);
+  clip-path: polygon(0 0, 100% 0, 94% 100%, 6% 100%);
+  color: var(--prune);
 }
-.tv-score.est-tete { background: color-mix(in srgb, var(--gold) 18%, transparent); }
-.tv-score-nom { font-weight: 600; }
-.tv-score-total { font-weight: 800; }
-.tv-score-gain { font-size: 2vmin; font-weight: 700; }
-.tv-score-gain.est-plus { color: var(--ok); }
-.tv-score-gain.est-moins { color: var(--danger); }
+.tv-score.est-tete { padding-bottom: 7.4vmin; }
+.tv-score-nom { max-width: 100%; font-size: 2.6vmin; font-weight: 700; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-score-total {
+  width: 80%;
+  padding: .5vmin 0; border-radius: 1.6vmin;
+  background: var(--nuit); color: var(--orange);
+  font: 400 4.4vmin/1.2 var(--titre); text-align: center;
+}
+.tv-score-gain { order: 3; font-size: 2.6vmin; line-height: 1.1; font-weight: 800; }
+.tv:not([data-mode="classement"]) .tv-scores:has(> :nth-child(7)) .tv-score-total { width: 88%; font-size: 3.8vmin; }
+/* Au-delà de huit, les pupitres ne tiennent plus de front : on les serre. */
+.tv:not([data-mode="classement"]) .tv-scores:has(> :nth-child(9)) { gap: 1vmin; }
+.tv:not([data-mode="classement"]) .tv-scores:has(> :nth-child(9)) .tv-score { padding: .8vmin .8vmin 4vmin; }
+.tv:not([data-mode="classement"]) .tv-scores:has(> :nth-child(9)) .tv-score-nom { font-size: 2vmin; }
+.tv:not([data-mode="classement"]) .tv-scores:has(> :nth-child(9)) .tv-score-total { width: 94%; font-size: 2.9vmin; }
+.tv:not([data-mode="classement"]) .tv-scores:has(> :nth-child(9)) .tv-score-gain { font-size: 2vmin; }
+.tv-score-gain.est-plus { color: #075c30; }
+.tv-score-gain.est-moins { color: #a50f1a; }
 
 /* Le classement seul : plus rien ne se dispute l'écran, alors il s'étale. Une
    ligne par joueur plutôt qu'une file de pastilles — c'est la seule chose que
    ce mode donne à lire, elle doit se lire du fond de la pièce. */
 .tv[data-mode="classement"] .tv-scores {
-  display: grid; gap: 1.6vmin;
-  margin-top: 4vmin; padding-top: 3vmin;
+  display: grid; align-items: stretch; gap: 1.6vmin;
+  width: min(100%, 120vmin); margin: 2vmin auto auto; padding: 0;
 }
 .tv[data-mode="classement"] .tv-score {
-  justify-content: space-between;
-  border-radius: var(--radius);
-  padding: 2vmin 3vmin;
+  display: flex; align-items: center; gap: 2vmin;
+  clip-path: none;
+  border-radius: 999px;
+  padding: 1.4vmin 4vmin;
+  background: var(--prune); color: #fff;
   font-size: 4vmin;
 }
-.tv[data-mode="classement"] .tv-score-gain { font-size: 3vmin; }
+/* À plus de huit, deux colonnes : en une seule, il fallait tout réduire de moitié. */
+.tv[data-mode="classement"] .tv-scores:has(> :nth-child(9)) { grid-template-rows: repeat(6, auto); grid-auto-flow: column; grid-auto-columns: 1fr; column-gap: 3vmin; width: 100%; max-width: none; }
+.tv[data-mode="classement"] .tv-score.est-tete { background: var(--jaune); color: var(--prune); }
+.tv[data-mode="classement"] .tv-score.est-tete .tv-score-gain { color: inherit; }
+.tv[data-mode="classement"] .tv-score-nom { font-size: 4vmin; }
+.tv[data-mode="classement"] .tv-score-total { width: auto; margin-left: auto; padding: .4vmin 2.4vmin; }
+.tv[data-mode="classement"] .tv-score-gain { order: 0; font-size: 3.4vmin; color: #fff; }
 
-.tv-podium { display: grid; gap: 2vmin; }
+.tv-podium { display: grid; gap: 1.8vmin; width: min(100%, 120vmin); margin-inline: auto; }
 .tv-podium-ligne {
   display: flex; align-items: center; gap: 3vmin;
-  padding: 2.4vmin 3vmin;
-  border-radius: var(--radius); background: var(--surface);
+  padding: 1.6vmin 4vmin;
+  border-radius: 999px; background: var(--prune);
 }
-.tv-medaille { font-size: 5vmin; }
-.tv-podium-nom { flex: 1; font-size: 4vmin; font-weight: 700; }
-.tv-podium-score { font-size: 3vmin; color: var(--muted); }
+.tv-ecran[data-tv="fin"] .tv-kicker { font-size: 8vmin; text-align: center; }
+.tv-podium-ligne:first-child { background: var(--jaune); color: var(--prune); padding-block: 2.4vmin; box-shadow: 0 1vmin 0 var(--nuit); }
+.tv-podium-ligne:first-child .tv-podium-nom, .tv-podium-ligne:first-child .tv-podium-score { font: 400 6vmin/1.1 var(--titre); color: inherit; }
+.tv-medaille { min-width: 7vmin; text-align: center; font-size: 5vmin; }
+.tv-podium-nom { flex: 1; min-width: 0; font-size: 4.4vmin; font-weight: 700; }
+.tv-podium-score { font: 400 4.4vmin/1.1 var(--titre); color: var(--jaune); }
 
 .tv-alerte {
-  position: fixed; left: 50%; bottom: 3vmin; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: 5vmin; transform: translateX(-50%);
   margin: 0; padding: 1.4vmin 3vmin;
-  border-radius: 999px; background: var(--surface-2); color: var(--warn);
-  font-size: 2.2vmin;
+  border-radius: 999px; background: #fff; color: var(--prune);
+  font-size: 2.6vmin; font-weight: 600;
 }
 
 /* Les deux actions du bas de l'écran « Mon compte ». Pas de barre collante :
