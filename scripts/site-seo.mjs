@@ -348,6 +348,7 @@ export function adressesDuSite() {
   return [
     '/', '/jouer/',
     ...themesPublies().map(([, p]) => `/${p.adresse}/`),
+    '/quiz-cosmique/',
     '/assistance', '/contact', '/confidentialite',
   ];
 }

@@ -4429,6 +4429,12 @@ test('le site généré : chiffres justes, liens qui mènent quelque part, sitem
     const sitemap = await lire(join(sortie, 'sitemap.xml'), 'utf8');
     const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     assert.equal(urls.length, adressesDuSite().length);
+    // Une page au sitemap et interdite d'indexation : Google signale l'erreur
+    // et ne retient que l'interdiction.
+    const cosmique = await lire(join(sortie, 'quiz-cosmique', 'index.html'), 'utf8');
+    assert.ok(urls.includes('https://www.quizentreamis.fr/quiz-cosmique/'));
+    assert.doesNotMatch(cosmique, /noindex/);
+    assert.match(cosmique, /<h1>/);
     for (const [, page] of themesPublies()) {
       assert.ok(urls.includes(`https://www.quizentreamis.fr/${page.adresse}/`));
       const html = await lire(join(sortie, page.adresse, 'index.html'), 'utf8');
