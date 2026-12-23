@@ -33,6 +33,19 @@ export function relayBase() {
   return globalThis.QUIZ_RELAIS ?? '';
 }
 
+/**
+ * L'adresse publique du jeu, celle qu'on envoie à ses amis.
+ *
+ * Sur le web, c'est la page elle-même. Dans l'application, la page est à
+ * `capacitor://localhost` : un lien construit dessus n'ouvre rien chez
+ * personne, il faut donner celui du site.
+ */
+export function adresseDuJeu() {
+  return globalThis.QUIZ_RELAIS
+    ? `${globalThis.QUIZ_RELAIS}/jouer/`
+    : `${location.origin}${location.pathname}`;
+}
+
 export function setRelayBase(url) {
   try {
     if (url) localStorage.setItem(RELAY_KEY, url.replace(/\/+$/, ''));

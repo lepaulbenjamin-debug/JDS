@@ -58,6 +58,9 @@ npm run ios:verifier
 npm run ios:sync
 ```
 
+Le dernier commit doit être au moins « L'appli iPhone trouve enfin ses packs » :
+avant lui, la page des packs restait vide sur iPhone.
+
 Attendu : aucun test en échec, puis « 5 fichiers bien construits ». Node 20 ou
 plus est nécessaire.
 
@@ -75,7 +78,11 @@ avec le propriétaire :
 - la voix de l'animateur, y compris avec le téléphone en silencieux ;
 - une partie seul, du début au podium ;
 - une partie à deux, l'autre joueur sur https://www.quizentreamis.fr/jouer/ ;
-- la page des packs : les prix s'affichent si les achats existent chez Apple.
+- la page des packs : sept packs et l'offre groupée s'affichent, sans « J'ai un
+  code » ; les prix d'Apple et l'achat ne marchent que si les achats existent
+  dans App Store Connect ;
+- « Envoyer le lien » dans le salon : le lien doit commencer par
+  `https://www.quizentreamis.fr/jouer/`.
 
 En cas de défaut, note l'écran, ce qui se passe et une capture, puis demande au
 propriétaire s'il préfère le corriger avant l'envoi.

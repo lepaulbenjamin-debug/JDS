@@ -2499,7 +2499,7 @@ async function rejoindreSalon() {
 
 function rendreLienPartage() {
   const hote = clear($('#qr-lien'));
-  const lien = `${location.origin}${location.pathname}#${salon.code}`;
+  const lien = `${net.adresseDuJeu()}#${salon.code}`;
   hote.append(el('p', { class: 'lien-texte', text: lien }));
   hote.append(el('button', {
     class: 'btn btn-ghost',
@@ -2530,7 +2530,7 @@ function rendreLienPartage() {
   // qu'une page `tv.html` attend quelque part. Le lien est donc ici, au moment
   // exact où l'on cherche comment installer la soirée — et il porte déjà le
   // code, pour qu'il n'y ait rien à taper sur une télé.
-  const tv = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}tv.html#${salon.code}`;
+  const tv = `${net.adresseDuJeu().replace(/[^/]*$/, '')}tv.html#${salon.code}`;
   hote.append(el('p', { class: 'muted small centre' }, [
     el('span', { text: 'Une télé dans la pièce ? ' }),
     el('a', { class: 'lien-tv', href: tv, target: '_blank', rel: 'noopener', text: 'Ouvrir l’écran commun' }),

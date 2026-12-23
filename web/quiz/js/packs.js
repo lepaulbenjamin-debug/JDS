@@ -11,6 +11,8 @@
 // réseau, et surtout ne pas disparaître au milieu d'une soirée dans un endroit
 // mal couvert.
 
+import { relayBase } from './net.js';
+
 const LICENCE_KEY = 'quizroom.licence';
 const LICENCE_COMPTE_KEY = 'quizroom.licence.compte';
 const CACHE_KEY = 'quizroom.packs';
@@ -101,8 +103,12 @@ export function packsInstalles() {
 
 /* --- L'API ---------------------------------------------------------------- */
 
+// Chez le relais, et non à l'adresse de la page : dans l'application, la page
+// vit sur `capacitor://localhost`, où la vitrine restait vide sans rien dire.
+const adresseDeLAPI = () => new URL(`${relayBase()}/api/packs`, location.href);
+
 async function appel(params) {
-  const url = new URL('/api/packs', location.href);
+  const url = adresseDeLAPI();
   for (const [cle, valeur] of Object.entries(params)) {
     if (valeur != null) url.searchParams.set(cle, String(valeur));
   }
@@ -186,7 +192,7 @@ export async function installer(id, voix) {
  * journaux du serveur, ce qui en ferait un secret partagé avec tout le monde.
  */
 export async function utiliserUnCode(code) {
-  const res = await fetch(new URL('/api/packs', location.href), {
+  const res = await fetch(adresseDeLAPI(), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ licence: licence(), code }),
@@ -217,10 +223,15 @@ export function desinstaller(id) {
 // sans réseau » sans faire exploser le stockage de clés-valeurs.
 const CACHE_CLIPS = 'quizroom.clips-packs';
 
-/** L'adresse sous laquelle un clip de pack est rangé. Interne, jamais servie. */
+/**
+ * L'adresse sous laquelle un clip de pack est rangé. Interne, jamais servie.
+ *
+ * Sur celle du relais quand il est nommé : le cache du navigateur refuse toute
+ * adresse qui n'est pas en http(s), donc `capacitor://`.
+ */
 export const adresseDuClip = (packId, voix, clipId, format) => new URL(
   `/clips-packs/${voix}/${packId}/${clipId}.${format}`,
-  location.href,
+  relayBase() || location.href,
 ).href;
 
 async function rangerLesClips(packId, voix, audio) {

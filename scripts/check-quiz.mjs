@@ -2900,6 +2900,47 @@ test('le paquet natif se passe du service worker et du réglage de relais', () =
     'l’appli doit tolérer l’absence du champ');
 });
 
+test('le paquet natif ne propose pas de code de déblocage', () => {
+  const paquet = paquetIos();
+  if (!paquet) return;
+  assert.doesNotMatch(paquet.lire('index.html'), /code-cadeau|J’ai un code/,
+    'Apple refuse les codes maison (règle 3.1.1)');
+  assert.match(nodeFs.readFileSync('web/quiz/index.html', 'utf8'), /id="code-cadeau"/,
+    'le site, lui, garde le champ');
+});
+
+test('dans l’application, rien ne vise l’adresse de la page', async () => {
+  // La page y vit sur `capacitor://localhost` : la vitrine des packs restait
+  // vide, et l'invitation envoyait les amis vers leur propre téléphone.
+  const { adresseDuJeu } = await import('../web/quiz/js/net.js');
+  const { catalogue, adresseDuClip } = await import('../web/quiz/js/packs.js');
+  const avant = { location: globalThis.location, fetch: globalThis.fetch };
+  const demandes = [];
+  globalThis.fetch = async (url) => {
+    demandes.push(String(url));
+    return { ok: true, json: async () => ({ packs: [] }) };
+  };
+  try {
+    globalThis.location = new URL('capacitor://localhost/');
+    globalThis.QUIZ_RELAIS = 'https://www.quizentreamis.fr';
+    await catalogue();
+    assert.match(demandes[0], /^https:\/\/www\.quizentreamis\.fr\/api\/packs/);
+    assert.match(adresseDuClip('geek', 'troy', 'q1', 'mp3'), /^https:/);
+    assert.equal(adresseDuJeu(), 'https://www.quizentreamis.fr/jouer/');
+
+    // Et sur le web, tout reste à l'adresse de la page.
+    delete globalThis.QUIZ_RELAIS;
+    globalThis.location = { origin: 'http://192.168.1.4:8080', pathname: '/quiz/', href: 'http://192.168.1.4:8080/quiz/#ABCD' };
+    await catalogue();
+    assert.match(demandes[1], /^http:\/\/192\.168\.1\.4:8080\/api\/packs/);
+    assert.equal(adresseDuJeu(), 'http://192.168.1.4:8080/quiz/');
+  } finally {
+    delete globalThis.QUIZ_RELAIS;
+    globalThis.location = avant.location;
+    globalThis.fetch = avant.fetch;
+  }
+});
+
 /* --- Les achats de l'App Store -------------------------------------------- */
 //
 // Un achat se falsifie en écrivant une ligne dans le stockage local : la seule

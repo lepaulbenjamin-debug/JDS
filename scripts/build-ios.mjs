@@ -6,7 +6,7 @@
 // être le quiz, et rien d'autre. `web/` porte aussi la page d'accueil du site,
 // qui n'a aucune raison de voyager dans le paquet.
 //
-// Trois différences assumées avec la version web :
+// Quatre différences assumées avec la version web :
 //
 //  - le relais est nommé en dur. Sur le web, l'appli et l'API viennent du même
 //    serveur ; dans l'application, la page vit sur `capacitor://localhost`, où
@@ -15,6 +15,9 @@
 //    doublerait le paquet ne pourrait que servir une version périmée.
 //  - pas de réglage « adresse du relais ». Utile en développement, c'est dans
 //    une application publiée un bouton pour tout casser.
+//  - pas de « J'ai un code ». Apple interdit qu'une application débloque du
+//    contenu payant autrement que par l'achat intégré (règle 3.1.1). Un code
+//    se saisit sur le site, et le compte apporte le pack dans l'application.
 
 import { readFile, writeFile, rm, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -111,6 +114,13 @@ async function batir() {
     const fin = page.indexOf('</details>', debut) + '</details>'.length;
     page = page.slice(0, debut) + page.slice(fin);
   }
+
+  // Le champ des codes cadeau. Absent, le build s'arrête : un bloc renommé qui
+  // repasserait dans le paquet ne se verrait qu'au refus d'Apple.
+  const code = page.indexOf('<details id="bloc-code"');
+  if (code === -1) throw new Error('le bloc « J’ai un code » est introuvable dans index.html');
+  page = page.slice(0, code) + page.slice(page.indexOf('</details>', code) + '</details>'.length);
+
   await writeFile(join(SORTIE, 'index.html'), page, 'utf8');
 
   // Le service worker est référencé depuis l'appli : sans ce retrait, elle
