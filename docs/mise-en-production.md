@@ -240,9 +240,11 @@ Ce qu'il faut déclarer, tel que le code se comporte :
 |---|---|---|---|
 | Adresse électronique | oui, si l'on crée un compte | oui | non |
 | Nom (prénom d'affichage) | oui, si l'on crée un compte | oui | non |
-| Contenu utilisateur (statistiques de jeu) | oui, si l'on crée un compte | oui | non |
+| Identifiant utilisateur (Apple ou Google) | oui, si l'on crée un compte | oui | non |
+| Contenu de jeu (statistiques, parties) | oui, si l'on crée un compte | oui | non |
+| Historique des achats (packs ouverts) | oui, si l'on crée un compte | oui | non |
 | Identifiants d'appareil | non | — | non |
-| Localisation, contacts, santé, achats hors App Store | non | — | non |
+| Localisation, contacts, santé | non | — | non |
 
 « Pistage » est non partout : rien ne quitte le relais, et aucune régie
 publicitaire n'est branchée.

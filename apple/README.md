@@ -220,7 +220,8 @@ Le fichier est écrit : copier `apple/PrivacyInfo.xcprivacy` dans
 `ios/App/App/`, puis l'ajouter à la cible **exactement comme les deux fichiers
 Swift ci-dessus** — c'est le même piège, et le même symptôme muet.
 
-Il déclare que l'application ne suit personne, ne collecte rien, et n'emploie
+Il déclare que l'application ne suit personne, que le compte facultatif garde
+cinq données (nom, adresse, identifiant, jeu, packs achetés), et n'emploie
 qu'une API « à raison requise » : `UserDefaults`, où Capacitor range ses
 préférences, avec la raison `CA92.1`. Le détail est commenté dans le fichier.
 

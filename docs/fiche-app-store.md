@@ -34,10 +34,10 @@ gonfle ses chiffres se fait rattraper à la première partie.
 ## Mots-clés
 
 ```
-questions,culture,générale,multijoueur,quizz,buzzer,musique,trivia,cinéma,disney,potter,pokémon
+questions,culture,générale,multijoueur,quizz,buzzer,musique,trivia,cinéma,ambiance,groupe,sport
 ```
 
-95 caractères sur 100. Pourquoi ce découpage :
+98 octets sur 100 : Apple compte en octets, et un accent en vaut deux. Pourquoi ce découpage :
 
 - **Le nom pèse le plus lourd**, puis le sous-titre, puis les mots-clés. Le
   sous-titre porte donc des mots qu'on cherche : « Chaque téléphone, un
@@ -48,7 +48,9 @@ questions,culture,générale,multijoueur,quizz,buzzer,musique,trivia,cinéma,dis
   attendent dans `brouillons/blind-test/README.md`.
 - **Des mots seuls, sans espace** : Apple recombine les mots entre eux et avec
   ceux du nom — « culture » + « générale » couvre « quiz culture générale »,
-  « potter » couvre « quiz harry potter ».
+  « ambiance » couvre « jeu d'ambiance ».
+- **Aucune marque** : la règle 2.3.7 d'Apple interdit d'en glisser dans les
+  mots-clés. Disney, Potter et Pokémon en sont donc sortis.
 - Changer le nom demande une nouvelle version ; les mots-clés aussi. Les deux
   partent donc avec la prochaine soumission.
 
@@ -58,8 +60,8 @@ questions,culture,générale,multijoueur,quizz,buzzer,musique,trivia,cinéma,dis
 soirée à thème.*
 
 ```
-Nouveau : le thème Noël insolite, drôle et facile, à jouer en famille. 481
-questions offertes, et toujours l'appli qui fait l'animateur.
+Sortez les téléphones : l'appli lit les questions, compte les points et chambre
+les perdants. 481 questions, 21 thèmes, cinq jokers. Sans pub, sans inscription.
 ```
 
 ## Description
@@ -82,7 +84,7 @@ SIX FAÇONS DE JOUER
   position juste
 • La rafale — cinq affirmations, vrai ou faux, d'affilée
 • Le mix — « une chanson avec une couleur dans le titre », réponse libre
-• Tu te mets combien ? — chacun annonce sa difficulté avant de voir SA question
+• Tu vises combien ? — chacun annonce sa difficulté avant de voir SA question
 
 DES JOKERS POUR RENVERSER LA TABLE
 Doubler la mise, voler des points au leader, le saboter, garder son sang-froid,
@@ -96,9 +98,9 @@ que sûr.
 
 21 THÈMES, 481 QUESTIONS
 Culture générale, musique, cinéma et séries, années 2000, bouffe, insolite,
-sport, le monde, marques et pubs, mots et expressions, Disney et Pixar, les
-régions de France, nature, histoire, fake news ou pas ?, Harry Potter, Pokémon,
-serial killers, géopolitique, télé-réalité, Noël insolite.
+sport, le monde, marques et pubs, mots et expressions, dessins animés, les
+régions de France, nature, histoire, fake news ou pas ?, sorciers, petits
+monstres, serial killers, géopolitique, télé-réalité, Noël insolite.
 
 UN ÉCRAN COMMUN, SI VOUS VOULEZ
 Une télé ou un vidéoprojecteur affiche le classement en grand — et surtout, à
@@ -119,14 +121,11 @@ la table a besoin de les acheter : ses questions sont posées à tout le monde.
 
 ## Nouveautés de cette version
 
-```
-• Le thème Télé-réalité, et vingt nouvelles questions Disney.
-• L'écran commun peut n'afficher que le classement.
-• Les jokers disent qui a visé qui.
-• Beaucoup plus de phrases de l'animateur entre les questions.
-```
+Le champ n'existe pas pour une première version. S'il s'affiche :
 
-*Si l'application n'est pas encore publiée, garder « Première version. »*
+```
+Première version.
+```
 
 ## URL
 
@@ -169,7 +168,7 @@ une offre qui les réunit. Pour les voir : écran d'accueil → un prénom →
 « Créer une partie » → faire défiler jusqu'à « Packs de questions ». Ils ne
 débloquent aucune mécanique de jeu, seulement du contenu supplémentaire :
 l'application est entièrement jouable sans eux, avec 481 questions et 21
-thèmes inclus. « Restaurer les achats » est au bas de cette même page.
+thèmes inclus. « Restaurer mes achats » est au bas de cette même page.
 
 Dans une partie à plusieurs, un seul joueur a besoin d'avoir acheté un pack :
 ses questions sont posées à toute la table. C'est le modèle de l'application,
@@ -208,29 +207,39 @@ contradiction que l'examinateur voit avant nous.
 
 ## App Privacy
 
-Le détail est dans `docs/mise-en-production.md`, section 6. En résumé : adresse
-électronique, nom et contenu utilisateur (les statistiques de jeu), **liés à
-l'identité**, **sans pistage**, et seulement si la personne crée un compte. Le
-reste est à « non collecté ».
+Cinq données, collectées **seulement si la personne crée un compte**. Pour
+chacune : usage « Fonctionnalité de l'app », **liée à l'identité**, **sans
+pistage**.
+
+| Dans App Store Connect | Ce que c'est ici |
+|---|---|
+| Coordonnées › Nom | le prénom d'affichage |
+| Coordonnées › Adresse e-mail | l'adresse du compte |
+| Identifiants › Identifiant utilisateur | l'identifiant transmis par Apple ou Google |
+| Contenu utilisateur › Contenu de jeu | statistiques, parties, questions déjà vues, partenaires de jeu |
+| Achats › Historique des achats | les packs ouverts sur le compte |
+
+Tout le reste est à « non collecté ». `PrivacyInfo.xcprivacy` déclare les cinq
+mêmes : si l'un change, changer l'autre.
 
 ---
 
 ## Les achats intégrés
 
 **Huit produits non consommables** : un par pack, plus l'offre groupée. Chacun
-demande un nom d'affichage, une description, une capture d'écran de revue et un
-prix.
+demande un nom d'affichage (30 caractères au plus), une description (**45 au
+plus**), une capture d'écran de revue et un prix.
 
 | Identifiant | Nom affiché | Prix | Description |
 |---|---|---|---|
-| `fr.quizentreamis.pack.tout` | Tout le catalogue | **9,99 €** | Les sept packs d'un coup, 210 questions, au lieu de les prendre un par un. Et un pack ajouté plus tard est compris, sans rien payer de plus. |
-| `fr.quizentreamis.pack.annees80_90` | Pack Années 80-90 | 3,99 € | 30 questions sur les années 80 et 90 : Walkman, Minitel, Dragon Ball et disquettes. Pour ceux qui ont connu, et pour ceux qui feront semblant. |
-| `fr.quizentreamis.pack.noel` | Pack Spécial Noël | 3,99 € | 30 questions de Noël : traditions, films, chansons et repas de fête. De quoi occuper la table entre la dinde et la bûche. |
-| `fr.quizentreamis.pack.generation2000` | Pack Génération 2000-2010 | 3,99 € | 30 questions sur la décennie du MSN, du Skyblog et du premier iPhone. Pour ceux qui ont eu vingt ans avant le smartphone. |
-| `fr.quizentreamis.pack.enfamille` | Pack En famille | 3,99 € | 30 questions que les plus jeunes peuvent gagner, et des explications que les adultes ne connaissaient pas. Le pack où les petits battent les grands. |
-| `fr.quizentreamis.pack.manga` | Pack Manga & anime | 3,99 € | 30 questions du Club Dorothée à Jujutsu Kaisen. De quoi départager ceux qui ont lu et ceux qui regardaient par-dessus l'épaule. |
-| `fr.quizentreamis.pack.geek` | Pack Geek | 3,99 € | 30 questions de science-fiction, de jeux vidéo, de super-héros et d'histoire de l'informatique. Pour celui qui corrige tout le monde depuis le début de la soirée. |
-| `fr.quizentreamis.pack.jeuxsociete` | Pack Jeux de société modernes | 3,99 € | 30 questions sur Catane, Dixit, Pandemic, Wingspan et les autres. Le pack qui départage celui qui possède l'étagère et celui qui lit les règles. |
+| `fr.quizentreamis.pack.tout` | Tout le catalogue | **9,99 €** | Les sept packs, 210 questions, et les futurs |
+| `fr.quizentreamis.pack.annees80_90` | Pack Années 80-90 | 3,99 € | 30 questions : Walkman, Minitel, disquettes |
+| `fr.quizentreamis.pack.noel` | Pack Spécial Noël | 3,99 € | 30 questions entre le fromage et la bûche |
+| `fr.quizentreamis.pack.generation2000` | Pack Génération 2000-2010 | 3,99 € | 30 questions : MSN, Skyblog, premier iPhone |
+| `fr.quizentreamis.pack.enfamille` | Pack En famille | 3,99 € | 30 questions où les petits battent les grands |
+| `fr.quizentreamis.pack.manga` | Pack Manga & anime | 3,99 € | 30 questions, du Club Dorothée à aujourd'hui |
+| `fr.quizentreamis.pack.geek` | Pack Geek | 3,99 € | 30 questions : SF, jeux vidéo, super-héros |
+| `fr.quizentreamis.pack.jeuxsociete` | Pack Jeux de société modernes | 3,99 € | 30 questions sur les jeux de société |
 
 **Les captures de revue sont prêtes, une par produit**, dans
 `docs/captures-achats/` : le nom du fichier reprend la fin de l'identifiant, et
