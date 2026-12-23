@@ -37,7 +37,12 @@ const SHELL = [
   'js/questions.js',
   'js/ui.js',
   'js/speech.js',
+  // Les icônes ont changé sous le même nom, en décembre 2026. Être dans cette
+  // liste suffit à les rafraîchir : l'installation les redemande et écrase les
+  // anciennes, sans jeter les clips comme le ferait une nouvelle version du cache.
   'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/apple-touch-icon.png',
   'plateau.svg',
   'polices/shrikhand.woff2',
   'polices/outfit.woff2',

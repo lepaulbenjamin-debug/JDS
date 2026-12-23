@@ -23,41 +23,29 @@ télévisé des années 70. Le site (`web/site/style.css`), le jeu et l'écran c
 | Soleil et ampoules (décor seul) | `#ff8f1f`, `#ffb01f` |
 | Juste | `#0b8746` |
 
-**L'icône, l'écran de démarrage et les prompts ci-dessous datent de l'ancienne
-palette**, sombre et indigo (`#0f1116`, `#6366f1`, or `#f5c518`). Ils restent en
-place tant qu'une nouvelle icône n'est pas choisie.
-
 ## L'icône : retenue
 
-Une bulle de dialogue portant le nom du jeu, posée devant quatre pupitres —
-indigo, vert, or, rouge, les couleurs de l'interface. Elle est en place :
+Une enseigne lumineuse : le Q de Shrikhand en jaune, dans l'écran cerclé des
+questions, entouré d'ampoules. Choisie en décembre 2026 parmi quatre pistes
+(un buzzer, une candidate, une bulle « Quiz »), à la place de la bulle indigo.
 
-| Fichier | Rôle |
+Tout part d'**un seul dessin**, `assets/icon.svg`. Après une retouche :
+
+```sh
+node scripts/icones.mjs
+```
+
+| Fichier engendré | Rôle |
 |---|---|
-| `assets/icon.png` | 1024 × 1024, sans alpha — la source de tout le reste |
-| `assets/splash.png`, `assets/splash-dark.png` | 2732 × 2732, motif à 38 % au centre |
+| `assets/icon.png` | 1024 × 1024, sans alpha, pour l'App Store |
+| `assets/splash.png`, `assets/splash-dark.png` | 2732 × 2732, l'enseigne à 30 % au centre |
+| `ios/App/App/Assets.xcassets/` | les mêmes, là où Xcode les prend |
 | `web/quiz/icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | le site et l'écran d'accueil |
-| `web/quiz/icons/icon-maskable-512.png` | motif à 72 %, pour le rognage d'Android |
+| `web/quiz/icons/icon-maskable-512.png` | l'enseigne à 76 %, pour le rognage d'Android |
 
-Les icônes ont longtemps été empruntées au compteur de points, qui partageait
-ce dépôt : elles vivaient dans un `web/icons/` commun, et y déposer celles du
-quiz changeait l'icône du compteur sur tous les écrans d'accueil où il était
-installé. Chacun a désormais les siennes, et un test vérifie que le quiz ne va
-plus les chercher d'un cran plus haut.
-
-Deux corrections ont été apportées à l'image d'origine, et elles valent pour
-toute image qu'un modèle rendra plus tard :
-
-- **Les coins arrondis ont été effacés.** L'illustration était posée sur une
-  carte déjà arrondie, entourée de noir. iOS applique son propre masque : les
-  deux arrondis se seraient superposés et l'icône aurait porté un liseré noir.
-  Le fond a donc été prolongé jusqu'aux bords.
-- **La couche alpha a été retirée.** Une icône transparente fait échouer
-  l'envoi sur l'App Store. Un test le vérifie désormais à chaque exécution.
-
-Il reste un compromis assumé : le nom est **écrit dans l'icône**. Apple le
-déconseille — le nom s'affiche déjà sous l'icône — et « entre amis » est
-illisible à 60 px. « Quiz » reste lisible, et c'est ce qui a décidé.
+Vingt ampoules et pas davantage : à vingt-huit, elles n'étaient plus que des
+points à 60 px. Le jeu garde ses propres icônes dans `web/quiz/icons/`, et un
+test vérifie qu'il ne va pas en chercher ailleurs.
 
 ## Ce qui est déjà fixé
 
@@ -71,7 +59,8 @@ illisible à 60 px. « Quiz » reste lisible, et c'est ce qui a décidé.
 
 ## Les visuels qui restent à produire
 
-L'icône et l'écran de lancement sont faits. Les quatre images ci-dessous ne le
+L'icône, l'écran de lancement et l'image de partage (`web/site/og.png`) sont
+faits. Les trois images ci-dessous ne le
 sont pas. Elles doivent tenir avec l'icône : même fond, mêmes couleurs, et pour
 les vignettes de packs, le même cadrage d'une image à l'autre.
 
@@ -80,10 +69,10 @@ les vignettes de packs, le même cadrage d'une image à l'autre.
 ```
 Square cover art for a Christmas quiz pack, 1024x1024, flat vector
 illustration. A stylised pine tree built from three simple triangles in deep
-pine green, outlined in warm gold (#f5c518), with a single gold star at the
-top, standing on a near-black ground (#0f1116). A soft indigo glow (#6366f1)
+pine green, outlined in warm gold (#ffd23c), with a single gold star at the
+top, standing on a deep burgundy ground (#8f0f36). A soft red-orange glow (#d0282f)
 behind the tree, and a scatter of tiny gold dots like distant lights.
-Minimal, geometric, festive but restrained — closer to a winter night sky
+Minimal, geometric, festive but restrained — closer to a 1970s TV studio
 than to wrapping paper.
 No text, no letters, no Santa Claus, no branded characters, no snow globes.
 ```
@@ -96,9 +85,9 @@ les deux vignettes se ressemblent en rayon.
 ```
 Square cover art for a 1980s-90s nostalgia quiz pack, 1024x1024, flat
 vector illustration. A front view of an audio cassette, geometric and
-simplified: body in deep indigo (#6366f1), the two reels picked out in warm
-gold (#f5c518), on a near-black ground (#0f1116). Behind it, a faint
-perspective grid receding toward a low horizon, drawn in thin indigo lines —
+simplified: body in dark plum (#5b0a2a), the two reels picked out in warm
+gold (#ffd23c), on a deep burgundy ground (#8f0f36). Behind it, a faint
+perspective grid receding toward a low horizon, drawn in thin orange lines —
 retro, but restrained, no neon overload, no sunset.
 Minimal, high contrast, generous margins.
 No text, no letters, no brand logos, no characters.
@@ -111,24 +100,12 @@ posent dessus.
 
 ```
 Vertical background image, 1290x2796, for App Store screenshots.
-Near-black (#0f1116) with a wide, very soft indigo glow (#6366f1) in the
-upper third, fading to plain near-black at the bottom. Two or three enormous
+Deep burgundy (#8f0f36) with a wide, very soft red-orange glow (#d0282f) in the
+upper third, fading to plain burgundy at the bottom. Two or three enormous
 and very faint concentric rings centred on the glow. A subtle fine film
 grain over the whole image.
 Nothing else at all: no objects, no devices, no phones, no text — a phone
 screenshot and a caption will be placed on top later.
-```
-
-### Image de partage — 1200 × 630
-
-```
-Horizontal image, 1200x630. Near-black ground (#0f1116). Three simplified
-phones seen at a slight angle, fanned out from the lower left corner, each
-screen a flat block of colour with no interface detail (indigo #6366f1, gold
-#f5c518, mint #34d399). Wide empty space across the right half, where a
-title will be typeset later. Soft indigo glow behind the phones, subtle
-film grain.
-No text, no letters, no hands, no people.
 ```
 
 ## Ce que le modèle voudra faire quand même
@@ -156,32 +133,6 @@ de quelques allers-retours. Si une image revient fautive, recoller la ligne.
    retouche ne la sauvera : redemander quatre variantes avec « bolder shapes,
    fewer details ».
 
-2. **Aplatir l'icône** — supprime la transparence, force le PNG et le format
-   exact, sans quoi l'envoi sur l'App Store est rejeté. Déjà fait pour l'icône
-   en place ; à refaire si elle est un jour remplacée :
-
-   ```sh
-   magick icone-recue.png -background '#0f1116' -alpha remove -alpha off \
-     -resize 1024x1024^ -gravity center -extent 1024x1024 assets/icon.png
-   ```
-
-3. **Fabriquer toutes les tailles.** Placer l'écran de lancement en
-   `assets/splash.png` (2732 × 2732) et le copier en `assets/splash-dark.png` :
-
-   ```sh
-   npx @capacitor/assets generate --ios \
-     --iconBackgroundColor '#0f1116' \
-     --splashBackgroundColor '#0f1116'
-   ```
-
-4. **Remplacer les icônes du site.** La version *maskable* est la seule qui
-   demande un dessin à part : Android en rogne les bords, le motif doit tenir
-   dans le cercle central. La demander avec « the motif smaller, occupying only
-   the central 70% of the square, plain background elsewhere ».
-
-   ```sh
-   magick assets/icon.png -resize 192x192 web/quiz/icons/icon-192.png
-   magick assets/icon.png -resize 512x512 web/quiz/icons/icon-512.png
-   magick assets/icon.png -resize 180x180 web/quiz/icons/apple-touch-icon.png
-   magick maskable-recue.png -resize 512x512 web/quiz/icons/icon-maskable-512.png
-   ```
+2. **Aplatir et mettre au format** toute image destinée à l'App Store : aucune
+   transparence, taille exacte. L'icône n'est pas concernée, `scripts/icones.mjs`
+   s'en charge.

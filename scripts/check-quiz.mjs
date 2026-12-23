@@ -1795,9 +1795,10 @@ test('tout ce que le service worker promet hors ligne existe', () => {
   // `addAll` échoue en bloc : un seul nom périmé dans la liste, et plus rien
   // n'est mis en cache. Le jeu marche encore, mais plus sans réseau.
   const sw = nodeFs.readFileSync('web/quiz/sw.js', 'utf8');
-  const liste = sw.match(/SHELL = \[([\s\S]*?)\];/)[1];
+  const liste = sw.match(/SHELL = \[([\s\S]*?)\];/)[1].replace(/\/\/.*$/gm, '');
   const noms = [...liste.matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((n) => !n.endsWith('/'));
   assert.ok(noms.includes('polices/shrikhand.woff2'));
+  assert.ok(noms.includes('icons/icon-192.png'));
   for (const nom of noms) {
     assert.ok(nodeFs.existsSync(join('web/quiz', nom)), `${nom} manque à web/quiz/`);
   }
