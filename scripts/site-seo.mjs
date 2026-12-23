@@ -148,10 +148,7 @@ export function exemplesDuTheme(theme, combien = 3) {
 
 const ENTETE = `<header class="entete">
   <div class="enveloppe">
-    <a class="marque" href="/">
-      <img src="/jouer/icons/icon-192.png" alt="" width="34" height="34">
-      <span>Quiz entre amis</span>
-    </a>
+    <a class="marque" href="/">Quiz entre amis</a>
     <nav>
       <a class="lien-menu" href="/#comment">Comment ça marche</a>
       <a class="lien-menu" href="/#themes">Les thèmes</a>
@@ -217,7 +214,7 @@ function pageDuTheme(theme, page, autres) {
       </details>`).join('');
 
   const liens = autres
-    .map(([t, p]) => `<li><a href="/${p.adresse}/">${t.emoji} ${echapper(majuscule(p.titre))}</a></li>`)
+    .map(([t, p]) => `<li><a href="/${p.adresse}/">${echapper(majuscule(p.titre))}</a></li>`)
     .join('\n        ');
 
   const donnees = {
@@ -234,7 +231,7 @@ function pageDuTheme(theme, page, autres) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1116">
+<meta name="theme-color" content="#8f0f36">
 
 <title>${echapper(titre)}</title>
 <meta name="description" content="${echapper(description)}">
@@ -251,6 +248,8 @@ function pageDuTheme(theme, page, autres) {
 
 <link rel="icon" href="/jouer/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/jouer/icons/apple-touch-icon.png">
+<link rel="preload" href="/polices/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/polices/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 
 <script type="application/ld+json">
@@ -263,9 +262,8 @@ ${JSON.stringify(donnees, null, 2)}
 ${ENTETE}
 
 <main>
-  <div class="enveloppe">
-    <div class="hero">
-      <p class="hero-emoji" aria-hidden="true">${theme.emoji}</p>
+  <div class="hero hero-theme">
+    <div class="enveloppe">
       <h1>${echapper(majuscule(titreCourt))}</h1>
       <p class="hero-sous">${echapper(page.intro)} ${nombre} questions, à jouer à plusieurs : chaque téléphone devient un pupitre, et l’appli pose les questions à voix haute.</p>
       <div class="hero-actions">
@@ -274,7 +272,9 @@ ${ENTETE}
       </div>
       <p class="hero-note">Gratuit, sans inscription et sans publicité.</p>
     </div>
+    <div class="decor"><img src="/plateau.svg" alt="Quatre joueurs derrière leurs pupitres, chacun avec son buzzer et son score" width="1246" height="442"></div>
   </div>
+  <div class="rampe"></div>
 
 ${contenu ? questionsAPoser(contenu, aPoser) : ''}
   <section>
@@ -285,22 +285,19 @@ ${exemples}
     </div>
   </section>
 
-  <section>
+  <section class="sol-prune">
     <div class="enveloppe">
       <h2>Un ${echapper(`quiz ${page.titre}`)} qui se joue en soirée</h2>
       <div class="grille">
         <article class="carte">
-          <span class="emoji" aria-hidden="true">📱</span>
           <h3>Chacun sur son téléphone</h3>
           <p>Une personne crée la partie, les autres tapent un code à quatre lettres. Jusqu’à seize joueurs, sans rien installer.</p>
         </article>
         <article class="carte">
-          <span class="emoji" aria-hidden="true">🔊</span>
           <h3>L’appli anime</h3>
           <p>Elle lit les questions à voix haute, compte les points à la seconde près et explique chaque réponse.</p>
         </article>
         <article class="carte">
-          <span class="emoji" aria-hidden="true">🎲</span>
           <h3>Des manches qui changent</h3>
           <p>QCM, estimations, classements, rafales de vrai ou faux et jokers pour renverser la partie.</p>
         </article>
@@ -308,7 +305,7 @@ ${exemples}
     </div>
   </section>
 
-  <section>
+  <section class="sol-soleil">
     <div class="enveloppe">
       <h2>Les autres thèmes</h2>
       <p class="chapo">Mélangez-les dans la même partie, ou consacrez une soirée entière à un seul.</p>
@@ -318,12 +315,14 @@ ${exemples}
     </div>
   </section>
 
-  <div class="enveloppe">
+  <div class="fin">
+   <div class="enveloppe">
     <div class="rappel">
-      <h2>On joue&nbsp;?</h2>
+      <h2>On joue ?</h2>
       <p style="color:var(--muted);max-width:46ch;margin:0 auto 22px">La partie s’ouvre réglée sur ce thème. Il ne reste qu’à faire tourner le code autour de la table.</p>
       <a class="bouton bouton-primaire" href="/jouer/?theme=${theme.id}">Lancer un ${echapper(`quiz ${page.titre}`)}</a>
     </div>
+   </div>
   </div>
 </main>
 
@@ -388,7 +387,7 @@ export async function publierLeReferencement(sortie) {
   let html = remplir(await readFile(accueil, 'utf8'));
   html = html.replace(/(<ul class="themes" data-liste="themes">)[\s\S]*?(<\/ul>)/,
     (_, ouverture, fermeture) => `${ouverture}\n        ${publies
-      .map(([t, p]) => `<li><a href="/${p.adresse}/">${t.emoji} ${echapper(t.nom)}</a></li>`)
+      .map(([t, p]) => `<li><a href="/${p.adresse}/">${echapper(t.nom)}</a></li>`)
       .join('\n        ')}\n      ${fermeture}`);
   await writeFile(accueil, html, 'utf8');
 

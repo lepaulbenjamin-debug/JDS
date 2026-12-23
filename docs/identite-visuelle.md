@@ -7,6 +7,11 @@ les codes hexadécimaux. Ce qui est entre crochets est à remplacer.
 La palette n'est pas un choix à faire ici : elle est déjà dans
 `web/quiz/styles.css`. Si elle change là-bas, ce document a tort.
 
+**Depuis décembre 2026, le site a son propre décor** : un plateau de jeu télévisé
+des années 70 (`web/site/style.css`, `web/site/plateau.svg`, polices Shrikhand et
+Outfit servies depuis `web/site/polices/`). Le jeu, l'icône et l'App Store gardent
+pour l'instant la palette ci-dessous.
+
 | Rôle | Hex |
 |---|---|
 | Fond | `#0f1116` |

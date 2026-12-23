@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1116">
+<meta name="theme-color" content="#8f0f36">
 
 <title>Quiz entre amis — jeu de quiz gratuit pour vos soirées, sur téléphone</title>
 <meta name="description" content="Le quiz de soirée sur téléphone : l’appli anime, chacun répond sur le sien. {{questions}} questions, {{themes}} thèmes, jusqu’à 16 joueurs. Gratuit, sans inscription.">
@@ -23,6 +23,8 @@
 <link rel="icon" href="/jouer/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/jouer/icons/apple-touch-icon.png">
 
+<link rel="preload" href="/polices/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/polices/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 
 <script type="application/ld+json">
@@ -85,10 +87,7 @@
 
 <header class="entete">
   <div class="enveloppe">
-    <a class="marque" href="/">
-      <img src="/jouer/icons/icon-192.png" alt="" width="34" height="34">
-      <span>Quiz entre amis</span>
-    </a>
+    <a class="marque" href="/">Quiz entre amis</a>
     <nav>
       <a class="lien-menu" href="#comment">Comment ça marche</a>
       <a class="lien-menu" href="#themes">Les thèmes</a>
@@ -100,9 +99,8 @@
 
 <main>
 
-  <div class="enveloppe">
-    <div class="hero">
-      <img class="hero-logo" src="/jouer/icons/icon-512.png" alt="Logo de Quiz entre amis" width="104" height="104">
+  <div class="hero">
+    <div class="enveloppe">
       <h1>Le quiz de soirée où chaque téléphone devient un pupitre</h1>
       <p class="hero-sous">Vous êtes deux ou seize autour d’une table. L’appli pose les questions à voix haute, compte les points et chambre les perdants. Personne n’a besoin de tenir le rôle de l’animateur.</p>
       <div class="hero-actions">
@@ -111,8 +109,12 @@
       </div>
       <p class="hero-note">Sans inscription, sans publicité. Une seule personne lance la partie, les autres tapent un code.</p>
     </div>
+    <div class="decor"><img src="/plateau.svg" alt="Quatre joueurs derrière leurs pupitres, chacun avec son buzzer et son score" width="1246" height="442"></div>
+  </div>
+  <div class="rampe"></div>
 
-    <ul class="chiffres">
+  <div class="sol-prune">
+    <ul class="chiffres enveloppe">
       <li><b data-compte="questions">448</b><span>questions écrites à la main</span></li>
       <li><b data-compte="themes">20</b><span>thèmes, du cinéma à la télé-réalité</span></li>
       <li><b>6</b><span>formes de manches</span></li>
@@ -141,76 +143,64 @@
     </div>
   </section>
 
-  <section id="manches">
+  <section id="manches" class="sol-prune">
     <div class="enveloppe">
       <h2>Six façons de jouer, pas une</h2>
       <p class="chapo">Une soirée qui enchaîne quarante QCM s’essouffle au bout de dix. Les formes alternent, et chacune change ce qu’on fait de son téléphone.</p>
       <div class="grille">
         <article class="carte">
-          <span class="emoji" aria-hidden="true">❓</span>
           <h3>La question</h3>
           <p>Quatre réponses, un tap. Plus vous répondez vite, plus vous marquez.</p>
         </article>
         <article class="carte">
-          <span class="emoji" aria-hidden="true">📏</span>
           <h3>L’estimation</h3>
           <p>Un nombre à deviner. Le plus proche rafle la mise, et la vitesse ne compte plus : on a le droit de réfléchir.</p>
         </article>
         <article class="carte">
-          <span class="emoji" aria-hidden="true">🔢</span>
           <h3>Dans l’ordre</h3>
           <p>Quatre éléments à remettre en place. On marque à chaque position juste, donc on marque même en se trompant à moitié.</p>
         </article>
         <article class="carte">
-          <span class="emoji" aria-hidden="true">⚡</span>
           <h3>La rafale</h3>
           <p>Cinq affirmations, vrai ou faux, d’affilée. Le ton monte d’un cran.</p>
         </article>
         <article class="carte">
-          <span class="emoji" aria-hidden="true">🎚️</span>
           <h3>Le mix</h3>
           <p>« Une chanson avec une couleur dans le titre. » Réponse libre, et le premier à sortir un titre valable marque le plus.</p>
         </article>
         <article class="carte">
-          <span class="emoji" aria-hidden="true">🎯</span>
-          <h3>Tu te mets combien ?</h3>
+          <h3>Tu vises haut ?</h3>
           <p>Chacun annonce sa difficulté de 1 à 10 avant de voir sa question. Se connaître rapporte plus que tout savoir.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <section>
+  <section class="sol-cerise">
     <div class="enveloppe">
       <h2>Ce qui ne se trouve pas ailleurs</h2>
-      <div class="grille">
-        <article class="carte">
-          <span class="emoji" aria-hidden="true">🔊</span>
+      <div class="programme">
+        <article>
           <h3>Une vraie voix, pas une synthèse</h3>
           <p>Les questions, les réponses et les explications sont enregistrées à l’avance : même voix pour toute la table, aucune latence, et ça marche sans réseau.</p>
         </article>
-        <article class="carte">
-          <span class="emoji" aria-hidden="true">🧵</span>
+        <article>
           <h3>Le fil rouge</h3>
           <p>Un même mot se cache dans les bonnes réponses de plusieurs manches. Le nommer rapporte une prime — qui fond à chaque manche, alors mieux vaut être tôt que sûr.</p>
         </article>
-        <article class="carte">
-          <span class="emoji" aria-hidden="true">🎲</span>
+        <article>
           <h3>Cinq jokers</h3>
           <p>Doubler la mise, voler des points au leader, le saboter, désigner sa victime. À jouer avant de voir la question : c’est un pari, pas une évidence.</p>
         </article>
-        <article class="carte">
-          <span class="emoji" aria-hidden="true">📺</span>
+        <article>
           <h3>Un écran commun</h3>
           <p>Une télé ou un vidéoprojecteur affiche la question, le chrono et le classement en grand. Facultatif, mais c’est là qu’on rit des réponses des autres.</p>
         </article>
-        <article class="carte">
-          <span class="emoji" aria-hidden="true">🎭</span>
+        <article>
           <h3>Quatre animateurs</h3>
           <p>Classique, chambreur, pince-sans-rire ou clasheur. Le même jeu ne se joue pas du tout pareil selon celui qui commente.</p>
         </article>
-        <article class="carte">
-          <span class="emoji" aria-hidden="true">🙈</span>
+        <article>
           <h3>Aucune inscription</h3>
           <p>Ni compte obligatoire, ni publicité, ni pistage. Les invités tapent un code et jouent : c’est la règle depuis le premier jour.</p>
         </article>
@@ -218,31 +208,31 @@
     </div>
   </section>
 
-  <section id="themes">
+  <section id="themes" class="sol-soleil">
     <div class="enveloppe">
       <h2>Des thèmes pour des soirées entières</h2>
       <p class="chapo"><span data-compte="themes">20</span> thèmes, à choisir à un, à trois ou tous ensemble. L’appli retient les questions déjà posées et sert d’abord celles que vous n’avez jamais vues.</p>
       <ul class="themes" data-liste="themes">
-        <li>🧠 Culture générale</li>
-        <li>🎧 Musique</li>
-        <li>🍿 Cinéma &amp; séries</li>
-        <li>📼 Années 2000</li>
-        <li>🍽️ Bouffe</li>
-        <li>🤯 Insolite</li>
-        <li>⚽ Sport</li>
-        <li>🌍 Le monde</li>
-        <li>🏷️ Marques &amp; pubs</li>
-        <li>💬 Mots &amp; expressions</li>
-        <li>🏰 Disney &amp; Pixar</li>
-        <li>🗺️ Les régions de France</li>
-        <li>🌿 Nature</li>
-        <li>🏛️ Histoire</li>
-        <li>📰 Fake news ou pas ?</li>
-        <li>🧙 Harry Potter</li>
-        <li>⚡ Pokémon</li>
-        <li>🔎 Serial killers</li>
-        <li>🌐 Géopolitique</li>
-        <li>📺 Télé-réalité</li>
+        <li>Culture générale</li>
+        <li>Musique</li>
+        <li>Cinéma &amp; séries</li>
+        <li>Années 2000</li>
+        <li>Bouffe</li>
+        <li>Insolite</li>
+        <li>Sport</li>
+        <li>Le monde</li>
+        <li>Marques &amp; pubs</li>
+        <li>Mots &amp; expressions</li>
+        <li>Disney &amp; Pixar</li>
+        <li>Les régions de France</li>
+        <li>Nature</li>
+        <li>Histoire</li>
+        <li>Fake news ou pas ?</li>
+        <li>Harry Potter</li>
+        <li>Pokémon</li>
+        <li>Serial killers</li>
+        <li>Géopolitique</li>
+        <li>Télé-réalité</li>
       </ul>
     </div>
   </section>
@@ -318,12 +308,14 @@
     </div>
   </section>
 
-  <div class="enveloppe">
+  <div class="fin">
+   <div class="enveloppe">
     <div class="rappel">
-      <h2>On joue&nbsp;?</h2>
+      <h2>On joue ?</h2>
       <p style="color:var(--muted);max-width:46ch;margin:0 auto 22px">Ouvrez le jeu, choisissez vos thèmes, et faites tourner le code autour de la table.</p>
       <a class="bouton bouton-primaire" href="/jouer/">Lancer une partie</a>
     </div>
+   </div>
   </div>
 
 </main>
