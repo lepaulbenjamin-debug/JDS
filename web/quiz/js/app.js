@@ -613,7 +613,7 @@ function rendrePari() {
   // information dont on dispose pour décider, elle doit donc être là où la
   // décision se prend.
   zone.append(el('p', { class: 'pari-theme', text: nomDuTheme(etat.question.theme) }));
-  zone.append(el('p', { class: 'pari-titre', text: ouvert ? 'Tu vises haut ?' : `Tu vises le ${choisi}.` }));
+  zone.append(el('p', { class: 'pari-titre', text: ouvert ? 'Tu vises combien ?' : `Tu vises le ${choisi}.` }));
 
   const grille = el('div', { class: 'pari-grille' });
   for (let n = NIVEAU_MIN; n <= NIVEAU_MAX; n += 1) {

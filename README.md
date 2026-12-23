@@ -37,14 +37,14 @@ tout le monde joue.
   « une chanson avec un animal dans le titre » — et la course à celui qui sort
   un titre valable ; toute proposition reconnue marque, mais un titre déjà cité
   ne compte plus, ce qui force à chercher au lieu de converger vers l'évidence.
-  **Tu vises haut ?** : une carte porte dix questions d'un même thème, de
+  **Tu vises combien ?** : une carte porte dix questions d'un même thème, de
   la plus facile à la plus coriace ; chacun annonce son niveau avant de voir
   quoi que ce soit, puis chaque téléphone affiche LA question de son niveau —
   cinq joueurs, cinq questions différentes dans la même manche. Se mettre à 10
   et trouver rapporte dix fois se mettre à 1 et trouver. Chaque type ajuste son
   chrono : taper un titre prend bien plus de temps que toucher un bouton.
 
-  « Tu vises haut ? » s'appelait autrement jusqu'en décembre 2026 : un jeu de
+  « Tu vises combien ? » s'appelait autrement jusqu'en décembre 2026 : un jeu de
   société porte ce nom-là. Le code garde l'identifiant `ttmc`. Deux
   conséquences dont il faut avoir conscience : l'animateur ne peut pas lire la
   question à voix haute, puisqu'il y en a dix en cours en même temps — il

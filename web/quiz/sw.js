@@ -21,9 +21,9 @@
 // hésitant.
 
 // À monter quand un clip change SOUS LE MÊME NOM : c'est le seul moyen de le
-// faire oublier aux appareils déjà venus. v4 : « Tu vises haut ? » renommée. Les
+// faire oublier aux appareils déjà venus. v5 : « Tu vises combien ? » renommée. Les
 // clips des packs achetés vivent dans un autre cache, que ce ménage ne touche pas.
-const CACHE = 'quizroom-shell-v4';
+const CACHE = 'quizroom-shell-v5';
 const SHELL = [
   './',
   'index.html',

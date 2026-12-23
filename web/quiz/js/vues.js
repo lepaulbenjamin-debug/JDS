@@ -387,7 +387,7 @@ const dj = {
   },
 };
 
-/* --- Tu vises haut ? ------------------------------------------------------- */
+/* --- Tu vises combien ? ------------------------------------------------------- */
 
 const ttmc = {
   // Les boutons ne peuvent pas être fabriqués ici : on ne sait pas encore à

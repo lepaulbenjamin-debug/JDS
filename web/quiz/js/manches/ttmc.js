@@ -1,4 +1,4 @@
-// « Tu vises haut ? » : chacun choisit sa difficulté avant de voir sa question.
+// « Tu vises combien ? » : chacun choisit sa difficulté avant de voir sa question.
 //
 // L'identifiant interne reste `ttmc`, du premier nom de la manche : il voyage
 // entre les téléphones d'un salon et vit dans les packs déjà téléchargés. Le nom
@@ -38,7 +38,7 @@ export const borner = (niveau) => Math.min(
 
 export default {
   id: 'ttmc',
-  nom: 'Tu vises haut ?',
+  nom: 'Tu vises combien ?',
   emoji: '🎯',
   consigne: 'Annonce ton niveau, puis réponds à TA question.',
   // Une carte mélange du très facile et du très pointu : il faut le temps de
@@ -53,7 +53,7 @@ export default {
   //
   // Six secondes suffisent à sortir un joker : la décision est binaire et les
   // boutons sont gros. Sur cette manche il faut en plus lire « tu vises
-  // haut ? », arbitrer, et viser un cran sur dix. La plupart des gens
+  // combien ? », arbitrer, et viser un cran sur dix. La plupart des gens
   // n'avaient pas fini d'y penser que l'énoncé s'affichait, et repartaient au
   // niveau 1 par défaut — c'est-à-dire au pari le plus prudent, sur le seul
   // type de manche qui existe pour qu'on ose.
