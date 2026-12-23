@@ -1793,7 +1793,7 @@ function rendreReglages() {
   // Dit seulement quand rien n'est coché : c'est là qu'on croirait tout avoir.
   const aCocher = themesDisponibles(reglages.sources).filter((t) => t.surDemande).map((t) => t.nom);
   if (!reglages.themes.length && aCocher.length) {
-    $('#note-themes').textContent += ` « ${aCocher.join(' », « ')} » ne sort que si on le coche.`;
+    $('#note-themes').textContent += ` « ${aCocher.join(' » et « ')} » ${aCocher.length > 1 ? 'ne sortent que si on les coche' : 'ne sort que si on le coche'}.`;
   }
   $('#btn-oublier-vues').hidden = !bilan.vues;
 

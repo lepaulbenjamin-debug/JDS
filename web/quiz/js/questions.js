@@ -43,6 +43,7 @@ export const THEMES = [
   { id: 'crimes', nom: 'Serial killers', emoji: '🔎' },
   { id: 'geopolitique', nom: 'Géopolitique', emoji: '🌐' },
   { id: 'telerealite', nom: 'Télé-réalité', emoji: '📺' },
+  { id: 'cosmique', nom: 'Quiz cosmique', emoji: '🛸', surDemande: true },
 ];
 
 export const QUESTIONS = [
@@ -4388,6 +4389,110 @@ export const QUESTIONS = [
       { texte: 'Le vainqueur de « Koh-Lanta » est désigné par le public.', vrai: false },
     ],
     note: 'Le format vient de Suède — « Expedition Robinson », 1997 — et le vainqueur est élu par les aventuriers éliminés, jamais par les téléspectateurs.',
+  },
+  /* --- Quiz cosmique ----------------------------------------------------
+
+     De l'humour sur un personnage public, candidat déclaré à la présidentielle
+     de 2027. Règle du thème : la bonne réponse est toujours ce qu'il a dit ou
+     fait, telle que la presse l'a rapporté (les sources sont au bas de
+     /quiz-cosmique/). On plaisante de ses titres et de ses récits, jamais de sa
+     santé ni de ce qu'il dit guérir. Son nom est dans chaque énoncé : mêlée à
+     d'autres thèmes, la question doit se comprendre seule. */
+  {
+    id: 'cos-01', theme: 'cosmique',
+    niveau: 1,
+    texte: 'Sylvain Durif se présente à la présidentielle de 2027. Lequel de ces titres ne s’est-il pas donné ?',
+    reponses: ['Délégué syndical', 'Messie', 'Pape Pierre', 'Christ cosmique'],
+    bonne: 0,
+    note: 'Grand Monarque, Christ cosmique, Messie, roi et pape Pierre : tout ça, il l’a dit. Cinq postes, et pas un seul représentant du personnel.',
+  },
+  {
+    id: 'cos-02', theme: 'cosmique',
+    niveau: 2,
+    texte: 'Avant même l’Élysée, de quoi Sylvain Durif se dit-il déjà président ?',
+    reponses: ['De la gouvernance cosmique Elvita', 'Du comité des fêtes de la Voie lactée', 'De l’amicale bouliste du système solaire', 'Du syndic de copropriété de l’Univers'],
+    bonne: 0,
+    note: 'Le nom complet : gouvernance pacifique planétaire et cosmique Elvita. L’Élysée serait donc une rétrogradation.',
+  },
+  {
+    id: 'cos-03', theme: 'cosmique',
+    niveau: 2,
+    texte: 'Sylvain Durif raconte une vision de ses 5 ans. Que voit-il danser sur son lit ?',
+    reponses: ['Des serpents et des singes', 'Un huissier et son greffier', 'Trois reptiliens en collants', 'Le Conseil constitutionnel au complet'],
+    bonne: 0,
+    note: 'À cet âge-là, la plupart des enfants réclament juste un verre d’eau.',
+  },
+  {
+    id: 'cos-04', theme: 'cosmique',
+    niveau: 2,
+    texte: 'Enfant, par quoi Sylvain Durif dit-il avoir été enlevé ?',
+    reponses: ['Un vaisseau de la Vierge Marie', 'Un covoiturage pour Narbonne', 'Un train parfaitement à l’heure', 'La navette de la sortie scolaire'],
+    bonne: 0,
+    note: 'Un de ses vaisseaux, précise-t-il : elle a donc une flotte. Le train à l’heure, lui, restait la réponse la moins crédible.',
+  },
+  {
+    id: 'cos-05', theme: 'cosmique',
+    niveau: 1,
+    texte: 'D’après Sylvain Durif, qu’est-ce qui protégeait Bugarach de la fin du monde de 2012 ?',
+    reponses: ['Une activité extraterrestre secrète', 'Un arrêté municipal', 'Une erreur de GPS de l’Apocalypse', 'Le microclimat'],
+    bonne: 0,
+    note: 'Il l’a expliqué à la télévision. C’est donc une activité extraterrestre un peu moins secrète.',
+  },
+  {
+    id: 'cos-06', theme: 'cosmique',
+    niveau: 2,
+    texte: 'Où des vaisseaux dorés sont-ils déjà apparus, selon Sylvain Durif ?',
+    reponses: ['Au lac Titicaca', 'À la piscine municipale', 'Sur un parking de Limoux', 'Au lac d’Annecy, hors saison'],
+    bonne: 0,
+    note: 'Il l’a raconté en interview, en décembre 2026. L’animateur riait tellement qu’il a réclamé un mouchoir.',
+  },
+  {
+    id: 'cos-07', theme: 'cosmique',
+    niveau: 3,
+    texte: 'Sylvain Durif relie des vaisseaux dorés à une déesse. Quel est son signe particulier ?',
+    reponses: ['Elle a quatre doigts', 'Elle a le permis bateau', 'Elle facture le déplacement', 'Elle est de Carcassonne'],
+    bonne: 0,
+    note: 'Pratique pour compter les tours d’une présidentielle. Moins pour les parrainages.',
+  },
+  {
+    id: 'cos-08', theme: 'cosmique',
+    niveau: 2,
+    texte: 'Dans quelle voiture Sylvain Durif aime-t-il se filmer ?',
+    reponses: ['Une BMW dorée', 'Une Twingo bénie', 'Une soucoupe sans contrôle technique', 'Un tracteur cosmique'],
+    bonne: 0,
+    note: 'Une Série 7, assortie aux vaisseaux du Titicaca. Au moins, la charte graphique est tenue.',
+  },
+  {
+    id: 'cos-09', theme: 'cosmique',
+    niveau: 3,
+    texte: 'Combien de voix Sylvain Durif a-t-il obtenues aux municipales d’Arques, dans l’Aude ?',
+    reponses: ['7', '0', '144 000', 'Toutes, mais dans une autre dimension'],
+    bonne: 0,
+    note: 'Sept voix dans un village de 248 habitants, soit 5 pour cent. Certains partis nationaux en rêvent.',
+  },
+  {
+    id: 'cos-10', theme: 'cosmique',
+    niveau: 2,
+    texte: 'Il faut 500 parrainages pour se présenter à la présidentielle. Combien Sylvain Durif en avait-il en 2017 ?',
+    reponses: ['Zéro', '499, à un maire près', '12, tous apôtres', '500, tous signés par des reptiliens'],
+    bonne: 0,
+    note: 'C’est un animateur qui le lui a rappelé en pleine interview. Le Christ cosmique multiplie les titres. Les signatures, pas encore.',
+  },
+  {
+    id: 'cos-11', theme: 'cosmique',
+    niveau: 3,
+    texte: 'Pour 2027, avec qui Sylvain Durif a-t-il précisé qu’il ne ferait pas alliance ?',
+    reponses: ['Francis Lalanne', 'Dark Vador', 'Merlin l’Enchanteur', 'Le maire de Roswell'],
+    bonne: 0,
+    note: 'Et avec Merlin, l’alliance serait compliquée : il dit que Merlin, c’est aussi lui.',
+  },
+  {
+    id: 'cos-12', theme: 'cosmique',
+    niveau: 1,
+    texte: 'Comment Sylvain Durif juge-t-il ses chances de gagner la présidentielle de 2027 ?',
+    reponses: ['De fortes chances', 'Une chance sur deux, selon la Lune', 'De bonnes chances, s’il est seul candidat', 'Aucune, mais le buffet est bon'],
+    bonne: 0,
+    note: 'Il dit être revenu à la demande du peuple français. Le peuple français, lui, ne se souvient plus d’avoir appelé.',
   },
   /* --- Noël insolite -----------------------------------------------------
 

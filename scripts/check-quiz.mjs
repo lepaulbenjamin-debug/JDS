@@ -1677,11 +1677,13 @@ test('un tirage ne rend jamais deux fois la même question', () => {
 test('un thème sur demande ne sort que si on le coche', async () => {
   const { themesDisponibles } = await import('../web/quiz/js/questions.js');
   const tout = tirerQuestions({ themes: [], nombre: QUESTIONS.length });
-  assert.ok(tout.every((q) => q.theme !== 'noel'), 'Noël sort dans une partie « tous thèmes »');
-  assert.ok(themesDisponibles().some((t) => t.id === 'noel'), 'Noël ne se voit plus dans la liste');
-  const coche = tirerQuestions({ themes: ['noel'], nombre: 20 });
-  assert.equal(coche.length, 20);
-  assert.ok(coche.every((q) => q.theme === 'noel'));
+  for (const [theme, nombre] of [['noel', 20], ['cosmique', 12]]) {
+    assert.ok(tout.every((q) => q.theme !== theme), `${theme} sort dans une partie « tous thèmes »`);
+    assert.ok(themesDisponibles().some((t) => t.id === theme), `${theme} ne se voit plus dans la liste`);
+    const coche = tirerQuestions({ themes: [theme], nombre });
+    assert.equal(coche.length, nombre);
+    assert.ok(coche.every((q) => q.theme === theme));
+  }
 });
 
 test('un passage absent de la voix choisie est dit en entier par la voix par défaut', async () => {
@@ -2550,15 +2552,15 @@ test('toutes les banques de voix disent exactement la même chose', () => {
   assert.ok(index.voix.some((v) => v.id === index.defaut),
     `la voix par défaut « ${index.defaut} » n’est pas dans l’index`);
 
-  // Le thème de Noël n'existe qu'avec la voix par défaut : `audio.js` lui passe
+  // Les thèmes sur demande n'existent qu'avec la voix par défaut : `audio.js` lui passe
   // la parole pour ces passages-là. La liste est nommée, pas devinée — tout
   // autre trou dans une voix reste une erreur.
-  const deNoel = new Set(QUESTIONS.filter((q) => q.theme === 'noel').map((q) => q.id));
+  const surDemande = new Set(QUESTIONS.filter((q) => ['noel', 'cosmique'].includes(q.theme)).map((q) => q.id));
   // Même chose pour les annonces de « Tu vises combien ? » : renommée après ces
   // enregistrements-là, la manche y portait encore son ancien nom.
   const deTuVisesCombien = new Set(QUESTIONS.filter((q) => q.type === 'ttmc').map((q) => `question/${q.id}`));
-  const prete = (id) => id.endsWith('/themeNoel/0') || id.endsWith('/typeTtmc/0')
-    || deTuVisesCombien.has(id) || deNoel.has(id.split('/')[1]);
+  const prete = (id) => /\/(themeNoel|themeCosmique|typeTtmc)\/0$/.test(id)
+    || deTuVisesCombien.has(id) || surDemande.has(id.split('/')[1]);
 
   const complet = inventaire().map((c) => c.id).sort();
   for (const voix of index.voix) {

@@ -34,6 +34,9 @@ export const PAGES_DE_THEMES = {
     adresse: 'quiz-noel', titre: 'Noël',
     intro: 'Des balais cachés, une carpe dans la baignoire et un chat géant qui juge vos vêtements : un quiz de Noël drôle et facile, à jouer en famille entre le fromage et la bûche.',
   },
+  // Une page écrite à la main, jouable sur place, avec ses sources : elle est
+  // dans `web/site/quiz-cosmique/`, et le build ne doit pas l'écraser.
+  cosmique: { adresse: 'quiz-cosmique', titre: 'Sylvain Durif', surMesure: true },
   culture: {
     adresse: 'quiz-culture-generale', titre: 'culture générale',
     intro: 'Le thème fourre-tout, et le plus disputé de la soirée : un peu de tout, juste assez difficile pour que chacun ait sa chance.',
@@ -349,7 +352,6 @@ export function adressesDuSite() {
   return [
     '/', '/jouer/',
     ...themesPublies().map(([, p]) => `/${p.adresse}/`),
-    '/quiz-cosmique/',
     '/assistance', '/contact', '/confidentialite',
   ];
 }
@@ -358,6 +360,7 @@ export async function publierLeReferencement(sortie) {
   const publies = themesPublies();
 
   for (const [theme, page] of publies) {
+    if (page.surMesure) continue;
     const autres = publies.filter(([t]) => t.id !== theme.id);
     await mkdir(join(sortie, page.adresse), { recursive: true });
     await writeFile(join(sortie, page.adresse, 'index.html'), pageDuTheme(theme, page, autres), 'utf8');

@@ -39,7 +39,7 @@ capture jointe.
 
 Ce sont des packs de questions supplémentaires, non consommables. Ils ne
 débloquent aucune mécanique de jeu : l'application est entièrement jouable sans
-eux, avec 481 questions et 21 thèmes inclus. « Restaurer mes achats » se trouve
+eux, avec 493 questions et 22 thèmes inclus. « Restaurer mes achats » se trouve
 au bas de cette même page.
 ```
 
