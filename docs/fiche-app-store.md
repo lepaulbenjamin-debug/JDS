@@ -265,25 +265,25 @@ le reste du code ne bouge pas.
 
 ## Les captures d'écran
 
-Huit captures sont prêtes dans `docs/captures-app-store/`, en 1290 × 2796
-(grands iPhone). Elles sont prises dans une **vraie partie à quatre joueurs**,
-rien n'est mis en scène.
+Huit visuels sont prêts dans `docs/captures-app-store/`, en 1290 × 2796. Apple
+réduit lui-même ce format pour les iPhone plus petits : aucun autre n'est à
+fournir. Chacun porte une légende, au-dessus d'une capture prise dans une
+**vraie partie à quatre joueurs**, sur des questions choisies sans marque.
 
-| Fichier | Ce qu'elle montre | À garder ? |
-|---|---|---|
-| `1-accueil.png` | l'écran d'ouverture | remplaçable |
-| `2-reglages.png` | le choix des thèmes et des réglages | oui |
-| `3-salon.png` | le code à faire tourner autour de la table | **oui** |
-| `4-jokers.png` | les jokers, à jouer avant de voir la question | **oui** |
-| `5-question.png` | une question, le chrono en cours | **oui** |
-| `6-revelation.png` | ce que toute la table a répondu, et l'explication | **oui** |
-| `7-podium.png` | le podium | oui |
-| `9-compte.png` | les statistiques du compte | remplaçable |
+| Fichier | Légende |
+|---|---|
+| `1-question.png` | Chaque téléphone devient un pupitre |
+| `2-revelation.png` | On voit qui a répondu n'importe quoi |
+| `3-jokers.png` | Vole, sabote, double la mise |
+| `4-niveaux.png` | Tu vises combien ? |
+| `5-tele.png` | Les scores en grand sur la télé |
+| `6-salon.png` | Un code, et la partie commence |
+| `7-animateurs.png` | Un animateur qui a du caractère |
+| `8-podium.png` | Et à la fin, il n'en reste qu'un |
 
-L'ordre conseillé, si l'on n'en garde que cinq : la question, la révélation, le
-salon, les jokers, le podium. La première capture est celle que les gens
-voient dans les résultats de recherche — c'est la question qui doit y être, pas
-un écran de réglages.
+L'ordre des numéros est celui de l'envoi. Les trois premiers sont ceux que les
+gens voient dans les résultats de recherche : la question, la révélation, les
+jokers.
 
 Deux points à vérifier avant l'envoi :
 

@@ -120,6 +120,9 @@ body::before {
   padding-bottom: calc(60px + var(--safe-b));
 }
 
+/* Au podium, « Une autre ! » n'existe que chez l'hôte : pas de bouton, pas de barre. */
+.sticky-actions:not(:has(> :not([hidden]))) { display: none; }
+
 /* Un écran qui a une barre d'actions va jusqu'en bas : la barre est le bord de
    la scène, avec sa rampe d'ampoules, et rien ne doit dépasser dessous. */
 #app:has(.screen:not([hidden]) > .sticky-actions:not([hidden])) { display: flex; flex-direction: column; padding-bottom: 0; }
