@@ -20,7 +20,10 @@
 // redemander à chaque manche coûterait la voix de l'animateur sur un réseau
 // hésitant.
 
-const CACHE = 'quizroom-shell-v3';
+// À monter quand un clip change SOUS LE MÊME NOM : c'est le seul moyen de le
+// faire oublier aux appareils déjà venus. v4 : « Tu vises haut ? » renommée. Les
+// clips des packs achetés vivent dans un autre cache, que ce ménage ne touche pas.
+const CACHE = 'quizroom-shell-v4';
 const SHELL = [
   './',
   'index.html',

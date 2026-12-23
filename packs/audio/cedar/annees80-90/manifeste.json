@@ -89,8 +89,7 @@
     "note/p80-28": 9.05,
     "reponse/p80-29": 5.06,
     "question/p80-29": 2.21,
-    "note/p80-29": 7.66,
-    "question/p80-30": 5.26
+    "note/p80-29": 7.66
   },
   "empreintes": {
     "question/p80-01": "262ea6e2ff8f",
@@ -179,7 +178,6 @@
     "note/p80-28": "7dcfd99cc7af",
     "reponse/p80-29": "1b695b462db0",
     "question/p80-29": "ebbc395a0f7e",
-    "note/p80-29": "4b07c4927c70",
-    "question/p80-30": "cd8ad0a6bc57"
+    "note/p80-29": "4b07c4927c70"
   }
 }

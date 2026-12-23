@@ -89,8 +89,7 @@
     "note/gen-28": 10.01,
     "question/gen-29": 2.71,
     "reponse/gen-29": 6.05,
-    "note/gen-29": 9.31,
-    "question/gen-30": 3.72
+    "note/gen-29": 9.31
   },
   "empreintes": {
     "question/gen-01": "19030d5f7c72",
@@ -179,7 +178,6 @@
     "note/gen-28": "8a48adad25b6",
     "question/gen-29": "b7ee64065fd8",
     "reponse/gen-29": "411cdeaa1cbe",
-    "note/gen-29": "648ba5004ea1",
-    "question/gen-30": "0f37b8c79e4a"
+    "note/gen-29": "648ba5004ea1"
   }
 }

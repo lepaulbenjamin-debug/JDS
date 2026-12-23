@@ -603,7 +603,7 @@ const DIT = {
       'Réponse libre : à vous de l’écrire.',
     ],
     typeTtmc: [
-      'Tu te mets combien ? Choisissez votre niveau avant la question.',
+      'Tu vises haut ? Choisissez votre niveau avant la question.',
       'À vous de parier sur votre niveau. Plus haut, plus de points.',
     ],
     miParcours: [
@@ -761,7 +761,7 @@ const DIT = {
       'À vous de taper la réponse. Sans faute, si possible.',
     ],
     typeTtmc: [
-      'Tu te mets combien ? Soyez honnêtes avec vous-mêmes.',
+      'Tu vises haut ? Soyez honnêtes avec vous-mêmes.',
       'Pariez sur votre niveau. Les vantards, je vous attends.',
     ],
     miParcours: [
@@ -920,7 +920,7 @@ const DIT = {
       'Une réponse à écrire. L’orthographe sera indulgente.',
     ],
     typeTtmc: [
-      'Tu te mets combien. Évaluez-vous avec lucidité.',
+      'Tu vises haut ? Évaluez-vous avec lucidité.',
       'Choisissez votre niveau. Votre estime de vous m’intéresse.',
     ],
     miParcours: [
@@ -1084,7 +1084,7 @@ const DIT = {
       'À vous de taper. Les fautes seront relevées.',
     ],
     typeTtmc: [
-      'Tu te mets combien ? Indice : moins que vous ne pensez.',
+      'Tu vises haut ? La chute n’en sera que plus belle.',
       'Pariez sur votre niveau. Je prévois des chutes.',
     ],
     miParcours: [

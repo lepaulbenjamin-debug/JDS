@@ -336,7 +336,7 @@ function commentaire({ detail, joueurs, manche, persona }) {
           : 'plusieurs';
 
   // Qui la réplique doit nommer. Par défaut le premier de la liste, mais un
-  // type peut avoir son propre héros : sur un « tu te mets combien ? », la
+  // type peut avoir son propre héros : sur un « tu vises haut ? », la
   // phrase parle de celui qui a osé le plus haut, pas du premier venu.
   const heros = type.heros?.(Object.entries(detail)) ?? bonnes[0]?.[0] ?? null;
 

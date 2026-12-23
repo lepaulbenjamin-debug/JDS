@@ -3430,7 +3430,7 @@ export const QUESTIONS = [
     ],
     note: 'La Pologne, la Suède ou la Hongrie gardent leur monnaie. La Norvège et l’Islande sont dans Schengen sans être dans l’Union. Et l’ONU siège à New York : Genève n’en abrite que le second bureau.',
   },
-  /* --- Tu te mets combien ? ------------------------------------------------ */
+  /* --- Tu vises haut ? ----------------------------------------------------- */
   //
   // Une carte = un thème et dix questions, de la plus facile à la plus coriace.
   // L'ordre EST le barème : `niveaux[0]` doit se répondre à la table du café du
@@ -3460,7 +3460,7 @@ export const QUESTIONS = [
 
   {
     id: 'ttm-01', theme: 'cinema', type: 'ttmc',
-    texte: 'Cinéma & séries — tu te mets combien ?',
+    texte: 'Cinéma & séries : tu vises haut ?',
     note: 'Chacun a répondu à sa propre question : la correction est sur votre écran.',
     niveaux: [
       {
@@ -3517,7 +3517,7 @@ export const QUESTIONS = [
   },
   {
     id: 'ttm-02', theme: 'monde', type: 'ttmc',
-    texte: 'Le monde — tu te mets combien ?',
+    texte: 'Le monde : tu vises haut ?',
     note: 'Chacun a répondu à sa propre question : la correction est sur votre écran.',
     niveaux: [
       {
@@ -3574,7 +3574,7 @@ export const QUESTIONS = [
   },
   {
     id: 'ttm-03', theme: 'musique', type: 'ttmc',
-    texte: 'Musique — tu te mets combien ?',
+    texte: 'Musique : tu vises haut ?',
     note: 'Chacun a répondu à sa propre question : la correction est sur votre écran.',
     niveaux: [
       {
@@ -3632,7 +3632,7 @@ export const QUESTIONS = [
 
   {
     id: 'ttm-04', theme: 'bouffe', type: 'ttmc',
-    texte: 'Bouffe — tu te mets combien ?',
+    texte: 'Bouffe : tu vises haut ?',
     note: 'Chacun a répondu à sa propre question : la correction est sur votre écran.',
     niveaux: [
       {
@@ -3699,7 +3699,7 @@ export const QUESTIONS = [
   },
   {
     id: 'ttm-05', theme: 'sport', type: 'ttmc',
-    texte: 'Sport — tu te mets combien ?',
+    texte: 'Sport : tu vises haut ?',
     note: 'Chacun a répondu à sa propre question : la correction est sur votre écran.',
     niveaux: [
       {
@@ -3766,7 +3766,7 @@ export const QUESTIONS = [
   },
   {
     id: 'ttm-06', theme: 'insolite', type: 'ttmc',
-    texte: 'Le vivant — tu te mets combien ?',
+    texte: 'Le vivant : tu vises haut ?',
     note: 'Chacun a répondu à sa propre question : la correction est sur votre écran.',
     niveaux: [
       {
@@ -4665,7 +4665,7 @@ export const QUESTIONS = [
   {
     id: 'nol-33', theme: 'noel',
     type: 'ttmc',
-    texte: 'La table du réveillon — tu te mets combien ?',
+    texte: 'La table du réveillon : tu vises haut ?',
     note: 'Chacun a répondu à sa propre question : la correction est sur votre écran.',
     niveaux: [
       {

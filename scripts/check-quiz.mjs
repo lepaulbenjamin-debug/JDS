@@ -25,7 +25,7 @@ import {
 } from '../web/quiz/js/questions.js';
 import { creerHistorique } from '../web/quiz/js/historique.js';
 import {
-  handlePackRequest, accorder, packsDeLaLicence, estUnFichierDePack,
+  handlePackRequest, accorder, packsDeLaLicence, estUnFichierDePack, VOIX_DE_SECOURS,
   enregistrerAchatsApple,
 } from '../lib/packs.js';
 import { verifierTransaction, definirRacine, racineApple } from '../lib/apple.js';
@@ -1021,11 +1021,11 @@ test('le chrono s’allonge sur les types qui demandent plus de gestes', () => {
 });
 
 
-/* --- Tu te mets combien ? -------------------------------------------------- */
+/* --- Tu vises haut ? ------------------------------------------------------- */
 
 const CARTE_TTMC = {
   id: 'ttm-test', theme: 'culture', type: 'ttmc',
-  texte: 'Test — tu te mets combien ?',
+  texte: 'Test : tu vises haut ?',
   note: 'Chacun sa question.',
   niveaux: Array.from({ length: NIVEAU_MAX }, (_, i) => ({
     texte: `Question de niveau ${i + 1} ?`,
@@ -1860,12 +1860,47 @@ test('chaque question de pack a ses clips, dans toutes les voix', () => {
       const manifeste = JSON.parse(readFileSync(join(racine, 'manifeste.json'), 'utf8'));
       for (const question of pack.questions) {
         const id = `question/${question.id}`;
+        // « Tu vises haut ? » a changé de nom : seule la voix par défaut le dit,
+        // et le serveur la prête aux autres (testé juste après).
+        if (question.type === 'ttmc' && v !== VOIX_DE_SECOURS) continue;
         assert.ok(manifeste.clips[id] != null, `clip absent du manifeste : ${v}/${id}`);
         assert.ok(existsSync(join(racine, `${id}.${manifeste.format}`)),
           `fichier absent : ${v}/${id}`);
       }
     }
   }
+});
+
+test('un pack servi dans une voix incomplète est complété par la voix par défaut', async () => {
+  const { existsSync, readFileSync } = nodeFs;
+  if (!existsSync('packs/audio/coral')) return;
+  assert.equal(JSON.parse(readFileSync('web/quiz/audio/voix.json', 'utf8')).defaut, VOIX_DE_SECOURS,
+    'la voix de secours du serveur n’est plus celle de l’appli');
+
+  const avant = process.env.QUIZROOM_CODES_CADEAU;
+  process.env.QUIZROOM_CODES_CADEAU = 'SOIREE-TEST';
+  try {
+    await boutique('POST', {}, { licence: 'voix-secours', code: 'SOIREE-TEST' });
+    const { body } = await boutique('GET', { id: 'geek', licence: 'voix-secours', voix: 'coral' });
+    const attendu = readFileSync('packs/audio/troy/geek/question/gek-30.mp3').toString('base64');
+    assert.equal(body.audio.donnees['question/gek-30'], attendu);
+    assert.ok(body.audio.clips['question/gek-30'] > 0, 'clip prêté sans durée');
+    // Le reste garde la voix choisie.
+    assert.equal(body.audio.donnees['question/gek-01'],
+      readFileSync('packs/audio/coral/geek/question/gek-01.mp3').toString('base64'));
+  } finally {
+    if (avant === undefined) delete process.env.QUIZROOM_CODES_CADEAU;
+    else process.env.QUIZROOM_CODES_CADEAU = avant;
+  }
+});
+
+test('la manche « Tu vises haut ? » ne porte plus le nom d’un autre jeu', () => {
+  const textes = [ttmc.nom, ...inventaire().map((c) => c.texte)];
+  for (const f of nodeFs.readdirSync('packs').filter(estUnFichierDePack)) {
+    textes.push(...JSON.parse(nodeFs.readFileSync(join('packs', f), 'utf8')).questions.map((q) => q.texte));
+  }
+  textes.push(nodeFs.readFileSync('web/site/index.html', 'utf8'), nodeFs.readFileSync('web/quiz/js/app.js', 'utf8'));
+  assert.deepEqual(textes.filter((t) => /te mets combien/i.test(t)), []);
 });
 
 test('un code cadeau ouvre les packs, un mauvais code n’ouvre rien', async () => {
@@ -2499,7 +2534,11 @@ test('toutes les banques de voix disent exactement la même chose', () => {
   // la parole pour ces passages-là. La liste est nommée, pas devinée — tout
   // autre trou dans une voix reste une erreur.
   const deNoel = new Set(QUESTIONS.filter((q) => q.theme === 'noel').map((q) => q.id));
-  const prete = (id) => id.endsWith('/themeNoel/0') || deNoel.has(id.split('/')[1]);
+  // Même chose pour les annonces de « Tu vises haut ? » : renommée après ces
+  // enregistrements-là, la manche y portait encore son ancien nom.
+  const deTuVisesHaut = new Set(QUESTIONS.filter((q) => q.type === 'ttmc').map((q) => `question/${q.id}`));
+  const prete = (id) => id.endsWith('/themeNoel/0') || id.endsWith('/typeTtmc/0')
+    || deTuVisesHaut.has(id) || deNoel.has(id.split('/')[1]);
 
   const complet = inventaire().map((c) => c.id).sort();
   for (const voix of index.voix) {

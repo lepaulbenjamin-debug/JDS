@@ -457,11 +457,11 @@ body {
 .dj-note summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; }
 .dj-note[open] summary { margin-bottom: 8px; }
 
-/* --- Tu te mets combien ? ------------------------------------------------ */
+/* --- Tu vises haut ? ----------------------------------------------------- */
 
 .pari { display: grid; gap: 10px; margin: 4px 0 14px; }
 /* Le thème de la carte, seule information sur laquelle on puisse miser. Il
-   passe devant « tu te mets combien ? », qui ne dit rien qu'on ne sache déjà
+   passe devant « tu vises haut ? », qui ne dit rien qu'on ne sache déjà
    après la première manche du genre. */
 .pari-theme {
   margin: 0 0 2px;
