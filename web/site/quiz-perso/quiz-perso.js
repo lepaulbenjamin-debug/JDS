@@ -1,0 +1,266 @@
+// La page de l'organisateur : créer, récolter, préparer, jouer.
+//
+// Sa clé est dans l'ancre de l'adresse (`#identifiant.clé`), que le navigateur
+// n'envoie jamais au serveur. Elle est aussi notée sur cet appareil, pour
+// retrouver ses quiz sans avoir gardé le lien.
+
+import { $, el, clear } from '/jouer/js/ui.js';
+import {
+  versLeJeu, installerLePerso, oublierLePerso, persoInstalles, nomDuQuiz, MANCHES_MAX,
+} from '/jouer/js/perso.js';
+import {
+  appeler, carnet, dire, pendant, leJour, pourEquilibrer,
+} from './commun.js';
+
+const REPONSE_MAX = 90;
+const RELEVE_MS = 15000;
+
+const [id, cle] = location.hash.slice(1).split('.');
+const mesQuiz = carnet('quizroom.perso.mes-quiz');
+const gerer = (action, donnees) => appeler(action, { id, cle, ...donnees });
+
+let quiz = null;
+const fiches = new Map();                  // anecdote → sa fiche à l'écran
+const enCours = new Set();                 // celles qu'on a commencé à remplir
+
+/* --- L'accueil ------------------------------------------------------------- */
+
+function rendreAccueil() {
+  $('#accueil').hidden = false;
+  const connus = mesQuiz.lire();
+  $('#mes-quiz').hidden = !connus.length;
+  clear($('#liste-quiz')).append(...connus.map((q) => el('a', {
+    class: 'bouton bouton-second', href: `#${q.id}.${q.cle}`, text: q.nom,
+  })));
+}
+
+$('#creation').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#creation button'), async () => {
+    const noms = $('#noms').value.split(/[,;\n]/).map((n) => n.trim()).filter(Boolean);
+    const neuf = await appeler('creer', { personnes: noms, organisateur: $('#organisateur').value });
+    location.hash = `${neuf.id}.${neuf.cle}`;
+  });
+});
+
+/* --- Les anecdotes --------------------------------------------------------- */
+
+// Des zones de deux lignes : sur un téléphone, une réponse entière se relit.
+function zone(valeur, max, attributs = {}) {
+  const saisie = el('textarea', { rows: 2, maxlength: max, required: true, ...attributs });
+  saisie.value = valeur;
+  return saisie;
+}
+
+function champ(libelle, valeur, max, attributs) {
+  const saisie = zone(valeur, max, attributs);
+  return { saisie, bloc: el('label', { class: 'champ' }, [el('span', { text: libelle }), saisie]) };
+}
+
+function creerLaFiche(anecdote) {
+  const { question } = anecdote;
+  const nom = quiz.personnes.find((p) => p.id === anecdote.sur).nom;
+  const texte = champ('La question',
+    question?.texte ?? `Laquelle de ces histoires est vraiment arrivée à ${nom} ?`, 160);
+  // L'anecdote est la bonne réponse quand elle tient sur un bouton ; sinon, à
+  // l'organisateur de la résumer : la couper à sa place lui ôterait sa chute.
+  const bonne = champ('La bonne réponse',
+    question?.bonne ?? (anecdote.texte.length <= REPONSE_MAX ? anecdote.texte : ''), REPONSE_MAX,
+    { placeholder: 'L’anecdote, en quelques mots' });
+  const fausses = [0, 1, 2].map((i) => zone(question?.fausses[i] ?? '', REPONSE_MAX, {
+    placeholder: `Fausse réponse ${i + 1}`, 'aria-label': `Fausse réponse ${i + 1}`,
+  }));
+
+  const prete = el('p', { class: 'prete', text: '✔ Question prête' });
+  const enregistrer = el('button', { class: 'bouton bouton-primaire', type: 'submit', text: 'Enregistrer' });
+  const ecarter = el('button', { class: 'bouton bouton-second', type: 'button', text: 'Supprimer' });
+  const formulaire = el('form', { class: 'champs' }, [
+    texte.bloc, bonne.bloc,
+    el('fieldset', { class: 'fausses champ' }, [el('legend', { text: 'Trois fausses réponses' }), ...fausses]),
+    el('div', { class: 'actions' }, [enregistrer, ecarter]),
+  ]);
+  const noeud = el('article', { class: 'fiche' }, [
+    el('p', { class: 'recit', text: anecdote.texte }),
+    el('p', { class: 'auteur', text: `Sur ${nom}${anecdote.auteur ? `, raconté par ${anecdote.auteur}` : ''}` }),
+    prete, formulaire,
+  ]);
+  const marquer = (estPrete) => {
+    prete.hidden = !estPrete;
+    noeud.classList.toggle('est-prete', estPrete);
+  };
+  marquer(Boolean(question));
+
+  formulaire.addEventListener('input', () => { enCours.add(anecdote.id); marquer(false); });
+  formulaire.addEventListener('submit', (evenement) => {
+    evenement.preventDefault();
+    pendant(enregistrer, async () => {
+      const recu = await gerer('preparer', {
+        numero: anecdote.id,
+        question: { texte: texte.saisie.value, bonne: bonne.saisie.value, fausses: fausses.map((f) => f.value) },
+      });
+      enCours.delete(anecdote.id);
+      const gardee = quiz.anecdotes.find((a) => a.id === anecdote.id);
+      if (gardee) gardee.question = recu.question;
+      marquer(true);
+      rendreLesTotaux();
+      dire('Question enregistrée.');
+    });
+  });
+  ecarter.addEventListener('click', () => pendant(ecarter, async () => {
+    if (!confirm('Supprimer cette anecdote pour de bon ?')) return;
+    await gerer('ecarter', { numero: anecdote.id });
+    await relever();
+  }));
+  return noeud;
+}
+
+/** Ajoute les nouvelles, retire les parties, et ne touche pas aux autres : on y écrit peut-être. */
+function rendreLesAnecdotes() {
+  const presentes = new Set(quiz.anecdotes.map((a) => a.id));
+  for (const [numero, noeud] of fiches) {
+    if (presentes.has(numero)) continue;
+    noeud.remove();
+    fiches.delete(numero);
+    enCours.delete(numero);
+  }
+  for (const anecdote of quiz.anecdotes) {
+    if (fiches.has(anecdote.id)) continue;
+    const noeud = creerLaFiche(anecdote);
+    fiches.set(anecdote.id, noeud);
+    $('#anecdotes').append(noeud);
+  }
+}
+
+function rendreLeCompteur() {
+  const { personnes } = quiz;
+  const lignes = personnes.map((p) => {
+    const bouton = el('button', {
+      class: 'bouton bouton-second', type: 'button', text: 'Enlever', 'aria-label': `Enlever ${p.nom}`,
+    });
+    bouton.hidden = personnes.length === 1;
+    bouton.addEventListener('click', () => pendant(bouton, async () => {
+      if (!confirm(`Enlever ${p.nom} du quiz, avec ses anecdotes ? C’est définitif.`)) return;
+      await gerer('enlever', { personne: p.id });
+      await relever();
+    }));
+    return el('div', { class: 'compte-ligne' }, [
+      el('span', { class: 'nombre', text: p.nombre }), el('span', { class: 'nom', text: p.nom }), bouton,
+    ]);
+  });
+  const conseil = pourEquilibrer(personnes);
+  clear($('#compteur')).append(...lignes, ...(conseil ? [el('p', { class: 'auteur', text: conseil })] : []));
+  $('#titre').textContent = nomDuQuiz(personnes);
+  $('#surprise').textContent = personnes.length === 1 ? `Pas à ${personnes[0].nom}, si c’est une surprise.` : '';
+}
+
+$('#ajout').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#ajout button'), async () => {
+    await gerer('ajouter', { personnes: [$('#nouveau').value] });
+    $('#nouveau').value = '';
+    await relever();
+  });
+});
+
+function rendreLesTotaux() {
+  const total = quiz.anecdotes.length;
+  const pretes = quiz.anecdotes.filter((a) => a.question).length;
+  const s = (n) => (n > 1 ? 's' : '');
+  $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${leJour(quiz.expire)}.`;
+  $('#vide').hidden = total > 0;
+  $('#cloturer').textContent = quiz.ouvert ? 'Fermer la récolte' : 'Rouvrir la récolte';
+  $('#jouer').disabled = !pretes;
+  $('#jouer').textContent = pretes ? `Jouer avec ${pretes} question${s(pretes)}` : 'Aucune question prête';
+
+  // Une copie est déjà dans le jeu : une anecdote retirée doit en sortir aussi.
+  if (persoInstalles().some((q) => q.id === quiz.pack)) {
+    if (pretes) installerLePerso(versLeJeu(quiz));
+    else oublierLePerso(quiz.pack);
+  }
+}
+
+async function relever() {
+  quiz = await gerer('gerer');
+  rendreLeCompteur();
+  rendreLesAnecdotes();
+  rendreLesTotaux();
+}
+
+/* --- Les actions ----------------------------------------------------------- */
+
+async function copier(texte, dit) {
+  try {
+    await navigator.clipboard.writeText(texte);
+    dire(dit);
+  } catch {
+    // Pas de presse-papiers sur une adresse non sécurisée : on montre le lien.
+    prompt('Copie ce lien :', texte);
+  }
+}
+
+function brancherLaGestion() {
+  const lienDepot = `${location.origin}/anecdote/#${id}`;
+  $('#lien-depot').textContent = lienDepot;
+
+  $('#partager').addEventListener('click', async () => {
+    if (!navigator.share) { await copier(lienDepot, 'Lien copié.'); return; }
+    await navigator.share({
+      title: 'Quiz entre amis', text: 'Tu as une anecdote à raconter ?', url: lienDepot,
+    }).catch(() => { /* partage annulé */ });
+  });
+  $('#copier-cle').addEventListener('click', () => copier(location.href, 'Lien privé copié. Garde-le pour toi.'));
+
+  $('#cloturer').addEventListener('click', () => pendant($('#cloturer'), async () => {
+    quiz.ouvert = (await gerer('ouvrir', { ouvert: !quiz.ouvert })).ouvert;
+    rendreLesTotaux();
+    dire(quiz.ouvert ? 'La récolte est rouverte.' : 'La récolte est fermée.');
+  }));
+
+  $('#jouer').addEventListener('click', () => {
+    const jeu = versLeJeu(quiz);
+    if (enCours.size && !confirm('Des questions ne sont pas enregistrées. Jouer sans elles ?')) return;
+    try {
+      installerLePerso(jeu);
+    } catch {
+      dire('Cet appareil refuse de garder les questions. Quitte la navigation privée.');
+      return;
+    }
+    if (jeu.questions.length > MANCHES_MAX) alert(`Une partie compte ${MANCHES_MAX} questions au plus : elles seront tirées au sort.`);
+    enCours.clear();
+    location.href = `/jouer/?perso=${jeu.id}`;
+  });
+
+  $('#supprimer').addEventListener('click', () => pendant($('#supprimer'), async () => {
+    if (!confirm('Supprimer ce quiz et toutes ses anecdotes ? C’est définitif.')) return;
+    await gerer('supprimer');
+    oublierLePerso(quiz.pack);
+    mesQuiz.retirer((q) => q.id === id);
+    enCours.clear();
+    location.href = '/quiz-perso/';
+  }));
+
+  // Les anecdotes arrivent d'autres téléphones, pendant qu'on prépare ici.
+  setInterval(() => { if (!document.hidden) relever().catch(() => { /* au prochain tour */ }); }, RELEVE_MS);
+  window.addEventListener('beforeunload', (evenement) => {
+    if (enCours.size) evenement.preventDefault();
+  });
+}
+
+async function demarrer() {
+  if (!id || !cle) { rendreAccueil(); return; }
+  try {
+    await relever();
+  } catch (erreur) {
+    if (erreur.status === 404) mesQuiz.retirer((q) => q.id === id);
+    rendreAccueil();
+    dire(erreur.message);
+    return;
+  }
+  mesQuiz.retirer((q) => q.id === id);
+  mesQuiz.ajouter({ id, cle, nom: `Quiz sur ${quiz.personnes.map((p) => p.nom).join(', ')}`, expire: quiz.expire });
+  brancherLaGestion();
+  $('#gestion').hidden = false;
+}
+
+window.addEventListener('hashchange', () => location.reload());
+demarrer();

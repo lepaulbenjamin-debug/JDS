@@ -19,6 +19,7 @@ import { typeDeManche } from './manches/index.js';
 import { filRougeTrouve } from './questions.js';
 import { precocher } from './manches/dj.js';
 import { JOKERS, jokersPossibles } from './jokers.js';
+import { estPerso } from './perso.js';
 
 // Les jokers vivent dans `jokers.js`, sans dépendances : l'écran commun a
 // besoin de leurs emojis sans vouloir de l'animateur. On les réexporte ici,
@@ -665,7 +666,8 @@ export function creerRegie({
    * corrections tournent en même temps, chacune sur son écran. Les réclamer
    * quand même rendait la révélation entièrement MUETTE — un clip manquant fait
    * abandonner tout le passage, plutôt que de mélanger deux timbres dans une
-   * même phrase. D'où le test sur la solution, et non sur l'identifiant.
+   * même phrase. D'où le test sur la solution, et non sur l'identifiant. Un quiz
+   * personnalisé non plus : ses questions n'ont jamais été enregistrées.
    */
   function paroleDeLaTable(commentaireCle, evenements) {
     const clips = [];
@@ -677,7 +679,8 @@ export function creerRegie({
     if (ditMarquant) clips.push(ditMarquant.id);
 
     const type = typeDeManche(etat.question.type);
-    if (etat.question.id && type.lu !== false && type.solutionTexte(etat.question)) {
+    if (etat.question.id && !estPerso(etat.question.id) && type.lu !== false
+      && type.solutionTexte(etat.question)) {
       clips.push(`reponse/${etat.question.id}`, `note/${etat.question.id}`);
     }
 
