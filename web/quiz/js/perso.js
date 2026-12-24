@@ -129,6 +129,8 @@ export function versLeJeu({ pack, personnes, organisateur, lu, expire, anecdotes
     emoji: '💌',
     expire,
     lu: aToutLu,
+    // Ceux qui jouent sont ceux dont on parle : chacun se choisira dans la liste.
+    prenoms: onDevineQui(personnes) ? personnes.map((p) => p.nom) : [],
     questions: anecdotes.filter((a) => estPrete(a, personnes)).map((a) => ({
       id: `${pack}-${a.id}`,
       theme: THEME_PERSO,
@@ -158,6 +160,11 @@ const ecrire = (quiz) => localStorage.setItem(CLE, JSON.stringify(quiz));
 
 export const persoInstalles = () => Object.values(lire())
   .map(({ questions, ...fiche }) => ({ ...fiche, nombre: questions.length }));
+
+/** Les prénoms parmi lesquels se choisir, pour une partie faite de ces questions. */
+export const prenomsDe = (questions) => [...new Set(persoInstalles()
+  .filter((quiz) => questions.some((q) => String(q.id).startsWith(`${quiz.id}-`)))
+  .flatMap((quiz) => quiz.prenoms ?? []))];
 
 export const questionsPerso = () => Object.values(lire()).flatMap((q) => q.questions);
 

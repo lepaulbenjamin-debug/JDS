@@ -378,7 +378,7 @@ function commentaire({ detail, joueurs, manche, persona }) {
  */
 export function creerRegie({
   questions, dureeMs = 15000, persona = 'classique', themes = [], dureeRevelation,
-  dureeLecture, jokers = JOKERS.map((j) => j.id), fil = null, dj = null,
+  dureeLecture, jokers = JOKERS.map((j) => j.id), fil = null, dj = null, prenoms = [],
 }) {
   const total = questions.length;
 
@@ -1182,6 +1182,8 @@ export function creerRegie({
         phase: etat.phase,
         manche: etat.manche,
         total,
+        // Quiz perso : la liste où l'arrivant se choisit, au lieu de taper son prénom.
+        ...(prenoms.length ? { prenoms } : {}),
         themes: etat.themes,
         persona,
         dureeMs: etat.question ? tempsDeReponse(etat.question) : dureeMs,

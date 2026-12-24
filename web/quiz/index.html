@@ -291,6 +291,12 @@ if (/\/jouer$/.test(location.pathname)) location.replace(location.pathname + '/'
   </form>
 </dialog>
 
+<dialog id="qui-dialog" class="dialog" aria-labelledby="qui-titre">
+  <h2 id="qui-titre" class="qui-titre">Qui es-tu ?</h2>
+  <div id="qui-liste" class="qui-liste"></div>
+  <button id="qui-autre" class="btn btn-ghost btn-block" type="button">Je ne suis pas dans la liste</button>
+</dialog>
+
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

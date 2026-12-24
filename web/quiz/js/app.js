@@ -20,7 +20,9 @@ import {
 } from './questions.js';
 import * as packs from './packs.js';
 import * as achats from './achats.js';
-import { estPerso, estLongue, dejaLue, persoInstalles, questionsPerso, MANCHES_MAX } from './perso.js';
+import {
+  estPerso, estLongue, dejaLue, memePrenom, prenomsDe, persoInstalles, questionsPerso, MANCHES_MAX,
+} from './perso.js';
 import {
   PERSONAS, voix, sons, clipsDAnnonce, chargerLesClips, declarerLesClipsDesPacks,
   dureeDuClip, dureeDeLaReplique,
@@ -286,9 +288,10 @@ async function battementRegie() {
   // s'ouvrir.
   if (aPublier === envoye) aPublier = undefined;
 
-  const avant = joueurs.map((j) => j.id).join(',');
+  const table = () => joueurs.map((j) => `${j.id} ${j.name}`).join();
+  const avant = table();
   joueurs = reponse.players ?? [];
-  const tableChangee = avant !== joueurs.map((j) => j.id).join(',');
+  const tableChangee = avant !== table();
 
   const nouvelles = regie.encaisser(reponse.answers);
   const avance = regie.avancer(net.serverNow(), joueurs);
@@ -1733,6 +1736,73 @@ function lireMonPrenom() {
   return prenom;
 }
 
+/**
+ * « Qui es-tu ? », pour un quiz perso. Une faute de frappe, et le jeu ne saurait
+ * plus qui connaît déjà quelle histoire : on se choisit donc dans la liste.
+ *
+ * Rend le prénom, ou `null` si l'on renonce.
+ */
+function choisirMonPrenom(prenoms, presents = []) {
+  const dialogue = $('#qui-dialog');
+  if (typeof dialogue.showModal !== 'function') return Promise.resolve(lireMonPrenom());
+  return new Promise((resolve) => {
+    // On répond au tap, pas à l'événement `close` : il peut arriver en retard, et
+    // refermer alors le choix suivant.
+    const fermer = (rendre) => {
+      dialogue.oncancel = null;
+      dialogue.close();
+      resolve(rendre());
+    };
+    const prendre = (prenom) => () => {
+      moi.name = prenom;
+      $('#mon-prenom').value = prenom;
+      enregistrerMoi();
+      return prenom;
+    };
+    const liste = clear($('#qui-liste'));
+    for (const prenom of prenoms) {
+      const pris = presents.some((j) => j.id !== moi.id && memePrenom(j.name, prenom));
+      liste.append(el('button', {
+        class: 'btn btn-primary',
+        type: 'button',
+        disabled: pris,
+        onclick: () => { sons.debloquer(); fermer(prendre(prenom)); },
+      }, [prenom, pris && el('small', { text: 'déjà là' })]));
+    }
+    $('#qui-autre').onclick = () => { sons.debloquer(); fermer(lireMonPrenom); };
+    dialogue.oncancel = (event) => { event.preventDefault(); fermer(() => null); };
+    dialogue.showModal();
+  });
+}
+
+/**
+ * Prend place dans un salon, en demandant d'abord qui l'on est si c'est un quiz
+ * perso. Rend `null` si l'on renonce ou s'il manque un prénom.
+ */
+async function prendrePlace(code, { reprise = false } = {}) {
+  const { state, players = [] } = await net.pollRoom(code);
+  const prenoms = state?.prenoms ?? [];
+  // Revenu après un rechargement : on sait déjà qui il est.
+  const dejaAssis = reprise && moi.name && players.some((j) => j.id === moi.id);
+  const aChoisir = prenoms.length > 0 && !dejaAssis;
+  if (aChoisir) {
+    if (!await choisirMonPrenom(prenoms, players)) return null;
+  } else if (reprise ? !moi.name : !lireMonPrenom()) return null;
+
+  let reponse = await net.joinRoom(code, moi);
+  moi.id = reponse.playerId;
+  // Deux doigts sur le même prénom au même instant : le second choisit encore.
+  const enDouble = () => aChoisir && prenoms.includes(moi.name)
+    && reponse.players.some((j) => j.id !== moi.id && memePrenom(j.name, moi.name));
+  while (enDouble()) {
+    toast(`${moi.name} est déjà là. C’est bien toi ?`, 'warn');
+    if (!await choisirMonPrenom(prenoms, reponse.players)) break;
+    reponse = await net.joinRoom(code, moi);
+  }
+  enregistrerMoi();
+  return reponse;
+}
+
 function rendreReglages() {
   // D'où viennent les questions. Sans cette rangée, un pack acheté se dilue
   // dans les thèmes existants : « Manga & anime » verse vingt questions dans
@@ -1770,7 +1840,7 @@ function rendreReglages() {
       ? 'Le jeu de base est écarté, fil rouge compris : la partie ne tirera que dans ces packs.'
       : 'Cocher un pack seul donne une soirée entièrement consacrée à ce pack.';
     if (reglages.sources.some(estPerso)) {
-      $('#note-sources').textContent += ' Le 50/50 n’existe pas dans un quiz perso. Qui connaît déjà une anecdote y marque la moyenne des autres : chacun joue sous son vrai prénom.';
+      $('#note-sources').textContent += ' Le 50/50 n’existe pas dans un quiz perso. Qui connaît déjà une anecdote y marque la moyenne des autres : chacun choisit son prénom dans la liste en entrant.';
     } else if (!reglages.sources.length && installes.some((p) => estPerso(p.id))) {
       $('#note-sources').textContent += ' Un quiz perso ne sort que si on le coche.';
     }
@@ -2368,6 +2438,7 @@ function construireRegie(questions, fil, dj = null) {
       jokers: questions.some((q) => estPerso(q.id))
         ? reglages.jokers.filter((j) => j !== 'cinquante') : reglages.jokers,
       fil,
+      prenoms: prenomsDe(questions),
       // Le moteur ne connaît pas les fichiers audio : c'est ici qu'on lui dit
       // combien de temps il faut pour lire la réponse et son explication, sans
       // quoi la phase se termine au milieu de la phrase.
@@ -2431,6 +2502,18 @@ async function ouvrirSalon() {
   const { fil, questions } = tirerLaPartie();
   if (!questions.length) {
     toast('Aucune question sur ces thèmes.', 'warn');
+    return;
+  }
+
+  const prenoms = prenomsDe(questions);
+  if (prenoms.length) {
+    if (!await choisirMonPrenom(prenoms)) {
+      if (!moi.name) montrer('accueil');
+      return;
+    }
+  } else if (!moi.name) {
+    montrer('accueil');
+    lireMonPrenom();
     return;
   }
 
@@ -2509,7 +2592,6 @@ function jouerSeul() {
 }
 
 async function rejoindreSalon() {
-  if (!lireMonPrenom()) return;
   const code = $('#code-salon').value.trim().toUpperCase();
   if (code.length !== 4) {
     toast('Le code fait quatre caractères.', 'warn');
@@ -2519,9 +2601,8 @@ async function rejoindreSalon() {
   const bouton = $('#btn-rejoindre');
   bouton.disabled = true;
   try {
-    const reponse = await net.joinRoom(code, moi);
-    moi.id = reponse.playerId;
-    enregistrerMoi();
+    const reponse = await prendrePlace(code);
+    if (!reponse) return;
     voix.appliquerDefaut(false);          // un pupitre se tait : la régie parle
     majBoutonSon();
     salon = { code, hostToken: null };
@@ -2725,7 +2806,9 @@ function brancher() {
 
   $('#btn-creer').addEventListener('click', () => {
     sons.debloquer();
-    if (!lireMonPrenom()) return;
+    // Pour un quiz perso, on se choisira dans la liste en ouvrant le salon.
+    const perso = persoInstalles().some((q) => q.prenoms?.length && reglages.sources.includes(q.id));
+    if (!perso && !lireMonPrenom()) return;
     rendreReglages();
     montrer('reglages');
   });
@@ -2924,12 +3007,11 @@ async function reprendreLaPartie() {
     toast('Cette partie était pilotée depuis ce téléphone : elle ne peut pas reprendre.', 'warn');
     return;
   }
-  if (!moi.name) return;              // sans prénom, on n'a jamais rejoint
 
   try {
-    const reponse = await net.joinRoom(code, moi);
-    moi.id = reponse.playerId;
-    enregistrerMoi();
+    // Sans prénom, on n'a jamais rejoint : on n'entre que si l'on peut se choisir.
+    const reponse = await prendrePlace(code, { reprise: true });
+    if (!reponse) return;
     voix.appliquerDefaut(false);
     majBoutonSon();
     salon = { code, hostToken: null };

@@ -14,7 +14,7 @@ import {
 } from '../lib/anecdotes.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
-  sansLePrenom, estPrete, dejaLue,
+  sansLePrenom, estPrete, dejaLue, prenomsDe,
 } from '../web/quiz/js/perso.js';
 import {
   ajouterQuestions, oublierLesPacks, tirerQuestions, themesDisponibles, nomDuTheme, QUESTIONS,
@@ -407,6 +407,13 @@ test('ceux qui savent : le sujet, l’auteur, l’organisateur, et jamais annonc
     assert.equal(dejaLue(jeu.questions[0].id), true);
     assert.equal(dejaLue(`${quiz.pack}-zzz`), false);
     assert.equal(dejaLue('geo-abc'), false);
+    // Chacun se choisit dans la liste, et la régie la publie.
+    installerLePerso(jeu);
+    assert.deepEqual(prenomsDe(questions), ['Léa', 'Hugo', 'Ana', 'Zoé']);
+    assert.deepEqual(prenomsDe([{ id: 'geo-1' }]), []);
+    assert.deepEqual(creerRegie({ questions, prenoms: prenomsDe(questions) }).etatPublic([]).prenoms, ['Léa', 'Hugo', 'Ana', 'Zoé']);
+    assert.ok(!('prenoms' in creerRegie({ questions }).etatPublic([])));
+    assert.deepEqual(versLeJeu({ ...quiz, personnes: quiz.personnes.slice(0, 1), anecdotes: [] }).prenoms, []);
     // L'appareil de l'organisateur garde les questions : cela ne dit pas qu'il a lu.
     boite.set('quizroom.anecdotes', '[]');
     installerLePerso({ ...jeu, lu: false });

@@ -857,6 +857,10 @@ body::before {
 }
 .dialog::backdrop { background: #2a0413b3; }
 .dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.qui-titre { margin: 0 0 14px; text-align: center; }
+.qui-liste { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; margin-bottom: 18px; }
+.qui-liste .btn { padding-inline: 8px; overflow-wrap: anywhere; }
+.qui-liste small { display: block; font-size: 13px; line-height: 1.2; }
 .btn-danger { background: var(--danger); color: var(--nuit); }
 
 /* --- Écrans larges ------------------------------------------------------- */
