@@ -1212,10 +1212,13 @@ export function annonceDeManche(persona, cle, numero, contextes = [], budgetMs =
   let contexte = null;
   let ditDuContexte = null;
   for (const candidat of contextes) {
-    if (!contexteDicible(nom, candidat)) continue;
-    const dit = paroleDe(nom, candidat);
+    // Une pique à un joueur arrive toute faite : `{ id, texte }`. Pas enregistrée,
+    // elle se lit à l'écran, et `clipsDicibles` la saute à l'oral.
+    const toutFait = typeof candidat === 'object';
+    if (!toutFait && !contexteDicible(nom, candidat)) continue;
+    const dit = toutFait ? candidat : paroleDe(nom, candidat);
     if (dit && tient(dit)) {
-      contexte = candidat;
+      contexte = toutFait ? candidat.id : candidat;
       ditDuContexte = dit;
       break;
     }

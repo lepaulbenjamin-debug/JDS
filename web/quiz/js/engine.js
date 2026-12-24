@@ -90,6 +90,8 @@ export const budgetDIntro = (clipS = 0) => Math.max(
 // qu'on enchaîne une deuxième partie.
 const DUREE_REVELATION_MS = 9500;
 const DUREE_REVELATION_FINALE_MS = 11000;
+// Moins que ça derrière la tête, c'est un accident, pas un retard.
+const RETARD_MIN = 600;
 // Un garde-fou contre un pack tiers aux explications interminables, pas une
 // coupure de confort : il doit rester au-dessus de la plus longue révélation de
 // la banque (≈ 41 s : commentaire + joker + réponse + explication, depuis que
@@ -379,6 +381,7 @@ function commentaire({ detail, joueurs, manche, persona }) {
 export function creerRegie({
   questions, dureeMs = 15000, persona = 'classique', themes = [], dureeRevelation,
   dureeLecture, jokers = JOKERS.map((j) => j.id), fil = null, dj = null, prenoms = [],
+  retardataires = [],
 }) {
   const total = questions.length;
 
@@ -464,6 +467,7 @@ export function creerRegie({
   } = {}) {
     const dite = annonceDeManche(persona, cle, numero, contextes, budgetMs);
     if (dite.contexte?.startsWith('theme')) themesAnnonces.add(dite.contexte);
+    if (dite.contexte?.startsWith('retard/')) piquesDites.push({ id: dite.contexte, numero });
     if (SITUATIONS.includes(dite.contexte)) situationsDites.set(dite.contexte, numero);
     etat.annonceCle = cle;
     etat.annonceClips = dite.clips;
@@ -479,6 +483,31 @@ export function creerRegie({
     // annonce sans relief à chaque manche.
     etat.annonce = [repliqueDe(persona, cleTexte, variables), dite.texteDuContexte]
       .filter(Boolean).join(' ');
+  }
+
+  /**
+   * Une pique pour qui traîne en bas du classement, ou `null`.
+   *
+   * Une manche sur trois au plus, à qui a vraiment du retard, et jamais deux fois
+   * la même personne d'affilée quand une autre traîne aussi : on charrie la table,
+   * on n'en écrase pas un seul toute la soirée.
+   */
+  const piquesDites = [];
+  function piqueDeRetard(numero, joueurs) {
+    if (!retardataires.length || !['clasheur', 'chambreur'].includes(persona)) return null;
+    if (numero < 3 || numero - (piquesDites.at(-1)?.numero ?? -9) < 3) return null;
+    const rangs = classement(joueurs ?? []);
+    const derniers = rangs.slice(rangs.length >= 5 ? -2 : -1).reverse()
+      .filter((j) => rangs[0].score - j.score >= RETARD_MIN);
+    const choix = derniers
+      .map((j) => (retardataires.find((r) => memePrenom(r.nom, j.name))?.piques ?? []))
+      .map((piques) => ({
+        reste: piques.filter((p) => !piquesDites.some((d) => d.id === p.id)),
+        visee: piques.some((p) => p.id === piquesDites.at(-1)?.id),
+      }))
+      .filter((c) => c.reste.length);
+    const { reste } = choix.find((c) => !c.visee) ?? choix[0] ?? {};
+    return reste ? reste[Math.floor(Math.random() * reste.length)] : null;
   }
 
   /**
@@ -511,6 +540,8 @@ export function creerRegie({
       // Le déroulé, pour une partie d'une certaine longueur.
       if (total >= 8 && numero === Math.floor(total / 2) + 1) contextes.push('miParcours');
       if (total >= 8 && numero === total - 2) contextes.push('ligneDroite');
+      const pique = piqueDeRetard(numero, joueurs);
+      if (pique) contextes.push(pique);
       // Le haut du classement, seulement à plusieurs et une fois la partie lancée.
       const scores = (joueurs ?? []).map((j) => etat.scores[j.id] ?? 0).sort((x, y) => y - x);
       if (scores.length >= 2 && numero >= 3) {

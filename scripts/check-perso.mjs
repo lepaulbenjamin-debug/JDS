@@ -17,7 +17,7 @@ import { clipsDicibles } from '../web/quiz/js/emcee.js';
 import { AVANT, APRES, texteDit } from '../lib/voix-perso.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
-  sansLePrenom, estPrete, dejaLue, prenomsDe, clipsPerso, clipsAFaire, rangerUnClip,
+  sansLePrenom, estPrete, dejaLue, prenomsDe, piquesDeRetard, clipsPerso, clipsAFaire, rangerUnClip,
 } from '../web/quiz/js/perso.js';
 import {
   ajouterQuestions, oublierLesPacks, tirerQuestions, themesDisponibles, nomDuTheme, QUESTIONS,
@@ -241,6 +241,11 @@ test('la voix : pour les comptes permis seulement, d’un texte composé ici', a
   await avec('parler', { ...demande, quoi: 'reponse' });
   assert.match(JSON.parse(vus[1].body).text, /Léa/);
   assert.equal((await avec('parler', { ...demande, quoi: 'tout' })).status, 400);
+  await avec('parler', { ...demande, quoi: 'retard', numero: sur, rang: 1 });
+  assert.equal(JSON.parse(vus[2].body).text, 'Léa, le bas du classement te va à ravir.');
+  assert.equal((await avec('parler', { ...demande, quoi: 'retard', numero: sur, rang: 99 })).status, 400);
+  assert.equal((await avec('parler', { ...demande, quoi: 'retard', numero: 'inconnu', rang: 0 })).status, 400);
+  assert.equal(vus.length, 3);
 
   reponse = () => new Response('{"detail":{"code":"quota_exceeded"}}', { status: 401 });
   assert.equal((await avec('parler', demande)).status, 402);
@@ -269,14 +274,19 @@ test('les clips restent sur l’appareil, se refont si le texte change, et parte
     };
     const jeu = versLeJeu(quiz);
     const aFaire = clipsAFaire(jeu);
-    assert.deepEqual(aFaire.map((c) => [c.clip, c.numero]), [['question/perso-aaaaaaaaaa-abc', 'abc'], ['reponse/perso-aaaaaaaaaa-abc', 'abc']]);
+    assert.equal(aFaire.length, 2 + 2 * 6, 'deux clips par anecdote, six piques par joueur');
+    assert.deepEqual(aFaire.slice(0, 2).map((c) => [c.clip, c.numero]), [['question/perso-aaaaaaaaaa-abc', 'abc'], ['reponse/perso-aaaaaaaaaa-abc', 'abc']]);
     await rangerUnClip(aFaire[0], { audio: 'AAAA', secondes: 4.2 });
     assert.deepEqual(clipsPerso().durees, {}, 'un quiz qui n’est pas installé ne dit rien');
     installerLePerso(jeu);
     assert.deepEqual(clipsPerso().durees, { 'question/perso-aaaaaaaaaa-abc': 4.2 });
-    assert.equal(clipsAFaire(jeu).length, 1);
+    assert.equal(clipsAFaire(jeu).length, 13);
+    const pique = clipsAFaire(jeu).at(-1);
+    await rangerUnClip(pique, { audio: 'AAAA', secondes: 3 });
+    assert.equal(clipsPerso().durees[pique.clip], 3);
+    assert.deepEqual(piquesDeRetard(jeu.questions).map((p) => p.nom), ['Léa', 'Ana']);
     const corrige = versLeJeu({ ...quiz, anecdotes: [{ ...quiz.anecdotes[0], question: { texte: 'Cette personne a perdu un gâteau.' } }] });
-    assert.equal(clipsAFaire(corrige).length, 2);
+    assert.equal(clipsAFaire(corrige).length, 2 + 11);
     oublierLePerso(jeu.id);
     await new Promise((ok) => setTimeout(ok, 10));
     assert.equal(sons.size, 0);
@@ -285,6 +295,53 @@ test('les clips restent sur l’appareil, se refont si le texte change, et parte
     delete globalThis.localStorage;
     delete globalThis.caches;
   }
+});
+
+test('Troy chambre les derniers : pas trop souvent, ni toujours la même personne', () => {
+  const noms = ['Ana', 'Bob', 'Cléo', 'Dan', 'Eva'];
+  const joueurs = noms.map((name, i) => ({ id: String(i), name }));
+  const retardataires = noms.map((nom) => ({
+    nom, piques: Array.from({ length: 6 }, (_, n) => ({ id: `retard/perso-x-${nom}-${n}`, texte: `${nom}, pique ${n}.` })),
+  }));
+  const jouer = (options) => {
+    oublierLesPacks();
+    const questions = tirerQuestions({ nombre: 20, types: ['qcm'] });
+    const regie = creerRegie({ questions, persona: 'clasheur', retardataires, ...options });
+    let t = 1000;
+    regie.lancer(t, joueurs);
+    const dites = [];
+    let vue = 0;
+    for (let i = 0; i < 3000; i += 1) {
+      const e = regie.etatPublic(joueurs);
+      if (e.phase === 'podium') break;
+      if (e.phase === 'manche' && e.manche !== vue) {
+        vue = e.manche;
+        const clip = e.annonceClips.find((c) => c.startsWith('retard/'));
+        if (clip) {
+          assert.ok(e.annonce.includes('pique') && e.annonceDite.includes('pique'));
+          dites.push({ manche: vue, clip, nom: clip.split('-')[2] });
+        }
+      }
+      // Ana, Bob et Cléo trouvent toujours ; Dan et Eva, jamais.
+      t += 1000;
+      if (e.phase === 'manche' && t > e.reponsesAt) {
+        const { bonne } = questions[e.manche - 1];
+        regie.encaisser(joueurs.map((j, k) => ({
+          playerId: j.id, round: e.manche, reponse: k < 3 ? bonne : (bonne + 1) % 4, elapsedMs: 0,
+        })));
+      }
+      regie.avancer(t, joueurs);
+    }
+    return dites;
+  };
+  const dites = jouer();
+  assert.ok(dites.length >= 3 && dites.length <= 6, JSON.stringify(dites));
+  assert.ok(dites.every((d, i) => d.manche >= 3 && d.manche < 20 && (!i || d.manche - dites[i - 1].manche >= 3)));
+  assert.ok(dites.every((d) => ['Dan', 'Eva'].includes(d.nom)), JSON.stringify(dites));
+  assert.ok(dites.every((d, i) => !i || d.nom !== dites[i - 1].nom), 'chacun son tour');
+  assert.equal(new Set(dites.map((d) => d.clip)).size, dites.length);
+  assert.deepEqual(jouer({ persona: 'classique' }), []);
+  assert.deepEqual(jouer({ retardataires: [] }), []);
 });
 
 test('la récolte se ferme, se rouvre, et tout s’efface', async () => {

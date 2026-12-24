@@ -8,7 +8,7 @@
 import { $, el, clear } from '/jouer/js/ui.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, nomDuQuiz, MANCHES_MAX,
-  clipsAFaire, rangerUnClip,
+  clipsDuQuiz, clipsAFaire, rangerUnClip,
   recitDe, onDevineQui, estPrete,
 } from '/jouer/js/perso.js';
 import {
@@ -262,7 +262,7 @@ function rendreLaVoix() {
   $('#voix').hidden = !quiz.voix || !aDeviner || !jeu.questions.length || !globalThis.caches;
   if (enregistre) return;
   $('#faire-la-voix').hidden = !reste;
-  $('#faire-la-voix').textContent = reste < jeu.questions.length * 2 ? 'Enregistrer la suite' : 'Faire lire par Troy';
+  $('#faire-la-voix').textContent = reste < clipsDuQuiz(jeu).length ? 'Enregistrer la suite' : 'Faire lire par Troy';
   $('#etat-voix').textContent = reste ? '' : '✔ Troy a tout enregistré. Lance la partie depuis cet appareil.';
 }
 
@@ -282,7 +282,7 @@ async function faireLaVoix() {
     while (file.length && !panne) {
       const clip = file.shift();
       try {
-        await rangerUnClip(clip, await gerer('parler', { numero: clip.numero, quoi: clip.quoi }));
+        await rangerUnClip(clip, await gerer('parler', { numero: clip.numero, quoi: clip.quoi, rang: clip.rang }));
         faits += 1;
         suivre();
       } catch (erreur) {

@@ -21,7 +21,7 @@ import {
 import * as packs from './packs.js';
 import * as achats from './achats.js';
 import {
-  estPerso, estLongue, dejaLue, memePrenom, prenomsDe, persoInstalles, questionsPerso, clipsPerso, MANCHES_MAX,
+  estPerso, estLongue, dejaLue, memePrenom, prenomsDe, piquesDeRetard, persoInstalles, questionsPerso, clipsPerso, MANCHES_MAX,
 } from './perso.js';
 import {
   PERSONAS, voix, sons, clipsDAnnonce, chargerLesClips, declarerLesClipsDesPacks,
@@ -2450,6 +2450,7 @@ function construireRegie(questions, fil, dj = null) {
         ? reglages.jokers.filter((j) => j !== 'cinquante') : reglages.jokers,
       fil,
       prenoms: prenomsDe(questions),
+      retardataires: piquesDeRetard(questions),
       // Le moteur ne connaît pas les fichiers audio : c'est ici qu'on lui dit
       // combien de temps il faut pour lire la réponse et son explication, sans
       // quoi la phase se termine au milieu de la phrase.

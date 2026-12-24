@@ -131,6 +131,7 @@ export function versLeJeu({ pack, personnes, organisateur, lu, expire, anecdotes
     lu: aToutLu,
     // Ceux qui jouent sont ceux dont on parle : chacun se choisira dans la liste.
     prenoms: onDevineQui(personnes) ? personnes.map((p) => p.nom) : [],
+    joueurs: onDevineQui(personnes) ? personnes.map((p) => ({ id: p.id, nom: p.nom })) : [],
     questions: anecdotes.filter((a) => estPrete(a, personnes)).map((a) => ({
       id: `${pack}-${a.id}`,
       theme: THEME_PERSO,
@@ -169,6 +170,33 @@ export const prenomsDe = (questions) => [...new Set(persoInstalles()
   .filter((quiz) => questions.some((q) => String(q.id).startsWith(`${quiz.id}-`)))
   .flatMap((quiz) => quiz.prenoms ?? []))];
 
+/**
+ * Ce que Troy balance à qui traîne en bas du classement, par son prénom : un quiz
+ * perso est le seul où l'on sait d'avance qui jouera. Court, car la phrase doit
+ * tenir avant la question, et sans accord : on ne sait pas si c'est un homme ou
+ * une femme.
+ */
+export const RETARD = [
+  '{nom}, on t’attend. Enfin, on t’attendait.',
+  '{nom}, le bas du classement te va à ravir.',
+  'Une pensée pour {nom}, qui touche le fond et qui creuse encore.',
+  '{nom}, tu peux répondre au hasard. Ce sera mieux.',
+  'Quelqu’un peut réveiller {nom} ? On est en train de jouer.',
+  '{nom}, tu connais vraiment ces gens, ou tu es là pour l’apéro ?',
+];
+
+const piquesDe = ({ id, joueurs = [] }) => joueurs.map((p) => ({
+  nom: p.nom,
+  piques: RETARD.map((texte, n) => ({
+    id: `retard/${id}-${p.id}-${n}`, quoi: 'retard', numero: p.id, rang: n, texte: texte.replaceAll('{nom}', p.nom),
+  })),
+}));
+
+/** Les piques prêtes pour cette partie : `[{ nom, piques: [{ id, texte }] }]`. */
+export const piquesDeRetard = (questions) => persoInstalles()
+  .filter((quiz) => questions.some((q) => String(q.id).startsWith(`${quiz.id}-`)))
+  .flatMap(piquesDe);
+
 export const questionsPerso = () => Object.values(lire()).flatMap((q) => q.questions);
 
 /** Lève si le stockage est refusé : la page doit pouvoir le dire. */
@@ -196,7 +224,10 @@ const adresseDeLaVoix = (clip) => `${globalThis.location?.origin ?? ''}/_perso/$
 
 /** Ce que les quiz installés ajoutent à la banque de clips : `{ durees, adresses }`. */
 export function clipsPerso() {
-  const vivants = new Set(questionsPerso().map((q) => String(q.id)));
+  const vivants = new Set([
+    ...questionsPerso().map((q) => String(q.id)),
+    ...persoInstalles().flatMap(piquesDe).flatMap((p) => p.piques).map((p) => p.id.split('/')[1]),
+  ]);
   const clips = Object.entries(lireLaVoix()).filter(([clip]) => vivants.has(clip.split('/')[1]));
   return {
     durees: Object.fromEntries(clips.map(([clip, { secondes }]) => [clip, secondes])),
@@ -204,12 +235,19 @@ export function clipsPerso() {
   };
 }
 
-/** Les clips à enregistrer pour ce quiz : ceux qui manquent, ou dont le texte a changé. */
-export function clipsAFaire({ questions }) {
-  const faits = lireLaVoix();
-  return questions.flatMap((q) => ['question', 'reponse'].map((quoi) => ({
+/** Tout ce que Troy peut dire de ce quiz : les anecdotes d'abord, les piques ensuite. */
+export const clipsDuQuiz = (jeu) => [
+  ...jeu.questions.flatMap((q) => ['question', 'reponse'].map((quoi) => ({
     clip: `${quoi}/${q.id}`, quoi, numero: String(q.id).split('-').at(-1), dit: `${q.reponses[0]}|${q.texte}`,
-  }))).filter(({ clip, dit }) => faits[clip]?.dit !== dit);
+  }))),
+  ...piquesDe(jeu).flatMap((p) => p.piques)
+    .map(({ id, quoi, numero, rang, texte }) => ({ clip: id, quoi, numero, rang, dit: texte })),
+];
+
+/** Les clips à enregistrer : ceux qui manquent, ou dont le texte a changé. */
+export function clipsAFaire(jeu) {
+  const faits = lireLaVoix();
+  return clipsDuQuiz(jeu).filter(({ clip, dit }) => faits[clip]?.dit !== dit);
 }
 
 export async function rangerUnClip({ clip, dit }, { audio, secondes }) {
