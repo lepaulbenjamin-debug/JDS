@@ -20,7 +20,7 @@ import {
 } from './questions.js';
 import * as packs from './packs.js';
 import * as achats from './achats.js';
-import { estPerso, persoInstalles, questionsPerso, MANCHES_MAX } from './perso.js';
+import { estPerso, estLongue, persoInstalles, questionsPerso, MANCHES_MAX } from './perso.js';
 import {
   PERSONAS, voix, sons, clipsDAnnonce, chargerLesClips, declarerLesClipsDesPacks,
   dureeDuClip, dureeDeLaReplique,
@@ -568,6 +568,7 @@ function rendreJeu() {
     // Sur un TTMC, `texte` est l'annonce de la carte ; l'énoncé joué dépend du
     // niveau et vit dans la vue, qui est seule à savoir lequel a été choisi.
     $('#jeu-question').textContent = question?.type === 'ttmc' ? '' : typo(question?.texte);
+    $('#jeu-question').classList.toggle('est-longue', estLongue(question));
   }
 
   // La zone de saisie se reconstruit au changement de MANCHE, pas de phase.
@@ -950,7 +951,7 @@ function rendreEtatManche() {
     // bouge : sans un mot, quelques secondes de rien ressemblent à une panne.
     const maintenant = net.serverNow();
     if (maintenant >= etat.startAt && maintenant < etat.reponsesAt) {
-      hote.append(el('p', { class: 'atteinte', text: '🔊 Écoutez la question…' }));
+      hote.append(el('p', { class: 'atteinte', text: estPerso(etat.question?.id) ? '👀 Lisez l’anecdote…' : '🔊 Écoutez la question…' }));
       return;
     }
     if (monChoix) {

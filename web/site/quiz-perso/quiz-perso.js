@@ -7,12 +7,14 @@
 import { $, el, clear } from '/jouer/js/ui.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, nomDuQuiz, MANCHES_MAX,
+  sansLePrenom, onDevineQui, estPrete,
 } from '/jouer/js/perso.js';
 import {
   appeler, carnet, dire, pendant, leJour, pourEquilibrer,
 } from './commun.js';
 
 const REPONSE_MAX = 90;
+const RECIT_MAX = 340;
 const RELEVE_MS = 15000;
 
 const [id, cle] = location.hash.slice(1).split('.');
@@ -20,6 +22,7 @@ const mesQuiz = carnet('quizroom.perso.mes-quiz');
 const gerer = (action, donnees) => appeler(action, { id, cle, ...donnees });
 
 let quiz = null;
+let aDeviner = null;                       // la façon de jouer des fiches affichées
 const fiches = new Map();                  // anecdote → sa fiche à l'écran
 const enCours = new Set();                 // celles qu'on a commencé à remplir
 
@@ -57,9 +60,14 @@ function champ(libelle, valeur, max, attributs) {
   return { saisie, bloc: el('label', { class: 'champ' }, [el('span', { text: libelle }), saisie]) };
 }
 
-function creerLaFiche(anecdote) {
-  const { question } = anecdote;
-  const nom = quiz.personnes.find((p) => p.id === anecdote.sur).nom;
+/** On devine de qui parle l'anecdote : il n'y a que son texte à relire. */
+function champsPourDeviner(question, anecdote, nom) {
+  const texte = champ('Ce que les joueurs liront', question?.texte ?? sansLePrenom(anecdote.texte, nom), RECIT_MAX);
+  return { blocs: [texte.bloc], lire: () => ({ texte: texte.saisie.value }) };
+}
+
+/** Une seule personne : trois fausses histoires à inventer. */
+function champsAvecFausses(question, anecdote, nom) {
   const texte = champ('La question',
     question?.texte ?? `Laquelle de ces histoires est vraiment arrivée à ${nom} ?`, 160);
   // L'anecdote est la bonne réponse quand elle tient sur un bouton ; sinon, à
@@ -70,13 +78,25 @@ function creerLaFiche(anecdote) {
   const fausses = [0, 1, 2].map((i) => zone(question?.fausses[i] ?? '', REPONSE_MAX, {
     placeholder: `Fausse réponse ${i + 1}`, 'aria-label': `Fausse réponse ${i + 1}`,
   }));
+  return {
+    blocs: [
+      texte.bloc, bonne.bloc,
+      el('fieldset', { class: 'fausses champ' }, [el('legend', { text: 'Trois fausses réponses' }), ...fausses]),
+    ],
+    lire: () => ({ texte: texte.saisie.value, bonne: bonne.saisie.value, fausses: fausses.map((f) => f.value) }),
+  };
+}
+
+function creerLaFiche(anecdote) {
+  const nom = quiz.personnes.find((p) => p.id === anecdote.sur).nom;
+  const question = estPrete(anecdote.question, quiz.personnes) ? anecdote.question : null;
+  const champs = (aDeviner ? champsPourDeviner : champsAvecFausses)(question, anecdote, nom);
 
   const prete = el('p', { class: 'prete', text: '✔ Question prête' });
-  const enregistrer = el('button', { class: 'bouton bouton-primaire', type: 'submit', text: 'Enregistrer' });
+  const enregistrer = el('button', { class: 'bouton bouton-primaire', type: 'submit', text: aDeviner ? 'Valider' : 'Enregistrer' });
   const ecarter = el('button', { class: 'bouton bouton-second', type: 'button', text: 'Supprimer' });
   const formulaire = el('form', { class: 'champs' }, [
-    texte.bloc, bonne.bloc,
-    el('fieldset', { class: 'fausses champ' }, [el('legend', { text: 'Trois fausses réponses' }), ...fausses]),
+    ...champs.blocs,
     el('div', { class: 'actions' }, [enregistrer, ecarter]),
   ]);
   const noeud = el('article', { class: 'fiche' }, [
@@ -95,8 +115,7 @@ function creerLaFiche(anecdote) {
     evenement.preventDefault();
     pendant(enregistrer, async () => {
       const recu = await gerer('preparer', {
-        numero: anecdote.id,
-        question: { texte: texte.saisie.value, bonne: bonne.saisie.value, fausses: fausses.map((f) => f.value) },
+        numero: anecdote.id, question: champs.lire(),
       });
       enCours.delete(anecdote.id);
       const gardee = quiz.anecdotes.find((a) => a.id === anecdote.id);
@@ -116,6 +135,17 @@ function creerLaFiche(anecdote) {
 
 /** Ajoute les nouvelles, retire les parties, et ne touche pas aux autres : on y écrit peut-être. */
 function rendreLesAnecdotes() {
+  // Passer d'une personne à plusieurs, ou l'inverse, change ce qu'il y a à remplir.
+  if (aDeviner !== onDevineQui(quiz.personnes)) {
+    aDeviner = onDevineQui(quiz.personnes);
+    clear($('#anecdotes'));
+    fiches.clear();
+    enCours.clear();
+    $('#titre-preparer').textContent = aDeviner ? '2. Relis les anecdotes' : '2. Ajoute les fausses réponses';
+    $('#aide-preparer').textContent = aDeviner
+      ? 'Les joueurs devineront de qui parle chaque anecdote. Le prénom est déjà caché : vérifie que rien d’autre ne le trahit, comme un surnom, « il » ou « elle ».'
+      : 'Trois par anecdote, assez crédibles pour hésiter. Tu peux aussi changer la question.';
+  }
   const presentes = new Set(quiz.anecdotes.map((a) => a.id));
   for (const [numero, noeud] of fiches) {
     if (presentes.has(numero)) continue;
@@ -164,7 +194,7 @@ $('#ajout').addEventListener('submit', (evenement) => {
 
 function rendreLesTotaux() {
   const total = quiz.anecdotes.length;
-  const pretes = quiz.anecdotes.filter((a) => a.question).length;
+  const pretes = quiz.anecdotes.filter((a) => estPrete(a.question, quiz.personnes)).length;
   const s = (n) => (n > 1 ? 's' : '');
   $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${leJour(quiz.expire)}.`;
   $('#vide').hidden = total > 0;

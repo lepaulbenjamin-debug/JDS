@@ -7,6 +7,7 @@ import { $, el, clear } from '/jouer/js/ui.js';
 import {
   appeler, carnet, dire, pendant, leJour, pourEquilibrer,
 } from '/quiz-perso/commun.js';
+import { pioche } from './idees.js';
 
 const id = location.hash.slice(1);
 const RELEVE_MS = 20000;
@@ -31,6 +32,27 @@ function rendreLesPersonnes() {
   if (avaitLeFocus) $('#personnes input:checked')?.focus();
   $('#equilibre').textContent = pourEquilibrer(personnes);
   $('#choix').hidden = personnes.length === 1;
+}
+
+const poignee = pioche(4);
+
+/** Des pistes pour se souvenir. Rien ne s'écrit à la place de l'auteur : elles ne font que demander. */
+function rendreLesIdees() {
+  const boutons = poignee().map(({ emoji, titre, aide }) => {
+    const bouton = el('button', { class: 'idee', type: 'button', 'aria-pressed': 'false', text: `${emoji} ${titre}` });
+    bouton.addEventListener('click', () => {
+      for (const b of boutons) b.setAttribute('aria-pressed', String(b === bouton));
+      $('#idee-aide').textContent = aide;
+      $('#texte').focus();
+    });
+    return bouton;
+  });
+  const autres = el('button', { class: 'idee idee-autres', type: 'button', text: '🔄 D’autres idées' });
+  autres.addEventListener('click', () => {
+    rendreLesIdees();
+    $('#idees .idee-autres').focus();
+  });
+  clear($('#idees')).append(...boutons, autres);
 }
 
 async function relever() {
@@ -91,9 +113,11 @@ async function demarrer() {
   }
   $('#chapo').textContent = seule
     ? `${organisateur} prépare un quiz sur ${seule}. Raconte une histoire vraie, elle deviendra une question. Tu peux en envoyer plusieurs. N’en parle pas à ${seule} : c’est peut-être une surprise.`
-    : `${organisateur} prépare un quiz sur vous tous. Raconte des histoires vraies, elles deviendront des questions. Personne d’autre que ${organisateur} ne les lit avant la partie.`;
+    : `${organisateur} prépare un quiz sur vous tous. Raconte des histoires vraies : il faudra deviner de qui elles parlent. Personne d’autre que ${organisateur} ne les lit avant la partie.`;
   $('#texte').placeholder = seule ? `Le jour où ${seule}…` : 'Le jour où…';
+  $('#conseil').textContent = seule ? '' : ' Évite son prénom et ses surnoms : c’est ce qu’on devra deviner.';
   rendreLesPersonnes();
+  rendreLesIdees();
   $('#depot').hidden = false;
   // Le compteur bouge pendant qu'on écrit : les autres racontent aussi.
   setInterval(() => { if (!document.hidden && quiz.ouvert) relever().catch(() => {}); }, RELEVE_MS);

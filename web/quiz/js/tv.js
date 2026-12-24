@@ -22,6 +22,7 @@ import { el, clear, typo } from './ui.js';
 import { typeDeManche } from './manches/index.js';
 import { THEMES } from './questions.js';
 import { coupDeJoker } from './jokers.js';
+import { estLongue } from './perso.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -338,6 +339,7 @@ function rendreJeu() {
         ? (THEMES.find((t) => t.id === question.theme)?.nom ?? '')
         : typo(question?.texte);
     $('#tv-question').hidden = !enonce || !question || etat.phase === 'intro';
+    $('#tv-question').classList.toggle('est-longue', estLongue(question));
   }
 
   rendreReponses(question, revele, montrerLaQuestion || montrerLaRevelation);

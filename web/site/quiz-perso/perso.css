@@ -20,6 +20,12 @@
 .personnes label:has(:focus-visible) { outline: 3px solid var(--orange); outline-offset: 2px; }
 .nombre { min-width: 34px; padding: 3px 10px; border-radius: 999px; background: var(--jaune); color: var(--prune); font-weight: 700; text-align: center; }
 
+.idees-titre { margin: 0 0 10px; font-weight: 600; }
+.idee { min-height: 44px; padding: 6px 16px; border: 0; border-radius: 999px; background: var(--soleil); color: var(--prune); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.idee[aria-pressed="true"] { background: var(--prune); color: #fff; }
+.idee-autres { background: none; text-decoration: underline; }
+.idee:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
 .compte-ligne { display: flex; align-items: center; gap: 12px; }
 .compte-ligne .nom { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
 .compte-ligne .bouton { min-height: 44px; padding: 6px 18px; font-size: 16px; }

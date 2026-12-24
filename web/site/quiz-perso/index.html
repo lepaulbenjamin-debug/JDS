@@ -43,12 +43,12 @@
 
     <div id="accueil" hidden>
       <h1>Un quiz sur vous</h1>
-      <p class="chapo">Chacun raconte des anecdotes sur les autres, tu ajoutes les fausses réponses, et tout le monde joue.</p>
+      <p class="chapo">Chacun raconte des anecdotes sur les autres, tu les relis, et tout le monde devine de qui elles parlent.</p>
       <form id="creation" class="formulaire">
         <div class="champ">
           <label for="noms">Le quiz porte sur</label>
           <textarea id="noms" class="courte" rows="2" required placeholder="Léa, Hugo, Ana"></textarea>
-          <p class="aide">Les prénoms, séparés par des virgules. Mets tous ceux qui joueront, toi compris, ou une seule personne.</p>
+          <p class="aide">Les prénoms, séparés par des virgules. Mets tous ceux qui joueront, toi compris. Avec une seule personne, tu inventeras plutôt de fausses anecdotes.</p>
         </div>
         <div class="champ">
           <label for="organisateur">Ton prénom</label>
@@ -82,8 +82,8 @@
         <button class="bouton bouton-second" type="submit">Ajouter</button>
       </form>
 
-      <h2>2. Ajoute les fausses réponses</h2>
-      <p>Trois par anecdote, assez crédibles pour hésiter. Tu peux aussi changer la question.</p>
+      <h2 id="titre-preparer"></h2>
+      <p id="aide-preparer"></p>
       <div id="anecdotes" class="pile"></div>
       <p id="vide">Aucune anecdote pour l’instant. Elles apparaîtront ici toutes seules.</p>
 

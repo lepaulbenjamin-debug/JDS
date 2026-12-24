@@ -48,10 +48,15 @@
         <div id="personnes" class="personnes"></div>
         <p id="equilibre" class="aide"></p>
       </fieldset>
+      <div class="champ idees" role="group" aria-labelledby="idees-titre">
+        <p id="idees-titre" class="idees-titre">Un trou de mémoire ?</p>
+        <div id="idees" class="personnes"></div>
+        <p id="idee-aide" class="aide" aria-live="polite">Touche une idée. Tu peux aussi fouiller tes photos et vos vieilles conversations.</p>
+      </div>
       <div class="champ">
         <label for="texte">Ton anecdote</label>
         <textarea id="texte" rows="5" minlength="10" maxlength="300" required></textarea>
-        <p class="aide"><span id="compte">0</span> / 300. Une histoire vraie, courte, avec un détail précis.</p>
+        <p class="aide"><span id="compte">0</span> / 300. Une histoire vraie, courte, avec un détail précis.<span id="conseil"></span></p>
       </div>
       <div class="champ">
         <label for="auteur">Ton prénom</label>

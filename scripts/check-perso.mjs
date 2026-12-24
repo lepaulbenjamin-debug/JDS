@@ -14,6 +14,7 @@ import {
 } from '../lib/anecdotes.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
+  sansLePrenom, estPrete,
 } from '../web/quiz/js/perso.js';
 import {
   ajouterQuestions, oublierLesPacks, tirerQuestions, themesDisponibles, nomDuTheme, QUESTIONS,
@@ -115,6 +116,15 @@ test('le mot pour équilibrer désigne ceux qu’on oublie', async () => {
   assert.equal(pourEquilibrer([p('Léa', 2), p('Ana', 1)]), 'Un peu plus sur Ana ?');
   assert.equal(pourEquilibrer([p('Léa', 1), p('Ana', 1)]), '');
   assert.equal(pourEquilibrer([p('Léa', 4)]), '');
+});
+
+test('les idées : toutes vues avant de revenir, et sans deviner le genre', async () => {
+  const { IDEES, pioche } = await import('../web/site/anecdote/idees.js');
+  const tirer = pioche(4);
+  const vues = Array.from({ length: IDEES.length / 4 }, tirer).flat();
+  assert.equal(new Set(vues.map((i) => i.titre)).size, IDEES.length);
+  assert.equal(tirer().length, 4);
+  for (const { titre, aide } of IDEES) assert.doesNotMatch(`${titre} ${aide}`, /(^|[ ’])(il|elle|lui)([ ,.?]|$)/i);
 });
 
 test('chacun reprend son anecdote, et seulement la sienne', async () => {
@@ -271,6 +281,43 @@ test('les questions prêtes se jouent, seules, et jamais dans une autre partie',
   } finally {
     oublierLesPacks();
   }
+});
+
+test('à plusieurs, on devine de qui parle l’anecdote', async () => {
+  const { id, cle, personnes } = await creer('Léa', 'Hugo', 'Ana', 'Zoé', 'Paul');
+  const { numero } = await reussi('deposer', { id, sur: personnes[0].id, texte: HISTOIRE, auteur: 'Hugo' });
+  const recit = sansLePrenom(HISTOIRE, 'Léa');
+  await refuse(400, 'preparer', { id, cle, numero, question: { texte: 'court' } });
+  await reussi('preparer', { id, cle, numero, question: { texte: recit } });
+
+  const quiz = await reussi('gerer', { id, cle });
+  const [q] = versLeJeu(quiz).questions;
+  assert.ok(q.texte.includes(recit) && !q.texte.includes('Léa'));
+  assert.equal(q.reponses[q.bonne], 'Léa');
+  assert.equal(new Set(q.reponses).size, 4);
+  assert.ok(q.reponses.every((r) => personnes.some((p) => p.nom === r)));
+  assert.equal(q.note, 'Raconté par Hugo.');
+
+  // Réécrite, l'histoire d'origine revient à la révélation.
+  quiz.anecdotes[0].question = { texte: 'Un gâteau perdu dans un train.' };
+  assert.ok(versLeJeu(quiz).questions[0].note.startsWith(HISTOIRE));
+  // À deux, deux réponses. Seul, la question ne vaut plus rien.
+  assert.equal(versLeJeu({ ...quiz, personnes: quiz.personnes.slice(0, 2) }).questions[0].reponses.length, 2);
+  assert.deepEqual(versLeJeu({ ...quiz, personnes: quiz.personnes.slice(0, 1) }).questions, []);
+  // Une question d'avant, avec ses fausses réponses, est à revalider.
+  assert.equal(estPrete({ texte: 'x', bonne: 'a', fausses: FAUSSES }, quiz.personnes), false);
+
+  const { id: seul, cle: cleSeul, sur } = await creer();
+  const une = await reussi('deposer', { id: seul, sur, texte: HISTOIRE });
+  await refuse(400, 'preparer', { id: seul, cle: cleSeul, numero: une.numero, question: { texte: recit } });
+});
+
+test('le prénom à deviner est caché, sans toucher aux autres mots', () => {
+  assert.equal(sansLePrenom('😀 Lea et LÉA, le chien de Léa !', 'Léa'), '😀 ••• et •••, le chien de ••• !');
+  assert.equal(sansLePrenom('L’anniversaire d’Ana, une banane, Anaïs', 'Ana'), 'L’anniversaire d’•••, une banane, Anaïs');
+  assert.equal(sansLePrenom('Léa M. dort. Léa aussi.', 'Léa M.'), '••• dort. ••• aussi.');
+  assert.equal(sansLePrenom('Jean-Paul et Paul (rien) de +', 'Jean-Paul'), '••• et Paul (rien) de +');
+  assert.equal(sansLePrenom('A perdu un a', 'A'), 'A perdu un a');
 });
 
 test('à la révélation, l’animateur ne réclame pas des clips qui n’existent pas', () => {
