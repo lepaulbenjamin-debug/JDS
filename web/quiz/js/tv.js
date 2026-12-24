@@ -377,7 +377,7 @@ function rendreLesDits(question, revele) {
     .sort((a, b) => (a[1].elapsedMs ?? Infinity) - (b[1].elapsedMs ?? Infinity));
 
   for (const [id, r] of lignes) {
-    const texte = r.absent ? 'rien' : (type.resume?.(question, r) || '—');
+    const texte = r.absent ? 'rien' : r.connue ? 'connaissait l’histoire' : (type.resume?.(question, r) || '—');
     const partiel = !r.correct && (r.fraction ?? 0) > 0;
     // Qui a dégainé quoi, et sur qui. C'est ici que ça doit se lire : la voix
     // enregistrée dit « le leader » et ne nomme jamais personne.

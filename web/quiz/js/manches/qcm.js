@@ -22,6 +22,8 @@ export default {
       note: entree.note,
       reponses: ordre.map((i) => entree.reponses[i]),
       bonne: ordre.indexOf(entree.bonne),
+      // Jamais publiés avant la révélation : ils désigneraient la réponse.
+      ...(entree.inities ? { inities: entree.inities } : {}),
     };
   },
 

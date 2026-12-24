@@ -20,7 +20,7 @@ import {
 } from './questions.js';
 import * as packs from './packs.js';
 import * as achats from './achats.js';
-import { estPerso, estLongue, persoInstalles, questionsPerso, MANCHES_MAX } from './perso.js';
+import { estPerso, estLongue, dejaLue, persoInstalles, questionsPerso, MANCHES_MAX } from './perso.js';
 import {
   PERSONAS, voix, sons, clipsDAnnonce, chargerLesClips, declarerLesClipsDesPacks,
   dureeDuClip, dureeDeLaReplique,
@@ -884,6 +884,9 @@ function rendreEtatManche() {
         ? 'Trop tard : rien pour toi cette manche.'
         : `${gain > 0 ? '+' : ''}${gain} point${Math.abs(gain) > 1 ? 's' : ''}`,
     }));
+    if (mien?.connue) {
+      hote.append(el('p', { class: 'muted small', text: 'Tu connaissais déjà cette histoire : tu marques la moyenne des autres.' }));
+    }
     const precision = detailDeLaManche(mien);
     if (precision) hote.append(el('p', { class: 'muted small', text: precision }));
 
@@ -974,7 +977,7 @@ function rendreEtatManche() {
  * « +430 points » sans explication laisse le joueur perplexe.
  */
 function detailDeLaManche(mien) {
-  if (!mien || mien.absent) return '';
+  if (!mien || mien.absent || mien.connue) return '';
   const type = etat.question?.type;
   if (type === 'ordre') return `${mien.justes ?? 0} position${(mien.justes ?? 0) > 1 ? 's' : ''} sur 4 dans le bon ordre.`;
   if (type === 'rafale') return `${mien.justes ?? 0} bonne${(mien.justes ?? 0) > 1 ? 's' : ''} réponse${(mien.justes ?? 0) > 1 ? 's' : ''} sur 5.`;
@@ -1030,7 +1033,7 @@ function rendreLesDits() {
       // et « faux » n'a aucun sens quand on joue au plus proche.
       partiel: !r.correct && (r.fraction ?? 0) > 0,
       marque: marqueDuDit(r, type),
-      texte: r.absent ? '' : (type.resume?.(etat.question, r) ?? ''),
+      texte: r.absent ? '' : r.connue ? 'connaissait l’histoire' : (type.resume?.(etat.question, r) ?? ''),
       joker: coupDeJoker(r, nomDe),
     }));
 
@@ -1062,7 +1065,7 @@ function rendreLesDits() {
 
 /** La pastille au bout d'une ligne : juste, faux, ou le compte des positions. */
 function marqueDuDit(r, type) {
-  if (r.absent) return '';
+  if (r.absent || r.connue) return '';
   const sur = type.id === 'rafale' ? etat.question.affirmations?.length
     : type.id === 'ordre' ? etat.question.elements?.length
       : type.id === 'dj' ? 2
@@ -1704,6 +1707,7 @@ async function repondre(valeur) {
       joker: jokerArme,
       cible: cibleVisee,
       elapsedMs: Math.max(0, maintenant - etat.reponsesAt),
+      ...(dejaLue(etat.question?.id) ? { connue: true } : {}),
     });
   } catch {
     toast('Réponse non transmise — le relais n’a pas répondu.', 'warn');
@@ -1766,7 +1770,7 @@ function rendreReglages() {
       ? 'Le jeu de base est écarté, fil rouge compris : la partie ne tirera que dans ces packs.'
       : 'Cocher un pack seul donne une soirée entièrement consacrée à ce pack.';
     if (reglages.sources.some(estPerso)) {
-      $('#note-sources').textContent += ' Le 50/50 n’existe pas dans un quiz perso.';
+      $('#note-sources').textContent += ' Le 50/50 n’existe pas dans un quiz perso. Qui connaît déjà une anecdote y marque la moyenne des autres : chacun joue sous son vrai prénom.';
     } else if (!reglages.sources.length && installes.some((p) => estPerso(p.id))) {
       $('#note-sources').textContent += ' Un quiz perso ne sort que si on le coche.';
     }

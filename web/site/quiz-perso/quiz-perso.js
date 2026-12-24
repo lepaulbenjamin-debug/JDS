@@ -7,14 +7,14 @@
 import { $, el, clear } from '/jouer/js/ui.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, nomDuQuiz, MANCHES_MAX,
-  sansLePrenom, onDevineQui, estPrete,
+  recitDe, onDevineQui, estPrete,
 } from '/jouer/js/perso.js';
 import {
   appeler, carnet, dire, pendant, leJour, pourEquilibrer,
 } from './commun.js';
 
 const REPONSE_MAX = 90;
-const RECIT_MAX = 340;
+const RECIT_MAX = 400;
 const RELEVE_MS = 15000;
 
 const [id, cle] = location.hash.slice(1).split('.');
@@ -23,6 +23,7 @@ const gerer = (action, donnees) => appeler(action, { id, cle, ...donnees });
 
 let quiz = null;
 let aDeviner = null;                       // la façon de jouer des fiches affichées
+let cachees = null;                        // l'organisateur joue aussi : il n'a rien vu
 const fiches = new Map();                  // anecdote → sa fiche à l'écran
 const enCours = new Set();                 // celles qu'on a commencé à remplir
 
@@ -61,8 +62,8 @@ function champ(libelle, valeur, max, attributs) {
 }
 
 /** On devine de qui parle l'anecdote : il n'y a que son texte à relire. */
-function champsPourDeviner(question, anecdote, nom) {
-  const texte = champ('Ce que les joueurs liront', question?.texte ?? sansLePrenom(anecdote.texte, nom), RECIT_MAX);
+function champsPourDeviner(_, anecdote, nom) {
+  const texte = champ('Ce que les joueurs liront', recitDe(anecdote, nom), RECIT_MAX);
   return { blocs: [texte.bloc], lire: () => ({ texte: texte.saisie.value }) };
 }
 
@@ -89,11 +90,12 @@ function champsAvecFausses(question, anecdote, nom) {
 
 function creerLaFiche(anecdote) {
   const nom = quiz.personnes.find((p) => p.id === anecdote.sur).nom;
-  const question = estPrete(anecdote.question, quiz.personnes) ? anecdote.question : null;
+  const pretePourJouer = estPrete(anecdote, quiz.personnes);
+  const question = pretePourJouer ? anecdote.question : null;
   const champs = (aDeviner ? champsPourDeviner : champsAvecFausses)(question, anecdote, nom);
 
   const prete = el('p', { class: 'prete', text: '✔ Question prête' });
-  const enregistrer = el('button', { class: 'bouton bouton-primaire', type: 'submit', text: aDeviner ? 'Valider' : 'Enregistrer' });
+  const enregistrer = el('button', { class: 'bouton bouton-primaire', type: 'submit', text: 'Enregistrer' });
   const ecarter = el('button', { class: 'bouton bouton-second', type: 'button', text: 'Supprimer' });
   const formulaire = el('form', { class: 'champs' }, [
     ...champs.blocs,
@@ -108,7 +110,7 @@ function creerLaFiche(anecdote) {
     prete.hidden = !estPrete;
     noeud.classList.toggle('est-prete', estPrete);
   };
-  marquer(Boolean(question));
+  marquer(pretePourJouer);
 
   formulaire.addEventListener('input', () => { enCours.add(anecdote.id); marquer(false); });
   formulaire.addEventListener('submit', (evenement) => {
@@ -136,16 +138,22 @@ function creerLaFiche(anecdote) {
 /** Ajoute les nouvelles, retire les parties, et ne touche pas aux autres : on y écrit peut-être. */
 function rendreLesAnecdotes() {
   // Passer d'une personne à plusieurs, ou l'inverse, change ce qu'il y a à remplir.
-  if (aDeviner !== onDevineQui(quiz.personnes)) {
-    aDeviner = onDevineQui(quiz.personnes);
+  const deviner = onDevineQui(quiz.personnes);
+  const cacher = deviner && !quiz.lu;
+  if (aDeviner !== deviner || cachees !== cacher) {
+    aDeviner = deviner;
+    cachees = cacher;
     clear($('#anecdotes'));
     fiches.clear();
     enCours.clear();
-    $('#titre-preparer').textContent = aDeviner ? '2. Relis les anecdotes' : '2. Ajoute les fausses réponses';
-    $('#aide-preparer').textContent = aDeviner
-      ? 'Les joueurs devineront de qui parle chaque anecdote. Le prénom est déjà caché : vérifie que rien d’autre ne le trahit, comme un surnom, « il » ou « elle ».'
-      : 'Trois par anecdote, assez crédibles pour hésiter. Tu peux aussi changer la question.';
+    $('#titre-preparer').textContent = aDeviner ? '2. Rien à préparer' : '2. Ajoute les fausses réponses';
+    $('#relire').hidden = !cachees;
+    $('#aide-preparer').textContent = cachees
+      ? 'Les joueurs devineront de qui parle chaque anecdote : « cette personne » remplace le prénom. Les textes restent cachés, pour que tu puisses jouer aussi.'
+      : aDeviner ? 'Les joueurs devineront de qui parle chaque anecdote : « cette personne » remplace le prénom. Corrige ce qui trahirait la réponse, comme un surnom.'
+        : 'Trois par anecdote, assez crédibles pour hésiter. Tu peux aussi changer la question.';
   }
+  if (cachees) return;
   const presentes = new Set(quiz.anecdotes.map((a) => a.id));
   for (const [numero, noeud] of fiches) {
     if (presentes.has(numero)) continue;
@@ -194,7 +202,7 @@ $('#ajout').addEventListener('submit', (evenement) => {
 
 function rendreLesTotaux() {
   const total = quiz.anecdotes.length;
-  const pretes = quiz.anecdotes.filter((a) => estPrete(a.question, quiz.personnes)).length;
+  const pretes = quiz.anecdotes.filter((a) => estPrete(a, quiz.personnes)).length;
   const s = (n) => (n > 1 ? 's' : '');
   $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${leJour(quiz.expire)}.`;
   $('#vide').hidden = total > 0;
@@ -240,6 +248,11 @@ function brancherLaGestion() {
   });
   $('#copier-cle').addEventListener('click', () => copier(location.href, 'Lien privé copié. Garde-le pour toi.'));
 
+  $('#relire').addEventListener('click', () => pendant($('#relire'), async () => {
+    if (!confirm('Lire les anecdotes ? Tu connaîtras les réponses : dans le jeu, tu marqueras la moyenne des autres.')) return;
+    await gerer('lire');
+    await relever();
+  }));
   $('#cloturer').addEventListener('click', () => pendant($('#cloturer'), async () => {
     quiz.ouvert = (await gerer('ouvrir', { ouvert: !quiz.ouvert })).ouvert;
     rendreLesTotaux();

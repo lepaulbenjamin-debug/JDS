@@ -28,21 +28,51 @@ export const nomDuQuiz = (personnes) => (personnes.length > 2
 const nu = (texte) => [...texte].map((c) => c.normalize('NFD')[0].toLowerCase()).join('');
 const LETTRE = '[\\p{L}\\p{N}]';
 
+/** Le même prénom, à un accent, une majuscule ou un espace près. */
+export const memePrenom = (a, b) => nu(String(a ?? '').trim()) === nu(String(b ?? '').trim());
+
 /**
- * L'anecdote sans le prénom à deviner. « lea » compte comme « Léa », et « Léa M. »
- * se cache aussi quand on n'a écrit que « Léa ». Les surnoms et les « il » ou
- * « elle » passent au travers : l'organisateur relit.
+ * Cette histoire, la personne qui tient l'appareil la connaît-elle ? Elle l'a
+ * envoyée d'ici, ou elle a relu tout le quiz. Plus sûr qu'un prénom, que l'auteur
+ * peut ne pas avoir donné.
+ */
+export function dejaLue(id) {
+  if (!estPerso(id)) return false;
+  try {
+    const envois = JSON.parse(localStorage.getItem('quizroom.anecdotes') ?? '[]');
+    return envois.some((e) => String(id).endsWith(`-${e.numero}`)) || persoInstalles().some((q) => q.lu && String(id).startsWith(`${q.id}-`));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * L'anecdote racontée sans dire de qui : « cette personne » remplace le prénom.
+ *
+ * « lea » compte comme « Léa », « Léa M. » se cache aussi quand on n'a écrit que
+ * « Léa », et « d'Ana » devient « de cette personne ». Un « il » ou « elle » qui
+ * ouvre le récit y passe aussi. Les surnoms, eux, passent au travers.
  */
 export function sansLePrenom(texte, nom) {
-  const lettres = [...texte.normalize('NFC')];
+  let recit = texte.normalize('NFC').trim();
   const entier = nom.normalize('NFC').trim();
   for (const forme of [entier, entier.split(/\s+/)[0]]) {
     if ([...forme].length < 2) continue;
+    const lettres = [...recit];
     const cherche = nu(forme).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const trouves = [...nu(lettres.join('')).matchAll(new RegExp(`(?<!${LETTRE})${cherche}(?!${LETTRE})`, 'gu'))];
-    for (const m of trouves.reverse()) lettres.splice(m.index, m[0].length, ...'•••');
+    const trouves = [...nu(recit).matchAll(new RegExp(`(?<!${LETTRE})${cherche}(?!${LETTRE})`, 'gu'))];
+    for (const m of trouves.reverse()) {
+      const avant = lettres.slice(0, m.index).join('');
+      const apres = lettres.slice(m.index + m[0].length).join('');
+      const elide = /(?<=[dD]|[qQ]u)['’]$/.test(avant);
+      const ouvre = /(^|[.!?…]\s+)[«"“\s]*$/.test(avant);
+      lettres.splice(0, lettres.length, ...[
+        elide ? `${avant.slice(0, -1)}e ` : avant, ouvre ? 'Cette personne' : 'cette personne', apres,
+      ].join(''));
+    }
+    recit = lettres.join('');
   }
-  return lettres.join('');
+  return recit.replace(/^(il|elle)(?=\s)/i, 'Cette personne');
 }
 
 /**
@@ -52,9 +82,15 @@ export function sansLePrenom(texte, nom) {
  */
 export const onDevineQui = (personnes) => personnes.length > 1;
 
-/** La question enregistrée vaut-elle pour la façon de jouer de ce quiz ? */
-export const estPrete = (question, personnes) => Boolean(question)
-  && Boolean(question.fausses) !== onDevineQui(personnes);
+/**
+ * Cette anecdote peut-elle se jouer ? À plusieurs, toujours : l'organisateur joue
+ * aussi, et n'a donc rien à relire. Sinon, il lui faut ses fausses réponses.
+ */
+export const estPrete = (anecdote, personnes) => onDevineQui(personnes) || Boolean(anecdote.question?.fausses);
+
+/** Ce que les joueurs liront : la version corrigée s'il y en a une, sinon l'automatique. */
+export const recitDe = ({ question, texte }, nom) => (question && !question.fausses
+  ? question.texte : sansLePrenom(texte, nom));
 
 function melanger(liste) {
   const copie = [...liste];
@@ -76,28 +112,31 @@ function enQuestion(anecdote, personnes) {
   }
   const { nom } = personnes.find((p) => p.id === sur);
   const autres = melanger(personnes.filter((p) => p.id !== sur)).slice(0, 3).map((p) => p.nom);
-  // On vient de lire l'histoire : elle ne revient que si l'organisateur l'a réécrite.
-  const recit = question.texte === sansLePrenom(texte, nom) ? '' : texte;
-  const signature = auteur ? `Raconté par ${auteur}.` : '';
   return {
-    texte: `De qui parle cette anecdote ? « ${question.texte} »`,
+    texte: `De qui parle cette anecdote ? « ${recitDe(anecdote, nom)} »`,
     reponses: [nom, ...autres],
-    note: [recit, signature].filter(Boolean).join(' '),
+    note: auteur ? `Raconté par ${auteur}.` : '',
   };
 }
 
 /** Le quiz tel que le jeu le lit, depuis ce que rend l'API à l'organisateur. */
-export function versLeJeu({ pack, personnes, expire, anecdotes }) {
+export function versLeJeu({ pack, personnes, organisateur, lu, expire, anecdotes }) {
+  // Les fausses réponses ne s'écrivent pas sans avoir tout lu.
+  const aToutLu = Boolean(lu) || !onDevineQui(personnes);
   return {
     id: pack,
     nom: nomDuQuiz(personnes),
     emoji: '💌',
     expire,
-    questions: anecdotes.filter((a) => estPrete(a.question, personnes)).map((a) => ({
+    lu: aToutLu,
+    questions: anecdotes.filter((a) => estPrete(a, personnes)).map((a) => ({
       id: `${pack}-${a.id}`,
       theme: THEME_PERSO,
       pack,
       bonne: 0,
+      // Ceux qui connaissent la réponse d'avance : de qui l'on parle, qui
+      // raconte, et l'organisateur s'il a tout lu. Voir `resoudreManche`.
+      inities: [personnes.find((p) => p.id === a.sur)?.nom, a.auteur, aToutLu && organisateur].filter(Boolean),
       ...enQuestion(a, personnes),
     })),
   };

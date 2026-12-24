@@ -103,7 +103,7 @@ async function demarrer() {
   const { personnes, organisateur } = quiz;
   const seule = personnes.length === 1 ? personnes[0].nom : null;
   $('#titre').textContent = seule ? `Raconte une anecdote sur ${seule}` : 'Raconte des anecdotes sur les autres';
-  $('#lecteur').textContent = `${organisateur} lit les anecdotes, choisit celles du quiz, et les joueurs les découvrent pendant la partie.`;
+  $('#lecteur').textContent = `${organisateur} peut lire les anecdotes et les corriger. Les joueurs les découvrent pendant la partie.`;
   $('#fin').textContent = `le ${leJour(quiz.expire)} au plus tard`;
   $('#regles').hidden = false;
   rendreLesMiennes();
@@ -113,9 +113,9 @@ async function demarrer() {
   }
   $('#chapo').textContent = seule
     ? `${organisateur} prépare un quiz sur ${seule}. Raconte une histoire vraie, elle deviendra une question. Tu peux en envoyer plusieurs. N’en parle pas à ${seule} : c’est peut-être une surprise.`
-    : `${organisateur} prépare un quiz sur vous tous. Raconte des histoires vraies : il faudra deviner de qui elles parlent. Personne d’autre que ${organisateur} ne les lit avant la partie.`;
-  $('#texte').placeholder = seule ? `Le jour où ${seule}…` : 'Le jour où…';
-  $('#conseil').textContent = seule ? '' : ' Évite son prénom et ses surnoms : c’est ce qu’on devra deviner.';
+    : `${organisateur} prépare un quiz sur vous tous. Raconte des histoires vraies : il faudra deviner de qui elles parlent. Personne d’autre que ${organisateur} ne peut les lire avant la partie.`;
+  $('#texte').placeholder = seule ? `Le jour où ${seule}…` : 'Cette personne a…';
+  $('#conseil').textContent = seule ? '' : ' Écris « cette personne » plutôt que son prénom, un surnom, « il » ou « elle ».';
   rendreLesPersonnes();
   rendreLesIdees();
   $('#depot').hidden = false;

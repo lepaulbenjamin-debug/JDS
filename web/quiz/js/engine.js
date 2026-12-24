@@ -19,7 +19,7 @@ import { typeDeManche } from './manches/index.js';
 import { filRougeTrouve } from './questions.js';
 import { precocher } from './manches/dj.js';
 import { JOKERS, jokersPossibles } from './jokers.js';
-import { estPerso } from './perso.js';
+import { estPerso, memePrenom } from './perso.js';
 
 // Les jokers vivent dans `jokers.js`, sans dépendances : l'écran commun a
 // besoin de leurs emojis sans vouloir de l'animateur. On les réexporte ici,
@@ -149,11 +149,24 @@ export function resoudreManche({ manche, reponses, scores, joueurs, dureeMs, fin
 
   const detail = {};
   const gains = {};
+  const bruts = [];                          // ce qu'ont marqué ceux qui devinaient
+  // Seul, il n'y a pas d'autres dont prendre la moyenne : on compte normalement.
+  const saitDeja = (joueur) => joueurs.length > 1 && estPerso(manche.id) && (reponses[joueur.id].connue
+    || (manche.inities ?? []).some((nom) => memePrenom(nom, joueur.name)));
 
   for (const joueur of joueurs) {
     const reponse = reponses[joueur.id];
     if (!reponse) {
       detail[joueur.id] = { absent: true, points: 0 };
+      continue;
+    }
+
+    if (saitDeja(joueur)) {
+      // Ni juste ni faux : il ne devinait pas. Son joker lui revient.
+      detail[joueur.id] = {
+        connue: true, valeur: reponse.valeur, correct: false, fraction: 0,
+        elapsedMs: reponse.elapsedMs, joker: null, jokerRendu: Boolean(reponse.joker), points: 0,
+      };
       continue;
     }
 
@@ -165,6 +178,7 @@ export function resoudreManche({ manche, reponses, scores, joueurs, dureeMs, fin
       : facteurDeRapidite(reponse.elapsedMs, dureeMs, type.poidsVitesse);
     const brut = Math.round(base * note.fraction * vitesse);
     let points = brut;
+    bruts.push(brut);
 
     if (reponse.joker === 'cinquante') points = Math.round(points / 2);
     if (reponse.joker === 'double') {
@@ -207,6 +221,13 @@ export function resoudreManche({ manche, reponses, scores, joueurs, dureeMs, fin
       points,
     };
   }
+
+  // Celui qui connaissait l'histoire touche la moyenne des autres. Zéro punirait
+  // ceux qui en ont raconté beaucoup, le barème normal les ferait gagner : la
+  // moyenne ne le rapproche ni ne l'éloigne de la table. Jokers des autres non
+  // compris, ce sont leurs paris à eux.
+  const moyenne = bruts.length ? Math.round(bruts.reduce((a, b) => a + b, 0) / bruts.length) : 0;
+  for (const [id, r] of Object.entries(detail)) if (r.connue) gains[id] = moyenne;
 
   const evenements = [];
 
@@ -325,7 +346,7 @@ export function resoudreManche({ manche, reponses, scores, joueurs, dureeMs, fin
 function commentaire({ detail, joueurs, manche, persona }) {
   const type = typeDeManche(manche.type);
   const nomDe = (id) => joueurs.find((j) => j.id === id)?.name ?? '—';
-  const notes = Object.entries(detail).filter(([, r]) => !r.absent);
+  const notes = Object.entries(detail).filter(([, r]) => !r.absent && !r.connue);
   const bonnes = notes.filter(([, r]) => r.correct);
   const reponse = type.solutionTexte(manche);
 
@@ -1045,6 +1066,7 @@ export function creerRegie({
           // classement, comme avant — c'est ce que fait la moitié de la table,
           // et personne ne doit être forcé de choisir en dix secondes.
           cible: typeof entree.cible === 'string' ? entree.cible : null,
+          ...(entree.connue === true ? { connue: true } : {}),
         };
         nouvelle = true;
       }

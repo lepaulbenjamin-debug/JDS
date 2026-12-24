@@ -14,12 +14,12 @@ import {
 } from '../lib/anecdotes.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
-  sansLePrenom, estPrete,
+  sansLePrenom, estPrete, dejaLue,
 } from '../web/quiz/js/perso.js';
 import {
   ajouterQuestions, oublierLesPacks, tirerQuestions, themesDisponibles, nomDuTheme, QUESTIONS,
 } from '../web/quiz/js/questions.js';
-import { creerRegie } from '../web/quiz/js/engine.js';
+import { creerRegie, resoudreManche } from '../web/quiz/js/engine.js';
 
 const appel = (action, donnees = {}, ip = '') => handleAnecdotesRequest({
   method: 'POST', body: { action, ...donnees }, headers: ip ? { 'x-forwarded-for': ip } : {},
@@ -136,6 +136,14 @@ test('chacun reprend son anecdote, et seulement la sienne', async () => {
   await refuse(404, 'retirer', { id, ...mien });
   const { anecdotes } = await reussi('gerer', { id, cle });
   assert.deepEqual(anecdotes.map((a) => a.id), [autre.numero]);
+});
+
+test('l’organisateur qui lit le dit, et lui seul peut le dire', async () => {
+  const { id, cle } = await creer('Léa', 'Ana');
+  assert.ok(!(await reussi('gerer', { id, cle })).lu);
+  await refuse(403, 'lire', { id });
+  await reussi('lire', { id, cle });
+  assert.equal((await reussi('gerer', { id, cle })).lu, true);
 });
 
 test('la récolte se ferme, se rouvre, et tout s’efface', async () => {
@@ -298,26 +306,131 @@ test('à plusieurs, on devine de qui parle l’anecdote', async () => {
   assert.ok(q.reponses.every((r) => personnes.some((p) => p.nom === r)));
   assert.equal(q.note, 'Raconté par Hugo.');
 
-  // Réécrite, l'histoire d'origine revient à la révélation.
-  quiz.anecdotes[0].question = { texte: 'Un gâteau perdu dans un train.' };
-  assert.ok(versLeJeu(quiz).questions[0].note.startsWith(HISTOIRE));
+  // Corrigée ou non, elle se joue : l'organisateur n'a rien à relire.
+  assert.match(versLeJeu({ ...quiz, anecdotes: [{ ...quiz.anecdotes[0], question: null }] }).questions[0].texte, /« Cette personne a oublié/);
   // À deux, deux réponses. Seul, la question ne vaut plus rien.
   assert.equal(versLeJeu({ ...quiz, personnes: quiz.personnes.slice(0, 2) }).questions[0].reponses.length, 2);
   assert.deepEqual(versLeJeu({ ...quiz, personnes: quiz.personnes.slice(0, 1) }).questions, []);
-  // Une question d'avant, avec ses fausses réponses, est à revalider.
-  assert.equal(estPrete({ texte: 'x', bonne: 'a', fausses: FAUSSES }, quiz.personnes), false);
+  // Une question d'avant, avec ses fausses réponses, revient au récit.
+  const ancienne = { ...quiz.anecdotes[0], question: { texte: 'Laquelle ?', bonne: 'a', fausses: FAUSSES } };
+  assert.match(versLeJeu({ ...quiz, anecdotes: [ancienne] }).questions[0].texte, /« Cette personne a oublié/);
+  assert.equal(estPrete({ question: null }, quiz.personnes.slice(0, 1)), false);
 
   const { id: seul, cle: cleSeul, sur } = await creer();
   const une = await reussi('deposer', { id: seul, sur, texte: HISTOIRE });
   await refuse(400, 'preparer', { id: seul, cle: cleSeul, numero: une.numero, question: { texte: recit } });
 });
 
-test('le prénom à deviner est caché, sans toucher aux autres mots', () => {
-  assert.equal(sansLePrenom('😀 Lea et LÉA, le chien de Léa !', 'Léa'), '😀 ••• et •••, le chien de ••• !');
-  assert.equal(sansLePrenom('L’anniversaire d’Ana, une banane, Anaïs', 'Ana'), 'L’anniversaire d’•••, une banane, Anaïs');
-  assert.equal(sansLePrenom('Léa M. dort. Léa aussi.', 'Léa M.'), '••• dort. ••• aussi.');
-  assert.equal(sansLePrenom('Jean-Paul et Paul (rien) de +', 'Jean-Paul'), '••• et Paul (rien) de +');
-  assert.equal(sansLePrenom('A perdu un a', 'A'), 'A perdu un a');
+const JOUEURS = ['Léa', 'Hugo', 'Ana', 'Zoé'].map((name) => ({ id: name, name }));
+const manchePerso = (inities) => ({
+  id: 'perso-x-1', type: 'qcm', reponses: ['Léa', 'Hugo', 'Ana', 'Zoé'], bonne: 0, inities,
+});
+const jouer = (manche, reponses, joueurs = JOUEURS) => resoudreManche({
+  manche, reponses, joueurs, scores: {}, dureeMs: 15000, finale: false, persona: 'classique',
+});
+
+test('qui connaît déjà l’histoire marque la moyenne des autres', () => {
+  const bon = { valeur: 0, elapsedMs: 0 };
+  const rate = { valeur: 1, elapsedMs: 0 };
+  const { detail } = jouer(manchePerso(['lea ', 'Hugo']), {
+    Léa: { ...bon, joker: 'double' }, Hugo: rate, Ana: bon, Zoé: rate,
+  });
+  assert.equal(detail.Ana.points, 1000);
+  assert.equal(detail.Zoé.points, 0);
+  // Juste ou faux, vite ou non : la moyenne d'Ana et de Zoé. Et le joker revient.
+  assert.equal(detail.Léa.points, 500);
+  assert.equal(detail.Hugo.points, 500);
+  assert.ok(detail.Léa.connue && detail.Léa.jokerRendu && !detail.Léa.correct);
+
+  // Un auteur sans prénom, reconnu par son appareil.
+  assert.equal(jouer(manchePerso(), { Léa: { ...bon, connue: true }, Ana: bon, Zoé: rate }).detail.Léa.points, 500);
+  // Absent, il ne marque rien. Tous au courant, personne non plus. Seul, on compte normalement.
+  assert.equal(jouer(manchePerso(['Léa']), { Ana: bon }).detail.Léa.points, 0);
+  assert.equal(jouer(manchePerso(['Léa']), { Léa: bon }).detail.Léa.points, 0);
+  assert.equal(jouer(manchePerso(['Léa']), { Léa: bon }, [JOUEURS[0]]).detail.Léa.points, 1000);
+  // Hors d'un quiz perso, un appareil qui se déclare au courant n'y gagne rien.
+  assert.equal(jouer({ ...manchePerso(), id: 'q1' }, { Léa: { ...bon, connue: true }, Ana: rate }).detail.Léa.points, 1000);
+});
+
+test('raconter beaucoup d’histoires n’avantage ni ne pénalise', () => {
+  // Quatre joueurs aussi doués, et Léa a écrit la moitié des anecdotes.
+  let graine = 7;
+  const hasard = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
+  const totaux = { Léa: 0, Hugo: 0, Ana: 0, Zoé: 0 };
+  const N = 20000;
+  for (let i = 0; i < N; i += 1) {
+    const reponses = Object.fromEntries(JOUEURS.map((j) => [j.id, {
+      valeur: hasard() < 0.4 ? 0 : 1, elapsedMs: hasard() * 15000,
+    }]));
+    if (i % 2) reponses.Léa = { valeur: 0, elapsedMs: 0 };     // elle sait, et répond aussitôt
+    const { detail } = jouer(manchePerso(i % 2 ? ['Léa'] : []), reponses);
+    for (const j of JOUEURS) totaux[j.id] += detail[j.id].points / N;
+  }
+  const autres = (totaux.Hugo + totaux.Ana + totaux.Zoé) / 3;
+  assert.ok(Math.abs(totaux.Léa - autres) / autres < 0.03, JSON.stringify(totaux));
+});
+
+test('ceux qui savent : le sujet, l’auteur, l’organisateur, et jamais annoncés avant', () => {
+  const quiz = {
+    pack: RECOLTE.pack, organisateur: 'Zoé', lu: true, expire: RECOLTE.expire,
+    personnes: ['Léa', 'Hugo', 'Ana', 'Zoé'].map((nom) => ({ id: nom, nom })),
+    anecdotes: [{ id: 'abc', sur: 'Léa', texte: HISTOIRE, auteur: 'Hugo', question: { texte: 'Un gâteau oublié.' } }],
+  };
+  const jeu = versLeJeu(quiz);
+  assert.deepEqual(versLeJeu({ ...quiz, lu: undefined }).questions[0].inities, ['Léa', 'Hugo']);
+  assert.deepEqual(jeu.questions[0].inities, ['Léa', 'Hugo', 'Zoé']);
+  oublierLesPacks();
+  ajouterQuestions(jeu.questions);
+  const questions = tirerQuestions({ nombre: 1, sources: [quiz.pack] });
+  oublierLesPacks();
+  const regie = creerRegie({ questions });
+  let t = 1000;
+  regie.lancer(t, JOUEURS);
+  const { bonne } = questions[0];
+  let repondu = false;
+  for (let i = 0; i < 200 && regie.etatPublic(JOUEURS).phase !== 'revelation'; i += 1) {
+    t += 500;
+    const etat = regie.etatPublic(JOUEURS);
+    assert.ok(!JSON.stringify(etat).includes('inities'));
+    const envoi = !repondu && etat.phase === 'manche' && t > etat.reponsesAt
+      ? JOUEURS.map((j) => ({ playerId: j.id, round: etat.manche, reponse: j.id === 'Ana' ? bonne : (bonne + 1) % 4, elapsedMs: 0 })) : [];
+    if (envoi.length) { repondu = true; regie.encaisser(envoi); }
+    regie.avancer(t, JOUEURS);
+  }
+  const { detail } = regie.etatPublic(JOUEURS).resultat;
+  assert.deepEqual(JOUEURS.map((j) => Boolean(detail[j.id].connue)), [true, true, false, true]);
+  assert.ok(detail.Ana.points > 0 && JOUEURS.every((j) => detail[j.id].points === detail.Ana.points));
+
+  const boite = new Map([['quizroom.anecdotes', JSON.stringify([{ numero: 'abc' }])]]);
+  globalThis.localStorage = { getItem: (k) => boite.get(k) ?? null, setItem: (k, v) => boite.set(k, v) };
+  try {
+    assert.equal(dejaLue(jeu.questions[0].id), true);
+    assert.equal(dejaLue(`${quiz.pack}-zzz`), false);
+    assert.equal(dejaLue('geo-abc'), false);
+    // L'appareil de l'organisateur garde les questions : cela ne dit pas qu'il a lu.
+    boite.set('quizroom.anecdotes', '[]');
+    installerLePerso({ ...jeu, lu: false });
+    assert.equal(dejaLue(jeu.questions[0].id), false);
+    installerLePerso(jeu);
+    assert.equal(dejaLue(jeu.questions[0].id), true);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('« cette personne » remplace le prénom, sans toucher aux autres mots', () => {
+  const cas = [
+    ['😀 Lea et LÉA, le chien de Léa !', 'Léa', '😀 cette personne et cette personne, le chien de cette personne !'],
+    ['Ana a ri. Ana a dansé.', 'Ana', 'Cette personne a ri. Cette personne a dansé.'],
+    ['L’anniversaire d’Ana, une banane, Anaïs', 'Ana', 'L’anniversaire de cette personne, une banane, Anaïs'],
+    ["Je crois qu'Ana dort", 'Ana', 'Je crois que cette personne dort'],
+    ['Léa M. dort. Léa aussi.', 'Léa M.', 'Cette personne dort. Cette personne aussi.'],
+    ['Jean-Paul et Paul (rien) de +', 'Jean-Paul', 'Cette personne et Paul (rien) de +'],
+    ['Il a perdu ses clés, puis il a ri', 'Tom', 'Cette personne a perdu ses clés, puis il a ri'],
+    ['Ils ont ri', 'Tom', 'Ils ont ri'],
+    ['A perdu un a', 'A', 'A perdu un a'],
+  ];
+  for (const [texte, nom, attendu] of cas) assert.equal(sansLePrenom(texte, nom), attendu);
 });
 
 test('à la révélation, l’animateur ne réclame pas des clips qui n’existent pas', () => {
