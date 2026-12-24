@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8f0f36">
+<!-- Une page de travail, qui ne dit rien sans son lien : pas pour les moteurs. -->
+<meta name="robots" content="noindex">
+<!-- La clé vit dans l'adresse : aucun lien suivi d'ici ne doit l'emporter. -->
+<meta name="referrer" content="no-referrer">
+
+<title>Raconte une anecdote | Quiz entre amis</title>
+<meta name="description" content="Dépose une anecdote pour un quiz entre amis.">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quiz entre amis">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Tu as une anecdote à raconter ?">
+<meta property="og:description" content="On prépare un quiz sur des gens que tu connais. Une minute suffit, rien à installer.">
+<meta property="og:image" content="https://www.quizentreamis.fr/og.png">
+
+<link rel="icon" href="/jouer/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/jouer/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="preload" href="/jouer/polices/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/jouer/polices/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/quiz-perso/perso.css">
+</head>
+
+<body>
+
+<header class="entete">
+  <div class="enveloppe">
+    <a class="marque" href="/">Quiz entre amis</a>
+  </div>
+</header>
+
+<main class="texte">
+  <div class="enveloppe">
+
+    <h1 id="titre">Raconte une anecdote</h1>
+    <p id="chapo" class="chapo">Un instant…</p>
+    <noscript><p>Cette page a besoin de JavaScript pour envoyer ton anecdote.</p></noscript>
+
+    <form id="depot" class="formulaire" hidden>
+      <fieldset id="choix" class="champ choix">
+        <legend>De qui parles-tu ?</legend>
+        <div id="personnes" class="personnes"></div>
+        <p id="equilibre" class="aide"></p>
+      </fieldset>
+      <div class="champ">
+        <label for="texte">Ton anecdote</label>
+        <textarea id="texte" rows="5" minlength="10" maxlength="300" required></textarea>
+        <p class="aide"><span id="compte">0</span> / 300. Une histoire vraie, courte, avec un détail précis.</p>
+      </div>
+      <div class="champ">
+        <label for="auteur">Ton prénom</label>
+        <input id="auteur" type="text" maxlength="30" autocomplete="given-name" placeholder="Facultatif">
+        <p class="aide">Affiché avec l’anecdote pendant le jeu.</p>
+      </div>
+      <!-- Le pot de miel : invisible, et aucun humain ne le remplit. -->
+      <div class="pot-de-miel" aria-hidden="true">
+        <label for="site">Ne remplis pas ce champ</label>
+        <input id="site" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <button class="bouton bouton-primaire" type="submit">Envoyer</button>
+    </form>
+
+    <section id="miennes" class="bloc" hidden>
+      <h2>Ce que tu as envoyé</h2>
+      <div id="liste" class="pile"></div>
+    </section>
+
+    <div id="regles" class="encadre" hidden>
+      <h3>Avant d’envoyer</h3>
+      <p>Reste bienveillant : rien d’intime, rien sur la santé, la religion, la politique ou la sexualité, rien qui puisse blesser.</p>
+      <p><span id="lecteur"></span> Tout est effacé du site <span id="fin"></span>. Une demande de retrait ? <a href="/contact">Écris-nous</a>.</p>
+    </div>
+
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+  </div>
+</main>
+
+<footer>
+  <div class="enveloppe">
+    <span>© Quiz entre amis</span>
+    <a href="/">Accueil</a>
+    <a href="/confidentialite">Confidentialité</a>
+    <a href="/contact">Nous écrire</a>
+  </div>
+</footer>
+
+<script type="module" src="/anecdote/anecdote.js"></script>
+</body>
+</html>

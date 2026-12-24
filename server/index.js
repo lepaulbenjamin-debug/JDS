@@ -3,7 +3,7 @@
 //   npm start        # http://localhost:8080/quiz/
 //
 // Il sert `web/` en statique et expose les mêmes routes que les fonctions de
-// `api/` sur Vercel — salons, packs, comptes, contact. C'est lui qu'on
+// `api/` sur Vercel — salons, packs, comptes, contact, anecdotes. C'est lui qu'on
 // interroge quand on essaie l'application sur un vrai téléphone du réseau
 // local, avant de déployer.
 
@@ -16,6 +16,7 @@ import { handleRoomRequest } from '../lib/rooms.js';
 import { handlePackRequest } from '../lib/packs.js';
 import { handleCompteRequest } from '../lib/comptes.js';
 import { handleContactRequest } from '../lib/contact.js';
+import { handleAnecdotesRequest } from '../lib/anecdotes.js';
 import { enTetesCors, estPreflight } from '../lib/cors.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
@@ -154,6 +155,21 @@ async function handleContact(req, res) {
   return sendJson(res, status, payload);
 }
 
+async function handleAnecdotes(req, res) {
+  let body;
+  try {
+    const raw = await readBody(req);
+    body = raw ? JSON.parse(raw) : {};
+  } catch (error) {
+    return sendJson(res, 400, { error: error.message || 'Corps de requête illisible.' });
+  }
+  const { status, body: payload } = await handleAnecdotesRequest({
+    method: req.method, body, headers: req.headers,
+  });
+  res.setHeader('cache-control', 'private, no-store');
+  return sendJson(res, status, payload);
+}
+
 async function serveStatic(req, res) {
   const url = new URL(req.url, 'http://localhost');
   // En ligne, le jeu vit sous `/jouer/` ; le site lui emprunte ses polices.
@@ -165,7 +181,8 @@ async function serveStatic(req, res) {
   // `web/` tel quel donnerait ici une arborescence qui n'existe nulle part
   // ailleurs — un 404 sur `/` en développement, ou pire, une page qui marche en
   // local et pas en ligne.
-  const racine = requested.startsWith('/quiz') ? ROOT : SITE;
+  // `/quiz/` seul : `/quiz-perso/` ou `/quiz-cosmique/` sont des pages du site.
+  const racine = /^\/quiz(?:\/|$)/.test(requested) ? ROOT : SITE;
   let filePath = join(racine, relative);
 
   if (!filePath.startsWith(racine)) {
@@ -230,6 +247,9 @@ createServer((req, res) => {
   }
   if (req.url?.startsWith('/api/contact')) {
     return handleContact(req, res);
+  }
+  if (req.url?.startsWith('/api/anecdotes')) {
+    return handleAnecdotes(req, res);
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405).end('Méthode non autorisée');

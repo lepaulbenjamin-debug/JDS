@@ -33,6 +33,7 @@ const SHELL = [
   'js/net.js',
   'js/engine.js',
   'js/jokers.js',
+  'js/perso.js',
   'js/emcee.js',
   'js/questions.js',
   'js/ui.js',

@@ -18,6 +18,7 @@
 // il n'y avait aucune raison de toutes les réécrire.
 
 import { TYPES, typeDeManche } from './manches/index.js';
+import { THEME_PERSO } from './perso.js';
 
 export const THEMES = [
   // `surDemande` : ce thème ne sort que s'il est coché. Sans ça, une partie
@@ -4999,6 +5000,9 @@ const poolDe = (themes, types, niveau, sources) => {
     // fil rouge appartient au jeu de base, et le laisser passer ramènerait des
     // questions de la banque dans une soirée qu'on a voulue « pack seul ».
     if (sources?.length && !sources.includes(provenanceDe(q))) return false;
+    // Un quiz personnalisé ne sort que si on l'a demandé : ses anecdotes n'ont
+    // rien à faire dans la partie du lendemain, avec d'autres gens.
+    if (q.theme === THEME_PERSO && !sources?.length) return false;
     if (themes?.length ? !themes.includes(q.theme) : surDemande(q.theme)) return false;
     if (types?.length && !types.includes(q.type ?? 'qcm')) return false;
     // Les questions du fil rouge ne se filtrent jamais : elles portent les
@@ -5106,4 +5110,5 @@ export function themesDisponibles(sources = null) {
   return THEMES.filter((t) => presents.has(t.id));
 }
 
-export const nomDuTheme = (id) => THEMES.find((t) => t.id === id)?.nom ?? id;
+export const nomDuTheme = (id) => (id === THEME_PERSO
+  ? 'Quiz perso' : THEMES.find((t) => t.id === id)?.nom ?? id);

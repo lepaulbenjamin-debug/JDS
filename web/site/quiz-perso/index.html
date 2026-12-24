@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8f0f36">
+<!-- Une page de travail, qui ne dit rien sans son lien : pas pour les moteurs. -->
+<meta name="robots" content="noindex">
+<!-- La clé vit dans l'adresse : aucun lien suivi d'ici ne doit l'emporter. -->
+<meta name="referrer" content="no-referrer">
+
+<title>Un quiz sur vous | Quiz entre amis</title>
+<meta name="description" content="Récolte des anecdotes sur tes proches et fais-en un quiz.">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quiz entre amis">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Un quiz sur les gens que tu connais">
+<meta property="og:description" content="Chacun raconte, tout le monde joue.">
+<meta property="og:image" content="https://www.quizentreamis.fr/og.png">
+
+<link rel="icon" href="/jouer/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/jouer/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="preload" href="/jouer/polices/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/jouer/polices/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/quiz-perso/perso.css">
+</head>
+
+<body>
+
+<header class="entete">
+  <div class="enveloppe">
+    <a class="marque" href="/">Quiz entre amis</a>
+    <nav><a class="bouton bouton-primaire bouton-petit" href="/quiz-perso/">Mes quiz</a></nav>
+  </div>
+</header>
+
+<main class="texte">
+  <div class="enveloppe">
+
+    <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
+
+    <div id="accueil" hidden>
+      <h1>Un quiz sur vous</h1>
+      <p class="chapo">Chacun raconte des anecdotes sur les autres, tu ajoutes les fausses réponses, et tout le monde joue.</p>
+      <form id="creation" class="formulaire">
+        <div class="champ">
+          <label for="noms">Le quiz porte sur</label>
+          <textarea id="noms" class="courte" rows="2" required placeholder="Léa, Hugo, Ana"></textarea>
+          <p class="aide">Les prénoms, séparés par des virgules. Mets tous ceux qui joueront, toi compris, ou une seule personne.</p>
+        </div>
+        <div class="champ">
+          <label for="organisateur">Ton prénom</label>
+          <input id="organisateur" type="text" maxlength="30" required autocomplete="given-name">
+          <p class="aide">Pour que tes proches sachent qui leur demande.</p>
+        </div>
+        <button class="bouton bouton-primaire" type="submit">Créer le lien</button>
+      </form>
+      <section id="mes-quiz" class="bloc" hidden>
+        <h2>Tes quiz</h2>
+        <div id="liste-quiz" class="pile"></div>
+      </section>
+    </div>
+
+    <div id="gestion" hidden>
+      <h1 id="titre"></h1>
+      <p id="etat" class="date"></p>
+
+      <h2>1. Récolte les anecdotes</h2>
+      <p>Envoie ce lien au groupe. Chacun voit le compteur, jamais les anecdotes des autres. <strong id="surprise"></strong></p>
+      <p id="lien-depot" class="lien"></p>
+      <div class="actions">
+        <button id="partager" class="bouton bouton-primaire" type="button">Envoyer le lien</button>
+        <button id="cloturer" class="bouton bouton-second" type="button"></button>
+      </div>
+
+      <h3>Combien d’anecdotes sur chacun ?</h3>
+      <div id="compteur" class="pile"></div>
+      <form id="ajout" class="ligne">
+        <input id="nouveau" type="text" maxlength="30" required autocomplete="off" placeholder="Un prénom de plus" aria-label="Un prénom de plus">
+        <button class="bouton bouton-second" type="submit">Ajouter</button>
+      </form>
+
+      <h2>2. Ajoute les fausses réponses</h2>
+      <p>Trois par anecdote, assez crédibles pour hésiter. Tu peux aussi changer la question.</p>
+      <div id="anecdotes" class="pile"></div>
+      <p id="vide">Aucune anecdote pour l’instant. Elles apparaîtront ici toutes seules.</p>
+
+      <h2>3. Jouez</h2>
+      <p>Lance la partie depuis cet appareil : c’est lui qui garde les questions. Tu connais toutes les réponses : à toi de voir si tu joues ou si tu animes.</p>
+      <button id="jouer" class="bouton bouton-primaire" type="button"></button>
+
+      <div class="encadre">
+        <h3>Garde ta page</h3>
+        <p>Le lien de cette page est ta clé : lui seul permet de lire les anecdotes. Ne le partage pas.</p>
+        <div class="actions">
+          <button id="copier-cle" class="bouton" type="button">Copier mon lien privé</button>
+          <button id="supprimer" class="bouton" type="button">Tout supprimer</button>
+        </div>
+      </div>
+    </div>
+
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+  </div>
+</main>
+
+<footer>
+  <div class="enveloppe">
+    <span>© Quiz entre amis</span>
+    <a href="/">Accueil</a>
+    <a href="/confidentialite">Confidentialité</a>
+    <a href="/contact">Nous écrire</a>
+  </div>
+</footer>
+
+<script type="module" src="/quiz-perso/quiz-perso.js"></script>
+</body>
+</html>

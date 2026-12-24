@@ -1,0 +1,132 @@
+// La page que les proches ouvrent : raconter, envoyer, reprendre si besoin.
+//
+// Elle ne montre que ce qui vient de ce téléphone, et combien d'anecdotes chacun
+// a déjà. Celles des autres sont la surprise du jeu : l'API ne les rend pas ici.
+
+import { $, el, clear } from '/jouer/js/ui.js';
+import {
+  appeler, carnet, dire, pendant, leJour, pourEquilibrer,
+} from '/quiz-perso/commun.js';
+
+const id = location.hash.slice(1);
+const RELEVE_MS = 20000;
+const envois = carnet('quizroom.anecdotes');
+let quiz = null;
+
+const choisie = () => $('#personnes input:checked')?.value ?? null;
+
+/** Les personnes et leur compteur. Le choix en cours survit au rafraîchissement. */
+function rendreLesPersonnes() {
+  const { personnes } = quiz;
+  const garde = personnes.length === 1 ? personnes[0].id : choisie();
+  const avaitLeFocus = document.activeElement?.name === 'sur';
+  clear($('#personnes')).append(...personnes.map((p) => {
+    const bouton = el('input', { type: 'radio', name: 'sur', value: p.id, required: true });
+    bouton.checked = p.id === garde;
+    return el('label', {}, [
+      bouton, el('span', { text: p.nom }),
+      el('span', { class: 'nombre', text: p.nombre, 'aria-label': `${p.nombre} anecdote${p.nombre > 1 ? 's' : ''}` }),
+    ]);
+  }));
+  if (avaitLeFocus) $('#personnes input:checked')?.focus();
+  $('#equilibre').textContent = pourEquilibrer(personnes);
+  $('#choix').hidden = personnes.length === 1;
+}
+
+async function relever() {
+  quiz = await appeler('voir', { id });
+  if (quiz.ouvert) rendreLesPersonnes();
+  else fermer(`La récolte est terminée. ${quiz.organisateur} prépare le quiz !`);
+}
+
+function rendreLesMiennes() {
+  const liste = clear($('#liste'));
+  const miennes = envois.lire().filter((e) => e.id === id);
+  $('#miennes').hidden = !miennes.length;
+  for (const envoi of miennes) {
+    const bouton = el('button', { class: 'bouton bouton-second', type: 'button', text: 'Retirer' });
+    bouton.addEventListener('click', () => pendant(bouton, async () => {
+      try {
+        await appeler('retirer', { id, numero: envoi.numero, retrait: envoi.retrait });
+      } catch (erreur) {
+        if (erreur.status !== 404) throw erreur;      // déjà partie : c'est ce qu'on voulait
+      }
+      envois.retirer((e) => e.numero === envoi.numero);
+      rendreLesMiennes();
+      dire('Anecdote retirée.');
+      await relever();
+    }));
+    liste.append(el('div', { class: 'fiche' }, [
+      el('p', { class: 'recit', text: envoi.texte }),
+      envoi.sur ? el('p', { class: 'auteur', text: `Sur ${envoi.sur}` }) : null,
+      el('div', { class: 'actions' }, bouton),
+    ]));
+  }
+}
+
+function fermer(texte) {
+  $('#depot').hidden = true;
+  $('#chapo').textContent = texte;
+}
+
+async function demarrer() {
+  try {
+    quiz = await appeler('voir', { id });
+  } catch (erreur) {
+    fermer(erreur.status === 404
+      ? 'Ce lien ne mène plus à rien : le quiz a été effacé, ou l’adresse est incomplète.'
+      : erreur.message);
+    return;
+  }
+  const { personnes, organisateur } = quiz;
+  const seule = personnes.length === 1 ? personnes[0].nom : null;
+  $('#titre').textContent = seule ? `Raconte une anecdote sur ${seule}` : 'Raconte des anecdotes sur les autres';
+  $('#lecteur').textContent = `${organisateur} lit les anecdotes, choisit celles du quiz, et les joueurs les découvrent pendant la partie.`;
+  $('#fin').textContent = `le ${leJour(quiz.expire)} au plus tard`;
+  $('#regles').hidden = false;
+  rendreLesMiennes();
+  if (!quiz.ouvert) {
+    fermer(`La récolte est terminée. ${organisateur} prépare le quiz !`);
+    return;
+  }
+  $('#chapo').textContent = seule
+    ? `${organisateur} prépare un quiz sur ${seule}. Raconte une histoire vraie, elle deviendra une question. Tu peux en envoyer plusieurs. N’en parle pas à ${seule} : c’est peut-être une surprise.`
+    : `${organisateur} prépare un quiz sur vous tous. Raconte des histoires vraies, elles deviendront des questions. Personne d’autre que ${organisateur} ne les lit avant la partie.`;
+  $('#texte').placeholder = seule ? `Le jour où ${seule}…` : 'Le jour où…';
+  rendreLesPersonnes();
+  $('#depot').hidden = false;
+  // Le compteur bouge pendant qu'on écrit : les autres racontent aussi.
+  setInterval(() => { if (!document.hidden && quiz.ouvert) relever().catch(() => {}); }, RELEVE_MS);
+}
+
+const compter = () => { $('#compte').textContent = $('#texte').value.length; };
+$('#texte').addEventListener('input', compter);
+
+$('#depot').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#depot button[type=submit]'), async () => {
+    const texte = $('#texte').value.trim();
+    const sur = choisie();
+    try {
+      const { numero, retrait } = await appeler('deposer', {
+        id, sur, texte, auteur: $('#auteur').value, site: $('#site').value,
+      });
+      if (numero) {
+        const nom = quiz.personnes.length > 1 ? quiz.personnes.find((p) => p.id === sur)?.nom : null;
+        envois.ajouter({ id, numero, retrait, texte, sur: nom, expire: quiz.expire });
+      }
+    } catch (erreur) {
+      if (erreur.status === 409) fermer(erreur.message);
+      throw erreur;
+    }
+    $('#texte').value = '';
+    compter();
+    rendreLesMiennes();
+    dire('Merci, c’est envoyé ! Tu peux en raconter une autre.');
+    await relever();
+  });
+});
+
+// Un second lien ouvert dans le même onglet ne change que l'ancre.
+window.addEventListener('hashchange', () => location.reload());
+demarrer();

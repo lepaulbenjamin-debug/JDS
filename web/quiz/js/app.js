@@ -20,6 +20,7 @@ import {
 } from './questions.js';
 import * as packs from './packs.js';
 import * as achats from './achats.js';
+import { estPerso, persoInstalles, questionsPerso, MANCHES_MAX } from './perso.js';
 import {
   PERSONAS, voix, sons, clipsDAnnonce, chargerLesClips, declarerLesClipsDesPacks,
   dureeDuClip, dureeDeLaReplique,
@@ -1713,7 +1714,7 @@ function rendreReglages() {
   // « Cinéma & séries », qui en compte déjà vingt-trois — une soirée manga
   // tombait donc à une question sur deux. Le bloc reste caché tant qu'aucun
   // pack n'est installé : une seule pastille « Jeu de base » n'apprend rien.
-  const installes = packs.packsInstalles();
+  const installes = [...packs.packsInstalles(), ...persoInstalles()];
   $('#bloc-packs').hidden = installes.length === 0;
   if (installes.length) {
     const sources = clear($('#choix-sources'));
@@ -1743,6 +1744,11 @@ function rendreReglages() {
     $('#note-sources').textContent = seulsPacks
       ? 'Le jeu de base est écarté, fil rouge compris : la partie ne tirera que dans ces packs.'
       : 'Cocher un pack seul donne une soirée entièrement consacrée à ce pack.';
+    if (reglages.sources.some(estPerso)) {
+      $('#note-sources').textContent += ' Le 50/50 n’existe pas dans un quiz perso.';
+    } else if (!reglages.sources.length && installes.some((p) => estPerso(p.id))) {
+      $('#note-sources').textContent += ' Un quiz perso ne sort que si on le coche.';
+    }
   }
 
   const modes = clear($('#choix-mode'));
@@ -1806,7 +1812,11 @@ function rendreReglages() {
   reglages.nombre = Math.min(reglages.nombre, dispo);
 
   const nombres = clear($('#choix-nombre'));
-  for (const n of [8, 12, 16, 20]) {
+  // Un quiz perso a rarement un compte rond : on propose aussi de tout jouer.
+  const paliers = !enDJ && reglages.sources.some(estPerso)
+    ? [...[8, 12, 16].filter((n) => n < dispo), Math.min(dispo, MANCHES_MAX)]
+    : [8, 12, 16, 20];
+  for (const n of paliers) {
     if (n > dispo && n !== 8) continue;
     nombres.append(el('button', {
       class: `chip${reglages.nombre === n ? ' est-actif' : ''}`,
@@ -2328,7 +2338,10 @@ function construireRegie(questions, fil, dj = null) {
       dureeMs: reglages.dureeMs,
       persona: reglages.persona,
       themes: reglages.themes,
-      jokers: reglages.jokers,
+      // Le 50/50 se calcule sur chaque pupitre, à partir de sa propre banque :
+      // un quiz perso n'est que sur l'appareil de l'organisateur.
+      jokers: questions.some((q) => estPerso(q.id))
+        ? reglages.jokers.filter((j) => j !== 'cinquante') : reglages.jokers,
       fil,
       // Le moteur ne connaît pas les fichiers audio : c'est ici qu'on lui dit
       // combien de temps il faut pour lire la réponse et son explication, sans
@@ -2345,6 +2358,8 @@ function construireRegie(questions, fil, dj = null) {
       dureeLecture: (question) => dureeDuClip(`question/${question.id}`),
       dureeRevelation: (question, resultat) => {
         const lu = dureeDuClip(`reponse/${question.id}`) + dureeDuClip(`note/${question.id}`);
+        // Une anecdote ne s'entend pas, elle se lit : le temps de la lire.
+        if (estPerso(question.id)) return ((question.note ?? '').length / 15 + RESPIRATION_S) * 1000;
         if (!lu) return 0;                       // pas de clips : le plancher suffit
         const commente = dureeDeLaReplique(reglages.persona, resultat?.commentaireCle);
         const marquant = dureeDeLaReplique(reglages.persona, resultat?.evenements?.[0]?.cle);
@@ -2365,7 +2380,10 @@ function tirerLaPartie(mode = reglages.mode) {
       questions: Array.from({ length: reglages.nombre }, (_, i) => type.preparer({ id: `dj-${i + 1}` })),
     };
   }
-  const fil = reglages.avecFil
+  // Sans le jeu de base, pas de fil rouge : aucun de ses indices ne sortirait, et
+  // la table chercherait un mot qui n'est nulle part.
+  const avecFil = reglages.avecFil && (!reglages.sources.length || reglages.sources.includes('base'));
+  const fil = avecFil
     ? FILS_ROUGES[Math.floor(Math.random() * FILS_ROUGES.length)] ?? null
     : null;
   const questions = tirerQuestions({
@@ -2757,6 +2775,7 @@ function brancher() {
   // Les packs déjà téléchargés sont disponibles immédiatement, avant même que
   // le réseau réponde : c'est tout l'intérêt de les garder en local.
   ajouterQuestions(packs.questionsInstallees());
+  ajouterQuestions(questionsPerso());
 
   // Le chargement de la banque D'ABORD, la synchronisation des packs ensuite.
   // L'ordre n'est pas cosmétique : c'est le chargement qui fixe la voix
@@ -2846,6 +2865,14 @@ function brancher() {
   const theme = demande.get('theme');
   if (THEMES.some((t) => t.id === theme)) reglages.themes = [theme];
   if (demande.get('mode') === 'dj') reglages.mode = 'dj';
+  // « Jouer » depuis la page d'un quiz personnalisé : ses questions, seules et
+  // toutes, sinon les anecdotes se perdraient dans la culture générale.
+  const perso = persoInstalles().find((q) => q.id === demande.get('perso'));
+  if (perso) {
+    reglages.sources = [perso.id];
+    reglages.nombre = Math.min(perso.nombre, MANCHES_MAX);
+    toast(`${perso.nom} : c’est prêt, crée la partie.`);
+  }
 }
 
 /**

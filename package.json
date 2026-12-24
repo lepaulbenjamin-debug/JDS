@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "check:quiz": "node --test scripts/check-quiz.mjs",
     "voix:echantillons": "node scripts/echantillons-voix.mjs",
+    "check:perso": "node --test scripts/check-perso.mjs",
     "build:ios": "node scripts/build-ios.mjs",
     "ios:add": "cap add ios",
     "ios:sync": "npm run build:ios && cap sync ios",
