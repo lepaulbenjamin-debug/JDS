@@ -40,11 +40,12 @@
   <div class="enveloppe">
 
     <h1>Confidentialité</h1>
-    <p class="date">Dernière mise à jour : 23 décembre 2026</p>
+    <p class="date">Dernière mise à jour : 24 décembre 2026</p>
 
     <div class="resume">
       <p><strong>En bref.</strong> On peut jouer sans donner quoi que ce soit : aucun compte n’est demandé pour créer une partie ou en rejoindre une. Il n’y a ni publicité, ni pistage, ni cookie, ni revente de données — nulle part, jamais.</p>
       <p>Si vous créez un compte, il garde votre adresse, un prénom d’affichage et vos statistiques de jeu. Vous pouvez tout effacer depuis l’application, en deux taps, et l’effacement est réel.</p>
+      <p>Si vous participez à un quiz personnalisé, les prénoms et les anecdotes sont gardés soixante jours au plus, puis effacés.</p>
     </div>
 
     <h2>1. Jouer sans compte</h2>
@@ -57,6 +58,19 @@
     <h3>Sur le relais, le temps d’une partie</h3>
     <p>Pour que les téléphones d’une même table se parlent, un serveur garde l’état de la partie en cours : le code du salon, les prénoms affichés, les réponses envoyées et les scores. Rien d’autre — ni adresse, ni identifiant publicitaire, ni contenu de votre téléphone.</p>
     <p><strong>Ces données s’effacent automatiquement trois heures après la dernière action de la partie.</strong> Il n’y a rien à demander, et nous ne les consultons pas.</p>
+
+    <h3 id="quiz-perso">Les quiz personnalisés</h3>
+    <p>Sur le site, un organisateur peut créer un quiz sur une ou plusieurs personnes et envoyer un lien à ses proches, qui y déposent des anecdotes. Nous conservons alors :</p>
+    <ul>
+      <li>le prénom de l’organisateur et ceux des personnes dont parle le quiz ;</li>
+      <li>les anecdotes, leur date d’envoi et, s’il est donné, le prénom de leur auteur ;</li>
+      <li>les questions et les réponses que l’organisateur en tire ;</li>
+      <li>des clés d’accès, sous forme d’empreinte seulement ;</li>
+      <li>pendant une heure, un compteur d’envois rattaché à une empreinte de l’adresse IP, pour empêcher les abus.</li>
+    </ul>
+    <p><strong>Tout s’efface soixante jours après la création du quiz</strong>, sans prolongation possible, ou plus tôt si l’organisateur le supprime. Le compteur d’envois, lui, disparaît au bout d’une heure.</p>
+    <p>Le lien de dépôt permet de voir les prénoms et le nombre d’anecdotes de chacun, jamais leur contenu. L’organisateur, avec son lien privé, est le seul à pouvoir toutes les lire avant la partie. Les joueurs découvrent pendant le jeu celles qu’il a retenues : elles passent alors par le relais, comme le reste de la partie. Une copie des questions reste sur l’appareil de l’organisateur jusqu’à la même échéance, et l’appareil de chaque auteur garde ses propres envois pour lui permettre de les retirer.</p>
+    <p><strong>Une anecdote parle de vous et vous n’en voulez pas ?</strong> Son auteur peut la retirer depuis l’appareil qui l’a envoyée, et l’organisateur peut retirer une anecdote, une personne ou le quiz entier. Vous pouvez aussi <a href="/contact">nous écrire</a> en précisant les prénoms et, si possible, le lien reçu. N’y déposez rien d’intime, ni rien sur la santé, la religion, la politique ou la sexualité de quelqu’un.</p>
 
     <h3>Les journaux techniques</h3>
     <p>Comme tout site, notre hébergeur enregistre les requêtes reçues — adresse IP, date, page demandée — pour faire fonctionner le service, le protéger des abus et diagnostiquer les pannes. Ces journaux sont conservés quelques jours et ne servent à rien d’autre. Nous n’y ajoutons aucun outil de mesure d’audience.</p>
@@ -118,13 +132,13 @@
     </ul>
 
     <h2>4. Sur quelle base légale</h2>
-    <p>Faire fonctionner le jeu et le compte que vous avez demandé relève de l’exécution du service (article 6.1.b du RGPD). Protéger le service des abus — la limite de cinq demandes de code par heure et par adresse, par exemple — relève de notre intérêt légitime (article 6.1.f). Nous ne traitons aucune donnée sensible, et nous ne demandons jamais votre consentement pour de la publicité, puisqu’il n’y en a pas.</p>
+    <p>Faire fonctionner le jeu et le compte que vous avez demandé relève de l’exécution du service (article 6.1.b du RGPD). Protéger le service des abus — la limite de cinq demandes de code par heure et par adresse, par exemple — relève de notre intérêt légitime (article 6.1.f). Conserver, le temps d’un quiz personnalisé, les anecdotes qui parlent d’autres personnes relève aussi de l’intérêt légitime : celui des participants à préparer un jeu entre proches, avec une durée courte et un droit de retrait. Nous ne demandons aucune donnée sensible, et nous ne demandons jamais votre consentement pour de la publicité, puisqu’il n’y en a pas.</p>
 
     <h2>5. Qui d’autre y a accès</h2>
     <p>Personne, en dehors des prestataires techniques qui font tourner le service. Chacun ne voit que ce dont il a besoin :</p>
     <ul>
       <li><strong>Vercel</strong> — héberge le site et le relais de parties ;</li>
-      <li><strong>Upstash</strong> — la base de données qui garde les parties en cours et les comptes ;</li>
+      <li><strong>Upstash</strong> — la base de données qui garde les parties en cours, les comptes et les quiz personnalisés ;</li>
       <li><strong>Resend</strong> — expédie le courriel qui contient votre code de connexion, et les messages envoyés depuis le formulaire de contact ; il voit donc votre adresse ;</li>
       <li><strong>Apple</strong> et <strong>Google</strong> — uniquement si vous choisissez de vous connecter par eux. Ils nous transmettent un identifiant et, selon votre choix, une adresse. Apple permet d’ailleurs de masquer la vôtre, et le jeu fonctionne très bien ainsi ;</li>
       <li><strong>Apple</strong> et <strong>Google</strong> encore, pour les achats intégrés, qui sont encaissés par l’App Store ou Google Play et non par nous.</li>
@@ -133,6 +147,7 @@
 
     <h2>6. Combien de temps</h2>
     <ul>
+      <li>un quiz personnalisé et ses anecdotes : <strong>soixante jours</strong> après sa création, au plus ;</li>
       <li>les parties en cours sur le relais : <strong>trois heures</strong> après la dernière action ;</li>
       <li>un code de connexion : <strong>quinze minutes</strong>, ou trois tentatives ratées, selon ce qui arrive en premier ;</li>
       <li>une session ouverte : jusqu’à sa déconnexion, et au plus <strong>treize mois</strong> ;</li>
@@ -142,9 +157,9 @@
     <h2>7. Vos droits</h2>
     <p>Vous pouvez consulter, corriger, emporter ou effacer vos données. En pratique :</p>
     <ul>
-      <li><strong>consulter</strong> — l’écran « Mon compte » affiche tout ce que nous gardons : c’est la même chose, il n’y a pas de seconde base cachée ;</li>
+      <li><strong>consulter</strong> — l’écran « Mon compte » affiche tout ce que nous gardons de votre compte : c’est la même chose, il n’y a pas de seconde base cachée ;</li>
       <li><strong>corriger</strong> — le prénom d’affichage se change depuis ce même écran ;</li>
-      <li><strong>effacer</strong> — voir l’encadré ci-dessous ;</li>
+      <li><strong>effacer</strong> — voir l’encadré ci-dessous, et <a href="#quiz-perso">plus haut</a> pour une anecdote ;</li>
       <li><strong>emporter</strong> — écrivez-nous et nous vous envoyons vos données dans un fichier lisible.</li>
     </ul>
 
