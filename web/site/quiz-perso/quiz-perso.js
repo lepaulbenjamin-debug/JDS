@@ -2,7 +2,8 @@
 //
 // Sa clé est dans l'ancre de l'adresse (`#identifiant.clé`), que le navigateur
 // n'envoie jamais au serveur. Elle est aussi notée sur cet appareil, pour
-// retrouver ses quiz sans avoir gardé le lien.
+// retrouver ses quiz sans avoir gardé le lien. Rangé dans un compte, un quiz
+// s'ouvre aussi sans clé, depuis n'importe quel appareil connecté.
 
 import { $, el, clear } from '/jouer/js/ui.js';
 import {
@@ -19,7 +20,13 @@ const RELEVE_MS = 15000;
 
 const [id, cle] = location.hash.slice(1).split('.');
 const mesQuiz = carnet('quizroom.perso.mes-quiz');
-const gerer = (action, donnees) => appeler(action, { id, cle, ...donnees });
+const gerer = (action, donnees) => appeler(action, { id, cle, ...donnees }, jeton);
+// Le jeton que le jeu a rangé ici, sur le même site. La page de dépôt, elle, ne
+// l'envoie jamais : qui raconte une anecdote peut rester anonyme.
+const jeton = (() => {
+  try { return localStorage.getItem('quizroom.jeton') ?? ''; } catch { return ''; }
+})();
+const nomPour = (noms) => `Quiz sur ${noms.join(', ')}`;
 
 let quiz = null;
 let aDeviner = null;                       // la façon de jouer des fiches affichées
@@ -29,13 +36,30 @@ const enCours = new Set();                 // celles qu'on a commencé à rempli
 
 /* --- L'accueil ------------------------------------------------------------- */
 
-function rendreAccueil() {
-  $('#accueil').hidden = false;
-  const connus = mesQuiz.lire();
+function rendreMesQuiz(duCompte = []) {
+  const ici = mesQuiz.lire();
+  const ailleurs = duCompte.filter((q) => !ici.some((i) => i.id === q.id))
+    .map((q) => ({ id: q.id, nom: nomPour(q.personnes) }));
+  const connus = [...ici, ...ailleurs];
   $('#mes-quiz').hidden = !connus.length;
   clear($('#liste-quiz')).append(...connus.map((q) => el('a', {
-    class: 'bouton bouton-second', href: `#${q.id}.${q.cle}`, text: q.nom,
+    class: 'bouton bouton-second', href: `#${q.id}${q.cle ? `.${q.cle}` : ''}`, text: q.nom,
   })));
+}
+
+async function rendreAccueil() {
+  $('#accueil').hidden = false;
+  rendreMesQuiz();
+  let connecte = Boolean(jeton);
+  if (connecte) {
+    try {
+      rendreMesQuiz((await appeler('miens', {}, jeton)).quiz);
+    } catch (erreur) {
+      if (erreur.status === 401) connecte = false;
+      else dire(erreur.message);
+    }
+  }
+  $('#compte-absent').hidden = connecte;
 }
 
 $('#creation').addEventListener('submit', (evenement) => {
@@ -290,17 +314,27 @@ function brancherLaGestion() {
 }
 
 async function demarrer() {
-  if (!id || !cle) { rendreAccueil(); return; }
+  if (!id) { rendreAccueil(); return; }
   try {
     await relever();
   } catch (erreur) {
     if (erreur.status === 404) mesQuiz.retirer((q) => q.id === id);
     rendreAccueil();
-    dire(erreur.message);
+    dire(erreur.status === 403 && !cle ? 'Connecte-toi au compte qui a ce quiz, ou ouvre ton lien privé.' : erreur.message);
     return;
   }
-  mesQuiz.retirer((q) => q.id === id);
-  mesQuiz.ajouter({ id, cle, nom: `Quiz sur ${quiz.personnes.map((p) => p.nom).join(', ')}`, expire: quiz.expire });
+  if (cle) {
+    mesQuiz.retirer((q) => q.id === id);
+    mesQuiz.ajouter({ id, cle, nom: nomPour(quiz.personnes.map((p) => p.nom)), expire: quiz.expire });
+  }
+  // Connecté : le quiz rejoint le compte tout seul, à sa création comme plus tard.
+  let dansMonCompte = !cle;
+  if (cle && jeton) {
+    dansMonCompte = await gerer('ranger').then(() => true, () => false);
+  }
+  $('#dans-le-compte').hidden = !dansMonCompte;
+  $('#hors-compte').hidden = dansMonCompte;
+  $('#copier-cle').hidden = !cle;
   brancherLaGestion();
   $('#gestion').hidden = false;
 }

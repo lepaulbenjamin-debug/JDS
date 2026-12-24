@@ -1152,6 +1152,9 @@ async function rendreCompte() {
 
   if (!connecte) return;
 
+  // Une page du site : dans l'application, elle s'ouvrirait ailleurs, sans session.
+  $('#compte-quiz').hidden = Boolean(globalThis.QUIZ_RELAIS);
+
   const vue = await comptes.rafraichir().catch(() => null);
   if (!vue) return;
 
@@ -2790,7 +2793,7 @@ function brancher() {
 
   $('#btn-compte-supprimer').addEventListener('click', async () => {
     const sur = await confirmDialog(
-      `Supprimer ton compte efface ton historique, tes statistiques et le lien vers tes achats, définitivement. Les packs achetés restent restaurables depuis ${achats.nomBoutique()}. Continuer ?`,
+      `Supprimer ton compte efface ton historique, tes statistiques et le lien vers tes achats, définitivement. Les packs achetés restent restaurables depuis ${achats.nomBoutique()}. Tes quiz personnalisés ne s’ouvriront plus que par leur lien privé. Continuer ?`,
       { okLabel: 'Supprimer', danger: true },
     );
     if (!sur) return;
@@ -2973,6 +2976,7 @@ function brancher() {
   const theme = demande.get('theme');
   if (THEMES.some((t) => t.id === theme)) reglages.themes = [theme];
   if (demande.get('mode') === 'dj') reglages.mode = 'dj';
+  if (demande.has('compte')) queueMicrotask(() => $('#btn-compte').click());
   // « Jouer » depuis la page d'un quiz personnalisé : ses questions, seules et
   // toutes, sinon les anecdotes se perdraient dans la culture générale.
   const perso = persoInstalles().find((q) => q.id === demande.get('perso'));

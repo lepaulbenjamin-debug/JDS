@@ -265,6 +265,11 @@ if (/\/jouer$/.test(location.pathname)) location.replace(location.pathname + '/'
       <h3 class="section-title">Entre amis</h3>
       <p class="muted small">Les gens avec qui tu as joué, et qui ont un compte eux aussi. Rien à demander, rien à accepter : une partie jouée ensemble suffit. À droite, leurs victoires sur vos parties communes.</p>
       <div id="compte-amis" class="classement"></div>
+      <div id="compte-quiz" hidden>
+        <h3 class="section-title">Mes quiz personnalisés</h3>
+        <p class="muted small">Les anecdotes que tu récoltes sur tes proches, et les quiz que tu en fais.</p>
+        <a class="btn btn-ghost btn-block" href="/quiz-perso/">Ouvrir mes quiz</a>
+      </div>
       <h3 class="section-title">Mes dernières parties</h3>
       <div id="compte-parties" class="stack"></div>
       <!-- En fin de page, et non dans une barre collante : ces deux actions-là

@@ -12,6 +12,7 @@ import * as nodeFs from 'node:fs';
 import {
   handleAnecdotesRequest, ANECDOTES_MAX, ANECDOTE_MAX, PERSONNES_MAX, DUREE_JOURS, REPONSE_MAX,
 } from '../lib/anecdotes.js';
+import { demanderUnCode, ouvrirParCode, handleCompteRequest } from '../lib/comptes.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
   sansLePrenom, estPrete, dejaLue, prenomsDe,
@@ -144,6 +145,57 @@ test('l’organisateur qui lit le dit, et lui seul peut le dire', async () => {
   await refuse(403, 'lire', { id });
   await reussi('lire', { id, cle });
   assert.equal((await reussi('gerer', { id, cle })).lu, true);
+});
+
+test('un quiz rangé dans un compte s’ouvre sans son lien, et pour ce compte seul', async () => {
+  const session = async (email) => {
+    let code;
+    await demanderUnCode(email, (_, c) => { code = c; return {}; });
+    return (await ouvrirParCode(email, code)).jeton;
+  };
+  const avec = async (jeton, action, donnees = {}) => handleAnecdotesRequest({
+    method: 'POST', body: { action, ...donnees }, headers: jeton ? { authorization: `Bearer ${jeton}` } : {},
+  });
+  const [moi, telephone, autre] = [await session('a@example.com'), await session('a@example.com'), await session('b@example.com')];
+  const { id, cle } = await creer('Léa', 'Ana');
+
+  // Connecté ne suffit pas : il faut d'abord la clé.
+  assert.equal((await avec(moi, 'gerer', { id })).status, 403);
+  assert.equal((await avec(moi, 'ranger', { id })).status, 403);
+  assert.equal((await avec('', 'ranger', { id, cle })).status, 401);
+  assert.equal((await avec('', 'miens')).status, 401);
+  assert.equal((await avec(moi, 'ranger', { id, cle })).status, 200);
+  assert.equal((await avec(moi, 'ranger', { id, cle })).status, 200);
+
+  // Un autre appareil du même compte, sans la clé.
+  assert.deepEqual((await avec(telephone, 'miens')).body.quiz.map((q) => [q.id, q.personnes]), [[id, ['Léa', 'Ana']]]);
+  const vu = await avec(telephone, 'gerer', { id });
+  assert.equal(vu.status, 200);
+  assert.equal(vu.body.range, true);
+  assert.ok(!('compte' in vu.body) && !('cle' in vu.body));
+  await reussi('gerer', { id, cle });
+
+  // Personne d'autre, et un jeton glissé dans le corps ne compte pas.
+  assert.equal((await avec(autre, 'gerer', { id })).status, 403);
+  assert.equal((await avec('faux', 'gerer', { id })).status, 403);
+  await refuse(403, 'gerer', { id, session: moi, jeton: moi });
+  assert.equal((await avec(autre, 'ranger', { id, cle })).status, 409);
+  assert.deepEqual((await avec(autre, 'miens')).body.quiz, []);
+  assert.ok(!('range' in await reussi('voir', { id })));
+
+  // Fermer la récolte ne sort pas le quiz du compte ; l'effacer, si.
+  assert.equal((await avec(telephone, 'ouvrir', { id, ouvert: false })).status, 200);
+  assert.equal((await avec(telephone, 'miens')).body.quiz.length, 1);
+  assert.equal((await avec(telephone, 'supprimer', { id })).status, 200);
+  assert.deepEqual((await avec(moi, 'miens')).body.quiz, []);
+
+  // Le compte parti, le lien privé marche encore, et peut rejoindre un compte neuf.
+  const second = await creer('Léa', 'Ana');
+  await avec(moi, 'ranger', { id: second.id, cle: second.cle });
+  await handleCompteRequest({ method: 'POST', query: { action: 'supprimer' }, headers: { authorization: `Bearer ${moi}` } });
+  assert.equal((await avec(moi, 'gerer', { id: second.id })).status, 403);
+  await reussi('gerer', { id: second.id, cle: second.cle });
+  assert.equal((await avec(autre, 'ranger', { id: second.id, cle: second.cle })).status, 200);
 });
 
 test('la récolte se ferme, se rouvre, et tout s’efface', async () => {

@@ -1,12 +1,15 @@
 // Ce que partagent les deux pages du quiz personnalisé.
 
 /** Un appel à l'API. Tout en POST : l'identifiant ne doit pas finir dans une adresse. */
-export async function appeler(action, donnees = {}) {
+export async function appeler(action, donnees = {}, jeton = '') {
   let res;
   try {
     res = await fetch('/api/anecdotes', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(jeton ? { authorization: `Bearer ${jeton}` } : {}),
+      },
       body: JSON.stringify({ ...donnees, action }),
     });
   } catch {

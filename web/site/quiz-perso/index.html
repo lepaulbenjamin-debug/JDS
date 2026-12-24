@@ -61,6 +61,11 @@
         <h2>Tes quiz</h2>
         <div id="liste-quiz" class="pile"></div>
       </section>
+      <section id="compte-absent" class="bloc" hidden>
+        <h2>Sur tous tes appareils</h2>
+        <p>Connecte-toi : tes quiz te suivront sur ton téléphone et ton ordinateur, sans lien à garder.</p>
+        <a class="bouton bouton-second" href="/jouer/?compte">Me connecter</a>
+      </section>
     </div>
 
     <div id="gestion" hidden>
@@ -94,7 +99,8 @@
 
       <div class="encadre">
         <h3>Garde ta page</h3>
-        <p>Le lien de cette page est ta clé : lui seul permet de lire les anecdotes. Ne le partage pas.</p>
+        <p id="dans-le-compte">Ce quiz est dans ton compte : tu le retrouves sur tous tes appareils, une fois connecté.</p>
+        <p id="hors-compte">Le lien de cette page est ta clé : sans lui, impossible de revenir ici. Ne le partage pas. Pour t’en passer, <a href="/jouer/?compte">connecte-toi</a>, puis rouvre cette page.</p>
         <div class="actions">
           <button id="copier-cle" class="bouton" type="button">Copier mon lien privé</button>
           <button id="supprimer" class="bouton" type="button">Tout supprimer</button>
