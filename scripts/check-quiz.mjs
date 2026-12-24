@@ -3126,6 +3126,69 @@ test('la route accorde les packs d’un achat vérifié, et refuse les autres', 
   });
 });
 
+/** L'appli iPhone, son plugin d'achats remplacé, branchée sur le vrai relais. */
+async function surIPhone(plugin, repondre, essai) {
+  const achats = await import('../web/quiz/js/achats.js');
+  const avant = { Capacitor: globalThis.Capacitor, fetch: globalThis.fetch, location: globalThis.location };
+  globalThis.Capacitor = { getPlatform: () => 'ios', Plugins: { Achats: plugin } };
+  globalThis.location = { href: 'capacitor://localhost/' };
+  globalThis.fetch = repondre;
+  try {
+    await essai(achats);
+  } finally {
+    Object.assign(globalThis, avant);
+  }
+}
+
+const versLeRelais = async (_url, { body }) => {
+  const { status, body: charge } = await handlePackRequest({ method: 'POST', query: {}, body: JSON.parse(body) });
+  return { ok: status < 400, status, json: async () => charge };
+};
+
+test('sur iPhone, un achat refusé par le relais n’est pas annoncé débloqué, et se restaure', async () => {
+  await avecAutorite(async (autorite) => {
+    const { fabriquerAutorite, signerTransaction, transactionType } = await import('./faux-apple.mjs');
+    const jws = signerTransaction(autorite, transactionType());
+    const licence = `essai-refus-${Date.now()}`;
+    const plugin = {
+      purchase: async () => ({ transaction: jws }),
+      restorePurchases: async () => ({ transactions: [jws] }),
+    };
+    await surIPhone(plugin, versLeRelais, async (achats) => {
+      // Un relais qui ne reconnaît pas la signature : il répond 200, sans rien
+      // accorder. C'est ce 200 qui passait pour un pack débloqué.
+      const autre = fabriquerAutorite();
+      try {
+        definirRacine(autre.racine);
+        await assert.rejects(achats.acheter('fr.quizentreamis.pack.noel', licence), (erreur) => {
+          assert.notEqual(erreur.name, 'AchatAbandonne', 'l’écran se tairait');
+          assert.match(erreur.message, /Restaurer mes achats/);
+          return true;
+        });
+      } finally {
+        autre.ranger();
+      }
+      assert.deepEqual(await packsDeLaLicence(licence), []);
+
+      // Le relais réparé, le même achat se retrouve sans repayer.
+      definirRacine(autorite.racine);
+      assert.deepEqual((await achats.restaurer(licence)).accordes, ['noel']);
+    });
+  });
+});
+
+test('sur iPhone, un relais en panne après le paiement renvoie aussi vers la restauration', async () => {
+  const plugin = { purchase: async () => ({ transaction: 'x' }) };
+  for (const repondre of [
+    async () => ({ ok: false, status: 503, json: async () => ({ error: 'Racine absente.' }) }),
+    async () => { throw new TypeError('Load failed'); },
+  ]) {
+    await surIPhone(plugin, repondre, (achats) => assert.rejects(
+      achats.acheter('fr.quizentreamis.pack.noel', 'lic'), /Restaurer mes achats/,
+    ));
+  }
+});
+
 test('la route sans transaction garde son secret partagé', async () => {
   // L'autre voie d'encaissement ne doit pas s'être ouverte au passage.
   const refus = await handlePackRequest({

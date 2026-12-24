@@ -128,13 +128,34 @@ async function mener(plugin, produitApple, licence, base) {
   if (cancelled) throw new AchatAbandonne(false);
   if (pending) throw new AchatAbandonne(true);
   if (!transaction) throw new Error(`Achat non confirmé par ${nomBoutique()}.`);
+  if (!surAndroid()) return validerChezApple(transaction, licence, base);
   const resultat = await faireValider([transaction], licence, base);
   // Le relais répond 200 même quand il refuse une transaction : sans ce
   // contrôle, l'écran annoncerait un pack débloqué qui ne l'est pas.
-  if (surAndroid() && !resultat.accordes?.length) {
+  if (!resultat.accordes?.length) {
     throw new Error(resultat.refuses?.[0]?.raison ?? 'Achat non confirmé.');
   }
   return resultat;
+}
+
+/**
+ * La même vérification, côté iPhone, où l'achat est déjà payé et clos.
+ *
+ * Refus du relais, panne ou réseau coupé : pour l'acheteur c'est la même chose,
+ * et la seule phrase utile est celle qui dit quoi faire. La cause technique
+ * reste attachée à l'erreur. Phrase courte : elle ne s'affiche que trois
+ * secondes.
+ */
+async function validerChezApple(transaction, licence, base) {
+  let cause;
+  try {
+    const resultat = await faireValider([transaction], licence, base);
+    if (resultat?.accordes?.length) return resultat;
+    cause = resultat?.refuses?.[0]?.raison;
+  } catch (erreur) {
+    cause = erreur;
+  }
+  throw new Error('Pack pas encore débloqué. Ne repaie pas : touche « Restaurer mes achats ».', { cause });
 }
 
 /**
