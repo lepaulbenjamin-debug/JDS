@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- L'identifiant client OAuth de type « Application Web » (…apps.googleusercontent.com).
+         Public par nature : il voyage dans l'appli. Vide, le bouton « Se connecter avec
+         Google » ne s'affiche pas. Voir docs/publication-android.md. -->
+    <string name="google_client_id" translatable="false"></string>
+</resources>

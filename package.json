@@ -6,12 +6,17 @@
   "description": "Quiz de soirée où chaque téléphone devient un pupitre, et où l'animateur c'est l'appli.",
   "scripts": {
     "start": "node server/index.js",
-    "check:quiz": "node --test scripts/check-quiz.mjs",
+    "check:quiz": "node --test scripts/check-quiz.mjs scripts/check-android.mjs",
     "voix:echantillons": "node scripts/echantillons-voix.mjs",
     "build:ios": "node scripts/build-ios.mjs",
     "ios:add": "cap add ios",
     "ios:sync": "npm run build:ios && cap sync ios",
     "ios:open": "cap open ios",
+    "build:android": "node scripts/build-android.mjs",
+    "android:sync": "npm run build:android && cap update android",
+    "android:essai": "npm run android:sync && node scripts/aab-android.mjs --essai",
+    "android:cle": "bash scripts/creer-cle-android.sh",
+    "android:aab": "npm run android:sync && node scripts/aab-android.mjs",
     "build:web": "node scripts/build-web.mjs",
     "ios:verifier": "node scripts/verifier-cible-ios.mjs",
     "ios:preparer": "node scripts/preparer-cible-ios.mjs"
@@ -22,6 +27,7 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.71.0",
     "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.5.0",
     "@capacitor/cli": "^8.5.0",
     "@capacitor/core": "^8.5.0",
     "@capacitor/ios": "^8.5.0"

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Le bordeaux du jeu derrière tout : sans lui, un éclair blanc entre
+         l'écran de démarrage et la première image. -->
+    <color name="fond">#8F0F36</color>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/fond</item>
+        <item name="colorAccent">#FFD23C</item>
+        <item name="android:windowBackground">@color/fond</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/fond</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_enseigne</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

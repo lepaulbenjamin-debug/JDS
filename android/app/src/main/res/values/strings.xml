@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Quiz entre amis</string>
+    <string name="title_activity_main">Quiz entre amis</string>
+    <string name="package_name">fr.quizentreamis.app</string>
+    <string name="custom_url_scheme">fr.quizentreamis.app</string>
+</resources>

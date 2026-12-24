@@ -218,6 +218,26 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && boucle !== null) garderEcranAllume(true);
 });
 
+/**
+ * Les achats Google Play restés sans confirmation, repris sans rien demander.
+ * Ne fait rien ailleurs que dans l'appli Android (voir `achats.rattraper`).
+ */
+async function rattraperLesAchats() {
+  try {
+    const accordes = await achats.rattraper(packs.licence(), net.relayBase());
+    if (!accordes.length) return;
+    await packs.synchroniser(voix.banqueCourante);
+    ajouterQuestions(packs.questionsInstallees());
+    declarerLesClipsDesPacks(packs.clipsInstalles(voix.banqueCourante));
+    toast(accordes.length > 1 ? `${accordes.length} packs débloqués.` : 'Ton pack est débloqué.');
+  } catch { /* hors ligne : on retentera au prochain retour dans l'appli */ }
+}
+
+document.addEventListener('visibilitychange', () => {
+  // Pas pendant une partie : le téléchargement d'un pack peut attendre la fin.
+  if (document.visibilityState === 'visible' && boucle === null) rattraperLesAchats();
+});
+
 /* --- Boucle réseau ------------------------------------------------------- */
 
 function demarrerBoucle() {
@@ -2192,7 +2212,7 @@ async function rendrePacks() {
       offre.dejaPossedes
         ? el('p', {
             class: 'muted small',
-            text: `Tu possèdes déjà ${offre.dejaPossedes} de ces packs. L’App Store ne sait pas les déduire :`
+            text: `Tu possèdes déjà ${offre.dejaPossedes} de ces packs. ${achats.nomBoutique().replace(/^l/, 'L')} ne sait pas les déduire :`
               + ' ils seraient repayés. Il peut être plus avantageux de prendre les autres à l’unité.',
           })
         : null,
@@ -2666,7 +2686,7 @@ function brancher() {
 
   $('#btn-compte-supprimer').addEventListener('click', async () => {
     const sur = await confirmDialog(
-      'Supprimer ton compte efface ton historique, tes statistiques et le lien vers tes achats, définitivement. Les packs achetés restent restaurables depuis l’App Store. Continuer ?',
+      `Supprimer ton compte efface ton historique, tes statistiques et le lien vers tes achats, définitivement. Les packs achetés restent restaurables depuis ${achats.nomBoutique()}. Continuer ?`,
       { okLabel: 'Supprimer', danger: true },
     );
     if (!sur) return;
@@ -2772,7 +2792,7 @@ function brancher() {
     ajouterQuestions(packs.questionsInstallees());
     declarerLesClipsDesPacks(packs.clipsInstalles(banque));
     toast(`${nouveaux} pack${nouveaux > 1 ? 's' : ''} téléchargé${nouveaux > 1 ? 's' : ''}.`);
-  });
+  }).finally(rattraperLesAchats);
 
   // Absent du paquet natif, où le relais est nommé au build : dans une appli
   // publiée, ce champ n'est qu'un bouton pour tout casser. Le code doit donc

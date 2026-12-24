@@ -1,4 +1,9 @@
-// La caisse de l'App Store.
+// La caisse de l'App Store, et celle de Google Play.
+//
+// Un seul module pour les deux : le plugin Android (`AchatsPlugin.kt`) porte le
+// même nom et tient le même contrat que celui d'iOS. Deux choses seulement
+// changent, plus bas : le relais doit savoir à qui poser la question, et un
+// achat Google non confirmé sous trois jours est remboursé d'office.
 //
 // Sur iOS, tout contenu numérique vendu dans l'application passe obligatoirement
 // par l'achat intégré — renvoyer vers un paiement web, même par un lien, fait
@@ -20,6 +25,11 @@
 //   restorePurchases()           → { transactions: ['<jws>', …] }
 
 const pont = () => globalThis.Capacitor?.Plugins?.Achats ?? null;
+
+const surAndroid = () => globalThis.Capacitor?.getPlatform?.() === 'android';
+
+/** Le nom de la caisse, pour les phrases affichées. */
+export const nomBoutique = () => (surAndroid() ? 'Google Play' : 'l’App Store');
 
 /** Vrai dans l'application native, faux partout ailleurs. */
 export const disponible = () => Boolean(pont());
@@ -54,7 +64,14 @@ export async function prixDuStore(produits) {
   const plugin = pont();
   if (!plugin || !produits.length) return new Map();
   try {
-    const { products } = await plugin.getProducts({ productIds: produits });
+    const demande = plugin.getProducts({ productIds: produits });
+    // Google Play réessaie seul pendant une demi-minute quand il ne répond pas,
+    // et la page des packs resterait vide tout ce temps. Passé quatre secondes,
+    // on la montre avec les prix du catalogue ; la feuille de paiement, elle,
+    // affiche toujours le vrai.
+    const { products } = await (surAndroid()
+      ? Promise.race([demande, new Promise((_, non) => { setTimeout(non, 4000); })])
+      : demande);
     return new Map((products ?? []).map((p) => [p.id, p.price]));
   } catch {
     return new Map();               // hors-ligne : le catalogue garde ses prix
@@ -70,13 +87,17 @@ async function faireValider(transactions, licence, base) {
   const res = await fetch(new URL(`${base}/api/packs`, location.href), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ licence, transactions }),
+    body: JSON.stringify({ licence, transactions, ...(surAndroid() ? { boutique: 'google' } : {}) }),
     cache: 'no-store',
   });
   const charge = await res.json().catch(() => null);
   if (!res.ok) throw new Error(charge?.error ?? 'Achat non confirmé.');
   return charge;
 }
+
+// La feuille de paiement qui se referme fait « revenir » dans l'appli : sans ce
+// drapeau, `rattraper` présenterait le même achat au même instant.
+let achatOuvert = false;
 
 /**
  * Acheter un pack.
@@ -94,11 +115,26 @@ export async function acheter(produitApple, licence, base = '') {
   const plugin = pont();
   if (!plugin) throw new Error('Les achats ne sont pas disponibles ici.');
 
+  achatOuvert = true;
+  try {
+    return await mener(plugin, produitApple, licence, base);
+  } finally {
+    achatOuvert = false;
+  }
+}
+
+async function mener(plugin, produitApple, licence, base) {
   const { transaction, cancelled, pending } = await plugin.purchase({ productId: produitApple });
   if (cancelled) throw new AchatAbandonne(false);
   if (pending) throw new AchatAbandonne(true);
-  if (!transaction) throw new Error('Achat non confirmé par l’App Store.');
-  return faireValider([transaction], licence, base);
+  if (!transaction) throw new Error(`Achat non confirmé par ${nomBoutique()}.`);
+  const resultat = await faireValider([transaction], licence, base);
+  // Le relais répond 200 même quand il refuse une transaction : sans ce
+  // contrôle, l'écran annoncerait un pack débloqué qui ne l'est pas.
+  if (surAndroid() && !resultat.accordes?.length) {
+    throw new Error(resultat.refuses?.[0]?.raison ?? 'Achat non confirmé.');
+  }
+  return resultat;
 }
 
 /**
@@ -116,4 +152,22 @@ export async function restaurer(licence, base = '') {
   const { transactions } = await plugin.restorePurchases();
   if (!transactions?.length) return { packs: [], accordes: [], refuses: [] };
   return faireValider(transactions, licence, base);
+}
+
+/**
+ * Représenter au relais les achats qu'il n'a pas encore confirmés.
+ *
+ * Propre à Google Play : un paiement passé pendant une coupure de réseau, ou
+ * accordé plus tard par un parent, serait REMBOURSÉ au bout de trois jours si
+ * personne ne l'accusait. On ne peut pas attendre que quelqu'un pense à
+ * « Restaurer mes achats » : l'appli le fait seule, au lancement et au retour.
+ *
+ * Rend les packs accordés, et une liste vide partout ailleurs que sur Android.
+ */
+export async function rattraper(licence, base = '') {
+  const plugin = pont();
+  if (!plugin || !surAndroid() || achatOuvert) return [];
+  const { transactions } = await plugin.unacknowledgedPurchases();
+  if (!transactions?.length) return [];
+  return (await faireValider(transactions, licence, base)).accordes ?? [];
 }

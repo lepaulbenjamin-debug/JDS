@@ -24,6 +24,7 @@ soumission part mal.
 | `QUIZROOM_MAIL_DE` | toi, sur le **sous-domaine vérifié** chez Resend | `Quiz entre amis <bonjour@mail.quizentreamis.fr>` | idem |
 | `QUIZROOM_APPLE_AUD` | l'identifiant de l'app | `fr.quizentreamis.app` | « Se connecter avec Apple » répond 503 |
 | `QUIZROOM_GOOGLE_AUD` | console Google Cloud › Credentials › client iOS | `1054167637145-93loo4s7vnuv5nb534bnh2risdc3svee.apps.googleusercontent.com` | « Se connecter avec Google » répond 503 |
+| `GOOGLE_PLAY_COMPTE_SERVICE` | le fichier JSON du compte de service, en base64 : voir `docs/publication-android.md` | une longue chaîne | les achats faits sur Android sont refusés (503) |
 | `QUIZROOM_CONTACT_A` | toi — plusieurs adresses séparées par des virgules | `moi@agence.fr,moi@gmail.com` | les messages partent vers la seule adresse inscrite dans `lib/contact.js` |
 | `QUIZROOM_CODES_CADEAU` | toi | `NOEL2026,PRESSE,TEST42` | aucun code cadeau ne fonctionne |
 | `ORIGINES_APP` | toi, **seulement** si l'appli web est servie ailleurs que l'API | `https://quizentreamis.fr` | les appels depuis cette origine sont refusés par le navigateur |
@@ -315,9 +316,8 @@ qu'un joueur ne le fasse.
 
 ## 8. Ce qui n'est pas fait, et qu'il faudra décider
 
-- **Android.** Rien n'empêche le portage — c'est la même PWA et Capacitor sait
-  faire — mais les deux plugins natifs sont à réécrire en Kotlin, et la caisse
-  de Google Play n'est pas celle d'Apple.
+- **Android** est prêt à tester ; ce qui reste avant de publier est dans
+  `docs/publication-android.md`, et la fiche dans `docs/fiche-google-play.md`.
 - **Connexion Apple et Google sur le web.** Les deux boutons n'existent
   aujourd'hui que dans l'application native ; sur le web, c'est le courriel. Le
   web les accepterait au prix d'un Service ID chez Apple et d'un client OAuth

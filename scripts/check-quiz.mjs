@@ -2705,7 +2705,7 @@ test('aucune réplique prononcée ne contient de prénom', () => {
 // correction : il répondait 201, sans un seul en-tête CORS.
 
 test('le relais s’ouvre aux origines de l’application native', () => {
-  for (const origine of ['capacitor://localhost', 'ionic://localhost', 'http://localhost']) {
+  for (const origine of ['capacitor://localhost', 'ionic://localhost', 'https://localhost', 'http://localhost']) {
     const entetes = enTetesCors(origine);
     assert.ok(entetes, `${origine} devrait être autorisée`);
     assert.equal(entetes['access-control-allow-origin'], origine);

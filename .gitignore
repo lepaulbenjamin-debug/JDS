@@ -30,7 +30,15 @@ web/quiz/audio/**/*.wav
 ios/App/App/public/
 ios/App/build/
 ios/DerivedData/
-android/
+
+# Android : même choix que pour iOS, et pour la même raison. Les plugins Kotlin,
+# le manifeste, l'icône et la signature vivent dans ce dossier ; un `cap add
+# android` neuf donnerait une appli sans boutique ni connexion, en silence. Le
+# `.gitignore` de `android/` écarte déjà le paquet web et les compilations.
+#
+# Une clé de signature ne doit JAMAIS entrer ici : elle vit hors du dépôt.
+*.jks
+*.keystore
 
 # Les clips d'essai des packs : du silence, comme ceux de la banque de base.
 packs/audio/blanc/

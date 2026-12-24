@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appli de test seulement : autorise un relais local en http, pour essayer
+     le multijoueur avec `npm start` et `adb reverse tcp:8080 tcp:8080`. L'appli
+     publiée, elle, ne parle qu'en https. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>
