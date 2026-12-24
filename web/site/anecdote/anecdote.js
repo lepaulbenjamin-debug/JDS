@@ -103,7 +103,7 @@ async function demarrer() {
   const { personnes, organisateur } = quiz;
   const seule = personnes.length === 1 ? personnes[0].nom : null;
   $('#titre').textContent = seule ? `Raconte une anecdote sur ${seule}` : 'Raconte des anecdotes sur les autres';
-  $('#lecteur').textContent = `${organisateur} peut lire les anecdotes et les corriger. Les joueurs les découvrent pendant la partie.`;
+  $('#lecteur').textContent = `${organisateur} peut lire les anecdotes, les corriger et les faire lire par une voix de synthèse. Les joueurs les découvrent pendant la partie.`;
   $('#fin').textContent = `le ${leJour(quiz.expire)} au plus tard`;
   $('#regles').hidden = false;
   rendreLesMiennes();

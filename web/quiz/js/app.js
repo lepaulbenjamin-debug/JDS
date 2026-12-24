@@ -21,7 +21,7 @@ import {
 import * as packs from './packs.js';
 import * as achats from './achats.js';
 import {
-  estPerso, estLongue, dejaLue, memePrenom, prenomsDe, persoInstalles, questionsPerso, MANCHES_MAX,
+  estPerso, estLongue, dejaLue, memePrenom, prenomsDe, persoInstalles, questionsPerso, clipsPerso, MANCHES_MAX,
 } from './perso.js';
 import {
   PERSONAS, voix, sons, clipsDAnnonce, chargerLesClips, declarerLesClipsDesPacks,
@@ -221,6 +221,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && boucle !== null) garderEcranAllume(true);
 });
 
+/** Les clips qui ne sont pas dans la banque : ceux des packs, et ceux des quiz perso. */
+function declarerLesClips(banque) {
+  const [duPack, perso] = [packs.clipsInstalles(banque), clipsPerso()];
+  declarerLesClipsDesPacks({
+    durees: { ...duPack.durees, ...perso.durees }, adresses: { ...duPack.adresses, ...perso.adresses },
+  });
+}
+
 /**
  * Les achats Google Play restés sans confirmation, repris sans rien demander.
  * Ne fait rien ailleurs que dans l'appli Android (voir `achats.rattraper`).
@@ -231,7 +239,7 @@ async function rattraperLesAchats() {
     if (!accordes.length) return;
     await packs.synchroniser(voix.banqueCourante);
     ajouterQuestions(packs.questionsInstallees());
-    declarerLesClipsDesPacks(packs.clipsInstalles(voix.banqueCourante));
+    declarerLesClips(voix.banqueCourante);
     toast(accordes.length > 1 ? `${accordes.length} packs débloqués.` : 'Ton pack est débloqué.');
   } catch { /* hors ligne : on retentera au prochain retour dans l'appli */ }
 }
@@ -1256,7 +1264,7 @@ async function apresConnexion() {
   try {
     await packs.synchroniser(voix.banqueCourante);
     ajouterQuestions(packs.questionsInstallees());
-    declarerLesClipsDesPacks(packs.clipsInstalles(voix.banqueCourante));
+    declarerLesClips(voix.banqueCourante);
   } catch { /* les packs se retéléchargeront depuis les réglages */ }
 
   $('#compte-verif').hidden = true;
@@ -2314,7 +2322,7 @@ async function rendrePacks() {
             toast(`${offre.nom} débloqué.`);
             await packs.synchroniser(voix.banqueCourante);
             ajouterQuestions(packs.questionsInstallees());
-            declarerLesClipsDesPacks(packs.clipsInstalles(voix.banqueCourante));
+            declarerLesClips(voix.banqueCourante);
             rendreReglages();
           } catch (erreur) {
             if (erreur?.name === 'AchatAbandonne') {
@@ -2353,7 +2361,7 @@ async function rendrePacks() {
                 toast(`${pack.nom} débloqué.`);
                 await packs.synchroniser(voix.banqueCourante);
                 ajouterQuestions(packs.questionsInstallees());
-                declarerLesClipsDesPacks(packs.clipsInstalles(voix.banqueCourante));
+                declarerLesClips(voix.banqueCourante);
                 rendreReglages();
               } catch (erreur) {
                 // Renoncer n'est pas échouer : quelqu'un qui referme la feuille
@@ -2378,7 +2386,7 @@ async function rendrePacks() {
               try {
                 const installe = await packs.installer(pack.id, voix.banqueCourante);
                 ajouterQuestions(installe.questions);
-                declarerLesClipsDesPacks(packs.clipsInstalles(voix.banqueCourante));
+                declarerLesClips(voix.banqueCourante);
                 toast(`${installe.nom} installé.`);
                 rendreReglages();
               } catch (erreur) {
@@ -2409,7 +2417,7 @@ async function rendrePacks() {
           const { accordes } = await achats.restaurer(packs.licence(), net.relayBase());
           await packs.synchroniser(voix.banqueCourante);
           ajouterQuestions(packs.questionsInstallees());
-          declarerLesClipsDesPacks(packs.clipsInstalles(voix.banqueCourante));
+          declarerLesClips(voix.banqueCourante);
           toast(accordes.length
             ? `${accordes.length} pack${accordes.length > 1 ? 's' : ''} restauré${accordes.length > 1 ? 's' : ''}.`
             : 'Aucun achat à restaurer sur ce compte.');
@@ -2457,13 +2465,13 @@ function construireRegie(questions, fil, dj = null) {
       dureeLecture: (question) => dureeDuClip(`question/${question.id}`),
       dureeRevelation: (question, resultat) => {
         const lu = dureeDuClip(`reponse/${question.id}`) + dureeDuClip(`note/${question.id}`);
-        // Une anecdote ne s'entend pas, elle se lit : le temps de la lire.
-        if (estPerso(question.id)) return ((question.note ?? '').length / 15 + RESPIRATION_S) * 1000;
-        if (!lu) return 0;                       // pas de clips : le plancher suffit
+        // Sans voix, une anecdote se lit : le temps de la lire.
+        const aLire = estPerso(question.id) ? ((question.note ?? '').length / 15 + RESPIRATION_S) * 1000 : 0;
+        if (!lu) return aLire;                   // pas de clips : le plancher suffit
         const commente = dureeDeLaReplique(reglages.persona, resultat?.commentaireCle);
         const marquant = dureeDeLaReplique(reglages.persona, resultat?.evenements?.[0]?.cle);
         // + le temps de lire son score et de souffler avant la manche suivante.
-        return (lu + commente + marquant + RESPIRATION_S) * 1000;
+        return Math.max(aLire, (lu + commente + marquant + RESPIRATION_S) * 1000);
       },
   });
 }
@@ -2712,7 +2720,7 @@ function brancher() {
       // taper sur chaque bouton « Télécharger » un par un.
       await packs.synchroniser(voix.banqueCourante);
       ajouterQuestions(packs.questionsInstallees());
-      declarerLesClipsDesPacks(packs.clipsInstalles(voix.banqueCourante));
+      declarerLesClips(voix.banqueCourante);
       rendreReglages();
     } catch (erreur) {
       toast(erreur.message ?? 'Code refusé.', 'warn');
@@ -2894,13 +2902,13 @@ function brancher() {
   // questions étaient alors les seules de la soirée à passer à la synthèse.
   chargerLesClips().then(async () => {
     const banque = voix.banqueCourante;
-    declarerLesClipsDesPacks(packs.clipsInstalles(banque));
+    declarerLesClips(banque);
     rendreChoixVoix();
 
     const nouveaux = await packs.synchroniser(banque).catch(() => 0);
     if (!nouveaux) return;
     ajouterQuestions(packs.questionsInstallees());
-    declarerLesClipsDesPacks(packs.clipsInstalles(banque));
+    declarerLesClips(banque);
     toast(`${nouveaux} pack${nouveaux > 1 ? 's' : ''} téléchargé${nouveaux > 1 ? 's' : ''}.`);
   }).finally(rattraperLesAchats);
 
@@ -2982,6 +2990,8 @@ function brancher() {
   const perso = persoInstalles().find((q) => q.id === demande.get('perso'));
   if (perso) {
     reglages.sources = [perso.id];
+    // Entre gens qui se connaissent assez pour se balancer, autant y aller.
+    reglages.persona = 'clasheur';
     reglages.nombre = Math.min(perso.nombre, MANCHES_MAX);
     toast(`${perso.nom} : c’est prêt, crée la partie.`);
   }

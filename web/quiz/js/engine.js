@@ -688,7 +688,8 @@ export function creerRegie({
    * quand même rendait la révélation entièrement MUETTE — un clip manquant fait
    * abandonner tout le passage, plutôt que de mélanger deux timbres dans une
    * même phrase. D'où le test sur la solution, et non sur l'identifiant. Un quiz
-   * personnalisé non plus : ses questions n'ont jamais été enregistrées.
+   * personnalisé n'a pas d'explication lue, et sa réponse ne l'est que si
+   * l'organisateur l'a fait enregistrer : `enoncer` l'écarte sinon.
    */
   function paroleDeLaTable(commentaireCle, evenements) {
     const clips = [];
@@ -700,9 +701,9 @@ export function creerRegie({
     if (ditMarquant) clips.push(ditMarquant.id);
 
     const type = typeDeManche(etat.question.type);
-    if (etat.question.id && !estPerso(etat.question.id) && type.lu !== false
-      && type.solutionTexte(etat.question)) {
-      clips.push(`reponse/${etat.question.id}`, `note/${etat.question.id}`);
+    if (etat.question.id && type.lu !== false && type.solutionTexte(etat.question)) {
+      clips.push(`reponse/${etat.question.id}`);
+      if (!estPerso(etat.question.id)) clips.push(`note/${etat.question.id}`);
     }
 
     return {

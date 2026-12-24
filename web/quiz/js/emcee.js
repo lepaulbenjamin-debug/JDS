@@ -17,11 +17,19 @@
 
 import { speech, frenchVoices } from './speech.js';
 import * as audio from './audio.js';
+import { estPerso } from './perso.js';
 
 export {
   charger as chargerLesClips, duree as dureeDuClip,
   ajouterDesClips as declarerLesClipsDesPacks,
 } from './audio.js';
+
+/**
+ * La voix d'un quiz perso n'est que sur l'appareil qui l'a fait enregistrer, et
+ * peut-être en partie : ce qui manque se saute, au lieu de taire tout le passage.
+ */
+export const clipsDicibles = (clips) => clips
+  .filter((c) => !estPerso(String(c).split('/')[1] ?? '') || audio.existe(c));
 
 export const PERSONAS = [
   { id: 'classique', nom: 'Classique', desc: 'Le ton du plateau télé, sérieux et chaleureux.' },
@@ -1501,7 +1509,7 @@ export const voix = {
     // synthèse, et donnait le ton pour la suite.
     // `charger` mémorise sa promesse : après le premier appel, ceci ne coûte rien.
     await audio.charger();
-    if (await audio.jouer(clips)) return;
+    if (await audio.jouer(clipsDicibles(clips))) return;
     if (audio.disponible()) return;              // banque présente : silence plutôt qu'un autre timbre
     this.dire(repli);
   },

@@ -8,6 +8,7 @@
 import { $, el, clear } from '/jouer/js/ui.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, nomDuQuiz, MANCHES_MAX,
+  clipsAFaire, rangerUnClip,
   recitDe, onDevineQui, estPrete,
 } from '/jouer/js/perso.js';
 import {
@@ -234,6 +235,8 @@ function rendreLesTotaux() {
   $('#jouer').disabled = !pretes;
   $('#jouer').textContent = pretes ? `Jouer avec ${pretes} question${s(pretes)}` : 'Aucune question prête';
 
+  rendreLaVoix();
+
   // Une copie est déjà dans le jeu : une anecdote retirée doit en sortir aussi.
   if (persoInstalles().some((q) => q.id === quiz.pack)) {
     if (pretes) installerLePerso(versLeJeu(quiz));
@@ -246,6 +249,50 @@ async function relever() {
   rendreLeCompteur();
   rendreLesAnecdotes();
   rendreLesTotaux();
+}
+
+/* --- La voix --------------------------------------------------------------- */
+
+const CLIPS_EN_MEME_TEMPS = 2;
+let enregistre = false;
+
+function rendreLaVoix() {
+  const jeu = versLeJeu(quiz);
+  const reste = clipsAFaire(jeu).length;
+  $('#voix').hidden = !quiz.voix || !aDeviner || !jeu.questions.length || !globalThis.caches;
+  if (enregistre) return;
+  $('#faire-la-voix').hidden = !reste;
+  $('#faire-la-voix').textContent = reste < jeu.questions.length * 2 ? 'Enregistrer la suite' : 'Faire lire par Troy';
+  $('#etat-voix').textContent = reste ? '' : '✔ Troy a tout enregistré. Lance la partie depuis cet appareil.';
+}
+
+/** Un clip à la fois et par ligne : interrompu, on reprend là où l'on en était. */
+async function faireLaVoix() {
+  const jeu = versLeJeu(quiz);
+  const file = clipsAFaire(jeu);
+  const total = file.length;
+  let faits = 0;
+  let panne = null;
+  enregistre = true;
+  // Sans quoi le jeu ignorerait ces clips : il ne garde que ceux d'un quiz installé.
+  installerLePerso(jeu);
+  const suivre = () => { $('#etat-voix').textContent = `Troy enregistre… ${faits} / ${total}. Garde cette page ouverte.`; };
+  suivre();
+  await Promise.all(Array.from({ length: CLIPS_EN_MEME_TEMPS }, async () => {
+    while (file.length && !panne) {
+      const clip = file.shift();
+      try {
+        await rangerUnClip(clip, await gerer('parler', { numero: clip.numero, quoi: clip.quoi }));
+        faits += 1;
+        suivre();
+      } catch (erreur) {
+        panne = erreur;
+      }
+    }
+  }));
+  enregistre = false;
+  rendreLaVoix();
+  if (panne) throw panne;
 }
 
 /* --- Les actions ----------------------------------------------------------- */
@@ -277,6 +324,7 @@ function brancherLaGestion() {
     await gerer('lire');
     await relever();
   }));
+  $('#faire-la-voix').addEventListener('click', () => pendant($('#faire-la-voix'), faireLaVoix));
   $('#cloturer').addEventListener('click', () => pendant($('#cloturer'), async () => {
     quiz.ouvert = (await gerer('ouvrir', { ouvert: !quiz.ouvert })).ouvert;
     rendreLesTotaux();

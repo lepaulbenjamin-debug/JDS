@@ -13,9 +13,11 @@ import {
   handleAnecdotesRequest, ANECDOTES_MAX, ANECDOTE_MAX, PERSONNES_MAX, DUREE_JOURS, REPONSE_MAX,
 } from '../lib/anecdotes.js';
 import { demanderUnCode, ouvrirParCode, handleCompteRequest } from '../lib/comptes.js';
+import { clipsDicibles } from '../web/quiz/js/emcee.js';
+import { AVANT, APRES, texteDit } from '../lib/voix-perso.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
-  sansLePrenom, estPrete, dejaLue, prenomsDe,
+  sansLePrenom, estPrete, dejaLue, prenomsDe, clipsPerso, clipsAFaire, rangerUnClip,
 } from '../web/quiz/js/perso.js';
 import {
   ajouterQuestions, oublierLesPacks, tirerQuestions, themesDisponibles, nomDuTheme, QUESTIONS,
@@ -196,6 +198,93 @@ test('un quiz rangé dans un compte s’ouvre sans son lien, et pour ce compte s
   assert.equal((await avec(moi, 'gerer', { id: second.id })).status, 403);
   await reussi('gerer', { id: second.id, cle: second.cle });
   assert.equal((await avec(autre, 'ranger', { id: second.id, cle: second.cle })).status, 200);
+});
+
+test('la voix : pour les comptes permis seulement, d’un texte composé ici', async (t) => {
+  let code;
+  await demanderUnCode('voix@example.com', (_, c) => { code = c; return {}; });
+  const { jeton } = await ouvrirParCode('voix@example.com', code);
+  const avec = (action, donnees) => handleAnecdotesRequest({
+    method: 'POST', body: { action, ...donnees }, headers: { authorization: `Bearer ${jeton}` },
+  });
+  const { id, cle, sur } = await creer('Léa', 'Ana');
+  const { numero } = await reussi('deposer', { id, sur, texte: HISTOIRE, auteur: 'Hugo' });
+  const demande = { id, cle, numero, quoi: 'question', texte: 'Dis autre chose' };
+
+  const vraiFetch = globalThis.fetch;
+  const vus = [];
+  let reponse = () => new Response(nodeFs.readFileSync('web/quiz/audio/troy/emcee/clasheur/podium/0.mp3'));
+  globalThis.fetch = async (url, options) => { vus.push({ url, ...options }); return reponse(); };
+  t.after(() => {
+    globalThis.fetch = vraiFetch;
+    delete process.env.ELEVENLABS_API_KEY;
+    delete process.env.QUIZROOM_VOIX_COMPTES;
+  });
+
+  // Ni clé, ni liste : personne, et rien ne part.
+  assert.equal((await avec('gerer', { id, cle })).body.voix, false);
+  assert.equal((await avec('parler', demande)).status, 403);
+  process.env.ELEVENLABS_API_KEY = 'cle-d-essai';
+  assert.equal((await avec('parler', demande)).status, 403);
+  process.env.QUIZROOM_VOIX_COMPTES = 'autre@example.com, Voix@example.com';
+  await refuse(401, 'parler', demande);
+  assert.equal((await reussi('gerer', { id, cle })).voix, false);
+  assert.equal(vus.length, 0);
+
+  assert.equal((await avec('gerer', { id, cle })).body.voix, true);
+  const { status, body } = await avec('parler', demande);
+  assert.equal(status, 200, body.error);
+  assert.ok(body.secondes > 1 && body.audio.length > 1000);
+  const dit = JSON.parse(vus[0].body).text;
+  assert.match(dit, /Cette personne a oublié son propre gâteau dans le train\. Alors, c’est qui \?$/);
+  assert.ok(!/Léa|Hugo|autre chose/.test(dit), dit);
+  await avec('parler', { ...demande, quoi: 'reponse' });
+  assert.match(JSON.parse(vus[1].body).text, /Léa/);
+  assert.equal((await avec('parler', { ...demande, quoi: 'tout' })).status, 400);
+
+  reponse = () => new Response('{"detail":{"code":"quota_exceeded"}}', { status: 401 });
+  assert.equal((await avec('parler', demande)).status, 402);
+});
+
+test('les piques de Troy : assez variées, sans accord sur la personne', () => {
+  for (const liste of [AVANT, APRES]) assert.ok(new Set(liste).size === liste.length && liste.length >= 30);
+  assert.ok(APRES.every((r) => r.includes('{nom}')) && AVANT.every((r) => !r.includes('{')));
+  const dits = Array.from({ length: 20 }, (_, rang) => texteDit('reponse', { recit: '', nom: 'Léa', rang }));
+  assert.equal(new Set(dits).size, 20);
+  assert.ok(dits.every((d) => !d.includes('{nom}')));
+  // Une anecdote déjà ponctuée ne prend pas un second point, et les nombres s'écrivent.
+  assert.match(texteDit('question', { recit: 'Avait 18 ans…', nom: 'Léa', rang: 0 }), /dix-huit ans… Alors/);
+});
+
+test('les clips restent sur l’appareil, se refont si le texte change, et partent avec le quiz', async () => {
+  const boite = new Map();
+  const sons = new Map();
+  globalThis.localStorage = { getItem: (k) => boite.get(k) ?? null, setItem: (k, v) => boite.set(k, v) };
+  globalThis.caches = { open: async () => ({ put: async (k, v) => sons.set(k, v), delete: async (k) => sons.delete(k) }) };
+  try {
+    const quiz = {
+      pack: 'perso-aaaaaaaaaa', expire: Date.now() + 1e6,
+      personnes: [{ id: 'l', nom: 'Léa' }, { id: 'a', nom: 'Ana' }],
+      anecdotes: [{ id: 'abc', sur: 'l', texte: HISTOIRE, question: null }],
+    };
+    const jeu = versLeJeu(quiz);
+    const aFaire = clipsAFaire(jeu);
+    assert.deepEqual(aFaire.map((c) => [c.clip, c.numero]), [['question/perso-aaaaaaaaaa-abc', 'abc'], ['reponse/perso-aaaaaaaaaa-abc', 'abc']]);
+    await rangerUnClip(aFaire[0], { audio: 'AAAA', secondes: 4.2 });
+    assert.deepEqual(clipsPerso().durees, {}, 'un quiz qui n’est pas installé ne dit rien');
+    installerLePerso(jeu);
+    assert.deepEqual(clipsPerso().durees, { 'question/perso-aaaaaaaaaa-abc': 4.2 });
+    assert.equal(clipsAFaire(jeu).length, 1);
+    const corrige = versLeJeu({ ...quiz, anecdotes: [{ ...quiz.anecdotes[0], question: { texte: 'Cette personne a perdu un gâteau.' } }] });
+    assert.equal(clipsAFaire(corrige).length, 2);
+    oublierLePerso(jeu.id);
+    await new Promise((ok) => setTimeout(ok, 10));
+    assert.equal(sons.size, 0);
+    assert.equal(boite.get('quizroom.perso.voix'), '{}');
+  } finally {
+    delete globalThis.localStorage;
+    delete globalThis.caches;
+  }
 });
 
 test('la récolte se ferme, se rouvre, et tout s’efface', async () => {
@@ -510,7 +599,11 @@ test('à la révélation, l’animateur ne réclame pas des clips qui n’existe
   const etat = regie.etatPublic(joueurs);
   assert.equal(etat.phase, 'revelation');
   assert.match(etat.question.note, /raconté par Paul/);
-  assert.ok(!etat.resultat.clips.some((c) => /^(reponse|note)\//.test(c)));
+  assert.ok(!etat.resultat.clips.some((c) => c.startsWith('note/')));
+  // La réponse est proposée ; pas enregistrée ici, elle s'efface, et elle seule.
+  assert.equal(etat.resultat.clips.at(-1), `reponse/${questions[0].id}`);
+  assert.deepEqual(clipsDicibles(etat.resultat.clips), etat.resultat.clips.slice(0, -1));
+  assert.ok(clipsDicibles(etat.resultat.clips).length > 0);
 });
 
 test('le jeu oublie un quiz effacé ou arrivé à sa date', () => {

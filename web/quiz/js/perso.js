@@ -149,7 +149,10 @@ function lire() {
     const tout = JSON.parse(localStorage.getItem(CLE) ?? '{}');
     const vivants = Object.fromEntries(Object.entries(tout).filter(([, q]) => q.expire > Date.now()));
     // Effacés pour de bon, pas seulement ignorés.
-    if (Object.keys(vivants).length < Object.keys(tout).length) ecrire(vivants);
+    if (Object.keys(vivants).length < Object.keys(tout).length) {
+      ecrire(vivants);
+      for (const id of Object.keys(tout)) if (!vivants[id]) oublierLaVoix(id).catch(() => { /* idem */ });
+    }
     return vivants;
   } catch {
     return {};
@@ -176,4 +179,51 @@ export function installerLePerso(quiz) {
 export function oublierLePerso(id) {
   const { [id]: retire, ...reste } = lire();
   if (retire) ecrire(reste);
+  oublierLaVoix(id).catch(() => { /* le navigateur s'en chargera */ });
+}
+
+/* --- La voix ---------------------------------------------------------------- */
+
+// Les clips d'un quiz perso ne vivent que sur l'appareil qui les a demandés :
+// l'index ici, le son dans le cache du navigateur, comme pour les packs.
+const CLE_VOIX = 'quizroom.perso.voix';
+const CACHE_VOIX = 'quizroom.voix-perso';
+
+function lireLaVoix() {
+  try { return JSON.parse(localStorage.getItem(CLE_VOIX) ?? '{}'); } catch { return {}; }
+}
+const adresseDeLaVoix = (clip) => `${globalThis.location?.origin ?? ''}/_perso/${clip}.mp3`;
+
+/** Ce que les quiz installés ajoutent à la banque de clips : `{ durees, adresses }`. */
+export function clipsPerso() {
+  const vivants = new Set(questionsPerso().map((q) => String(q.id)));
+  const clips = Object.entries(lireLaVoix()).filter(([clip]) => vivants.has(clip.split('/')[1]));
+  return {
+    durees: Object.fromEntries(clips.map(([clip, { secondes }]) => [clip, secondes])),
+    adresses: Object.fromEntries(clips.map(([clip]) => [clip, adresseDeLaVoix(clip)])),
+  };
+}
+
+/** Les clips à enregistrer pour ce quiz : ceux qui manquent, ou dont le texte a changé. */
+export function clipsAFaire({ questions }) {
+  const faits = lireLaVoix();
+  return questions.flatMap((q) => ['question', 'reponse'].map((quoi) => ({
+    clip: `${quoi}/${q.id}`, quoi, numero: String(q.id).split('-').at(-1), dit: `${q.reponses[0]}|${q.texte}`,
+  }))).filter(({ clip, dit }) => faits[clip]?.dit !== dit);
+}
+
+export async function rangerUnClip({ clip, dit }, { audio, secondes }) {
+  const boite = await caches.open(CACHE_VOIX);
+  const octets = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
+  await boite.put(adresseDeLaVoix(clip), new Response(octets, { headers: { 'content-type': 'audio/mpeg' } }));
+  localStorage.setItem(CLE_VOIX, JSON.stringify({ ...lireLaVoix(), [clip]: { secondes, dit } }));
+}
+
+async function oublierLaVoix(id) {
+  const tout = Object.entries(lireLaVoix());
+  const partis = tout.filter(([clip]) => clip.split('/')[1].startsWith(`${id}-`));
+  if (!partis.length) return;
+  localStorage.setItem(CLE_VOIX, JSON.stringify(Object.fromEntries(tout.filter((e) => !partis.includes(e)))));
+  const boite = await caches.open(CACHE_VOIX);
+  await Promise.all(partis.map(([clip]) => boite.delete(adresseDeLaVoix(clip))));
 }
