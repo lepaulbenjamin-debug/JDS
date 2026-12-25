@@ -68,8 +68,9 @@
       <li>des clés d’accès, sous forme d’empreinte seulement ;</li>
       <li>pendant une heure, un compteur d’envois rattaché à une empreinte de l’adresse IP, pour empêcher les abus.</li>
     </ul>
-    <p><strong>Tout s’efface soixante jours après la création du quiz</strong>, sans prolongation possible, ou plus tôt si l’organisateur le supprime. Le compteur d’envois, lui, disparaît au bout d’une heure.</p>
+    <p><strong>Tout s’efface soixante jours après la création du quiz</strong>, ou six mois après son achat si l’organisateur l’a payé, et plus tôt s’il le supprime. Le compteur d’envois, lui, disparaît au bout d’une heure.</p>
     <p>Le lien de dépôt permet de voir les prénoms et le nombre d’anecdotes de chacun, jamais leur contenu. L’organisateur, avec son lien privé ou son compte, est le seul à pouvoir toutes les lire avant la partie. Les joueurs découvrent pendant le jeu celles qui sont tirées au sort : elles passent alors par le relais, comme le reste de la partie. Une copie des questions reste sur l’appareil de l’organisateur jusqu’à la même échéance, et l’appareil de chaque auteur garde ses propres envois pour lui permettre de les retirer.</p>
+    <p>Pour un quiz payé, nous gardons aussi la référence du paiement, sa date et l’état de la commande. Cette référence reste treize mois environ, pour ne pas traiter deux fois le même paiement. Votre numéro de carte ne passe jamais par nous.</p>
     <p>L’organisateur peut faire lire son quiz par une voix de synthèse. Le texte de chaque anecdote, sans le nom de son auteur, et le prénom de la personne dont elle parle sont alors envoyés à ElevenLabs. Nous ne gardons pas ces enregistrements : ils ne vivent que sur l’appareil de l’organisateur, et disparaissent avec le quiz.</p>
     <p><strong>Une anecdote parle de vous et vous n’en voulez pas ?</strong> Son auteur peut la retirer depuis l’appareil qui l’a envoyée, et l’organisateur peut retirer une anecdote, une personne ou le quiz entier. Vous pouvez aussi <a href="/contact">nous écrire</a> en précisant les prénoms et, si possible, le lien reçu. N’y déposez rien d’intime, ni rien sur la santé, la religion, la politique ou la sexualité de quelqu’un.</p>
 
@@ -130,22 +131,23 @@
     <ul>
       <li>aucune publicité, et aucune régie publicitaire branchée quelque part ;</li>
       <li>aucun pistage, aucun profilage, aucun outil de mesure d’audience ;</li>
-      <li>aucun cookie — le site n’en pose pas un seul, d’où l’absence de bandeau ;</li>
+      <li>aucun cookie — le site n’en pose pas un seul, d’où l’absence de bandeau. La page de paiement de Stripe a les siens, nécessaires au paiement et à la lutte contre la fraude ;</li>
       <li>aucune vente, location ou échange de données, à personne ;</li>
       <li>aucun accès à vos contacts, à votre position, à vos photos, à votre micro ou à vos autres applications ;</li>
       <li>aucune lecture du contenu des parties par nous : les réponses d’une soirée expirent avant que quiconque ait pu s’y intéresser.</li>
     </ul>
 
     <h2>4. Sur quelle base légale</h2>
-    <p>Faire fonctionner le jeu et le compte que vous avez demandé relève de l’exécution du service (article 6.1.b du RGPD). Protéger le service des abus — la limite de cinq demandes de code par heure et par adresse, par exemple — relève de notre intérêt légitime (article 6.1.f). Conserver, le temps d’un quiz personnalisé, les anecdotes qui parlent d’autres personnes relève aussi de l’intérêt légitime : celui des participants à préparer un jeu entre proches, avec une durée courte et un droit de retrait. Nous ne demandons aucune donnée sensible, et nous ne demandons jamais votre consentement pour de la publicité, puisqu’il n’y en a pas.</p>
+    <p>Faire fonctionner le jeu et le compte que vous avez demandé relève de l’exécution du service (article 6.1.b du RGPD). Encaisser un quiz et le confirmer aussi ; en garder la preuve relève d’une obligation légale (article 6.1.c). Protéger le service des abus — la limite de cinq demandes de code par heure et par adresse, par exemple — relève de notre intérêt légitime (article 6.1.f). Conserver, le temps d’un quiz personnalisé, les anecdotes qui parlent d’autres personnes relève aussi de l’intérêt légitime : celui des participants à préparer un jeu entre proches, avec une durée courte et un droit de retrait. Nous ne demandons aucune donnée sensible, et nous ne demandons jamais votre consentement pour de la publicité, puisqu’il n’y en a pas.</p>
 
     <h2>5. Qui d’autre y a accès</h2>
     <p>Personne, en dehors des prestataires techniques qui font tourner le service. Chacun ne voit que ce dont il a besoin :</p>
     <ul>
       <li><strong>Vercel</strong> — héberge le site et le relais de parties ;</li>
       <li><strong>Upstash</strong> — la base de données qui garde les parties en cours, les comptes et les quiz personnalisés ;</li>
-      <li><strong>Resend</strong> — expédie le courriel qui contient votre code de connexion, et les messages envoyés depuis le formulaire de contact ; il voit donc votre adresse ;</li>
+      <li><strong>Resend</strong> — expédie le courriel qui contient votre code de connexion, la confirmation d’un achat, et les messages envoyés depuis le formulaire de contact ; il voit donc votre adresse ;</li>
       <li><strong>ElevenLabs</strong> — fabrique la voix qui lit un quiz personnalisé, et seulement si l’organisateur le demande ; il voit alors les anecdotes ;</li>
+      <li><strong>Stripe</strong> — encaisse l’achat d’un quiz personnalisé, et seulement si vous en achetez un. Il reçoit ce que vous saisissez sur sa page (courriel, nom, carte) et l’identifiant du quiz, jamais les prénoms ni les anecdotes. Il nous donne votre courriel pour la confirmation, et garde la trace du paiement aussi longtemps que la loi le demande ;</li>
       <li><strong>Apple</strong> et <strong>Google</strong> — uniquement si vous choisissez de vous connecter par eux. Ils nous transmettent un identifiant et, selon votre choix, une adresse. Apple permet d’ailleurs de masquer la vôtre, et le jeu fonctionne très bien ainsi ;</li>
       <li><strong>Apple</strong> et <strong>Google</strong> encore, pour les achats intégrés, qui sont encaissés par l’App Store ou Google Play et non par nous.</li>
     </ul>
@@ -153,7 +155,8 @@
 
     <h2>6. Combien de temps</h2>
     <ul>
-      <li>un quiz personnalisé et ses anecdotes : <strong>soixante jours</strong> après sa création, au plus ;</li>
+      <li>un quiz personnalisé et ses anecdotes : <strong>soixante jours</strong> après sa création, ou <strong>six mois</strong> après son achat ;</li>
+      <li>la preuve d’un achat : <strong>dix ans</strong> dans notre comptabilité, comme la loi l’impose ;</li>
       <li>les parties en cours sur le relais : <strong>trois heures</strong> après la dernière action ;</li>
       <li>un code de connexion : <strong>quinze minutes</strong>, ou trois tentatives ratées, selon ce qui arrive en premier ;</li>
       <li>une session ouverte : jusqu’à sa déconnexion, et au plus <strong>treize mois</strong> ;</li>
@@ -199,6 +202,8 @@
     <a href="/">Accueil</a>
     <a href="/jouer/">Jouer</a>
     <a href="/assistance">Assistance</a>
+    <a href="/conditions-de-vente">Conditions de vente</a>
+    <a href="/mentions-legales">Mentions légales</a>
     <a href="/contact">Nous écrire</a>
   </div>
 </footer>

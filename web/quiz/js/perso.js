@@ -2,8 +2,7 @@
 //
 // La page « quiz perso » du site range ici les questions prêtes ; le jeu, servi
 // par le même domaine, les retrouve au lancement. Un rangement à part de celui
-// des packs : ces questions ne s'achètent pas, ne sont à aucun catalogue, et
-// parlent de quelqu'un. Elles ont donc une date de fin.
+// des packs : ces questions ne sont à aucun catalogue, et parlent de quelqu'un. Elles ont donc une date de fin.
 
 const CLE = 'quizroom.perso';
 const PREFIXE = 'perso-';
@@ -120,7 +119,7 @@ function enQuestion(anecdote, personnes) {
 }
 
 /** Le quiz tel que le jeu le lit, depuis ce que rend l'API à l'organisateur. */
-export function versLeJeu({ pack, personnes, organisateur, lu, expire, anecdotes }) {
+export function versLeJeu({ pack, personnes, organisateur, lu, expire, anecdotes, complet = true }) {
   // Les fausses réponses ne s'écrivent pas sans avoir tout lu.
   const aToutLu = Boolean(lu) || !onDevineQui(personnes);
   return {
@@ -131,7 +130,8 @@ export function versLeJeu({ pack, personnes, organisateur, lu, expire, anecdotes
     lu: aToutLu,
     // Ceux qui jouent sont ceux dont on parle : chacun se choisira dans la liste.
     prenoms: onDevineQui(personnes) ? personnes.map((p) => p.nom) : [],
-    joueurs: onDevineQui(personnes) ? personnes.map((p) => ({ id: p.id, nom: p.nom })) : [],
+    // Sans eux, pas de piques aux retardataires : elles viennent avec le quiz complet.
+    joueurs: complet && onDevineQui(personnes) ? personnes.map((p) => ({ id: p.id, nom: p.nom })) : [],
     questions: anecdotes.filter((a) => estPrete(a, personnes)).map((a) => ({
       id: `${pack}-${a.id}`,
       theme: THEME_PERSO,

@@ -42,6 +42,15 @@
 .fiche .fausses { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .fiche .fausses legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 
+.offre { margin: 40px 0 0; padding: 26px 28px 24px; border-radius: 26px; background: var(--soleil); }
+.offre h2 { margin-top: 0; }
+.offre ul { margin: 0 0 16px; padding-left: 1.2em; }
+.offre li { margin: 6px 0; }
+.accord { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 18px; font-size: 16px; line-height: 1.45; cursor: pointer; }
+.accord input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--prune); }
+.offre .aide { margin: 14px 0 0; font-size: 16px; }
+.achete { color: #0a6e39; font-weight: 700; }
+
 /* Toujours visible : la réponse à un tap ne doit pas se perdre hors de l'écran. */
 .message {
   position: fixed; inset: auto 16px 20px; z-index: 20; width: fit-content; max-width: 34rem;

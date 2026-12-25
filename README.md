@@ -201,8 +201,9 @@ npm run check:quiz            # barème, jokers, déroulé d'une partie, relais
 Le modèle tient en une phrase : **dans une partie, un seul joueur paie**. Les
 invités tapent un code, ne créent aucun compte et n'installent rien — chaque
 partie est donc une démonstration gratuite à toute la table, et c'est le seul
-canal de distribution réel. On ne vend jamais un mécanisme du jeu, seulement du
-contenu : ce qui s'épuise, c'est la banque.
+canal de distribution réel. On ne vend jamais un avantage dans la partie : des
+questions en plus dans les applications, et sur le site un quiz fait sur ses
+proches (`docs/vente-quiz-perso.md`).
 
 Les fichiers de `packs/` sont lus au moment de la requête, pas importés : sur
 Vercel, il faut donc les joindre explicitement au paquet de la fonction, ce que

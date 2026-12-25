@@ -12,6 +12,7 @@
 // questions, réponse cachée sous un clic : assez pour donner envie et pour que
 // la page ait un contenu propre, pas assez pour éventer le thème.
 
+import { VENDEUR } from '../lib/vendeur.js';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -166,6 +167,8 @@ const PIED = `<footer>
     <a href="/jouer/">Jouer</a>
     <a href="/assistance">Assistance</a>
     <a href="/confidentialite">Confidentialité</a>
+    <a href="/conditions-de-vente">Conditions de vente</a>
+    <a href="/mentions-legales">Mentions légales</a>
     <a href="/contact">Nous écrire</a>
     <span class="droite">Fait en France, pour les soirées qui s’éternisent.</span>
   </div>
@@ -352,7 +355,8 @@ export function adressesDuSite() {
   return [
     '/', '/jouer/',
     ...themesPublies().map(([, p]) => `/${p.adresse}/`),
-    '/assistance', '/contact', '/confidentialite',
+    '/quiz-personnalise/',
+    '/assistance', '/contact', '/confidentialite', '/conditions-de-vente', '/mentions-legales',
   ];
 }
 
@@ -381,6 +385,15 @@ export async function publierLeReferencement(sortie) {
     // Les textes des données structurées et des balises meta ne peuvent pas
     // porter de balise : on y remplace des jetons simples.
     .replaceAll('{{questions}}', valeurs.questions).replaceAll('{{themes}}', valeurs.themes);
+
+  // Les mentions du vendeur. Une valeur pas encore donnée reste « à compléter »,
+  // bien visible : la vente, elle, ne s'ouvre pas tant qu'il en manque.
+  for (const fichier of ['mentions-legales.html', 'conditions-de-vente.html']) {
+    const chemin = join(sortie, fichier);
+    const html = await readFile(chemin, 'utf8');
+    await writeFile(chemin, html.replace(/<span data-vendeur="([a-z]+)">([^<]*)<\/span>/g,
+      (_, champ, attente) => echapper(VENDEUR[champ] ?? attente)), 'utf8');
+  }
 
   // Les autres pages qui citent les chiffres.
   for (const fichier of ['assistance.html']) {

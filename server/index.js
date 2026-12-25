@@ -3,7 +3,7 @@
 //   npm start        # http://localhost:8080/quiz/
 //
 // Il sert `web/` en statique et expose les mêmes routes que les fonctions de
-// `api/` sur Vercel — salons, packs, comptes, contact, anecdotes. C'est lui qu'on
+// `api/` sur Vercel — salons, packs, comptes, contact, anecdotes, Stripe. C'est lui qu'on
 // interroge quand on essaie l'application sur un vrai téléphone du réseau
 // local, avant de déployer.
 
@@ -17,6 +17,7 @@ import { handlePackRequest } from '../lib/packs.js';
 import { handleCompteRequest } from '../lib/comptes.js';
 import { handleContactRequest } from '../lib/contact.js';
 import { handleAnecdotesRequest } from '../lib/anecdotes.js';
+import { handleStripeRequest } from '../lib/paiement.js';
 import { enTetesCors, estPreflight } from '../lib/cors.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
@@ -170,6 +171,19 @@ async function handleAnecdotes(req, res) {
   return sendJson(res, status, payload);
 }
 
+async function handleStripe(req, res) {
+  let brut;
+  try {
+    brut = await readBody(req);
+  } catch (error) {
+    return sendJson(res, 400, { error: error.message });
+  }
+  const { status, body } = await handleStripeRequest({
+    method: req.method, brut, signature: req.headers['stripe-signature'],
+  });
+  return sendJson(res, status, body);
+}
+
 async function serveStatic(req, res) {
   const url = new URL(req.url, 'http://localhost');
   // En ligne, le jeu vit sous `/jouer/` ; le site lui emprunte ses polices.
@@ -250,6 +264,9 @@ createServer((req, res) => {
   }
   if (req.url?.startsWith('/api/anecdotes')) {
     return handleAnecdotes(req, res);
+  }
+  if (req.url?.startsWith('/api/stripe')) {
+    return handleStripe(req, res);
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405).end('Méthode non autorisée');

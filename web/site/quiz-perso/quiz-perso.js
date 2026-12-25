@@ -12,15 +12,18 @@ import {
   recitDe, onDevineQui, estPrete,
 } from '/jouer/js/perso.js';
 import {
-  appeler, carnet, dire, pendant, leJour, pourEquilibrer,
+  appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer,
 } from './commun.js';
 
 const REPONSE_MAX = 90;
 const RECIT_MAX = 400;
 const RELEVE_MS = 15000;
 
-const [id, cle] = location.hash.slice(1).split('.');
 const mesQuiz = carnet('quizroom.perso.mes-quiz');
+const [id, cleDuLien] = location.hash.slice(1).split('.');
+// Stripe ramène ici sans la clé, qu'il n'a jamais eue : cet appareil l'a notée.
+const cle = cleDuLien || mesQuiz.lire().find((q) => q.id === id)?.cle;
+const retour = new URLSearchParams(location.search).get('retour');
 const gerer = (action, donnees) => appeler(action, { id, cle, ...donnees }, jeton);
 // Le jeton que le jeu a rangé ici, sur le même site. La page de dépôt, elle, ne
 // l'envoie jamais : qui raconte une anecdote peut rester anonyme.
@@ -51,6 +54,11 @@ function rendreMesQuiz(duCompte = []) {
 async function rendreAccueil() {
   $('#accueil').hidden = false;
   rendreMesQuiz();
+  appeler('tarif').then(({ offre }) => {
+    if (!offre) return;
+    $('#tarif').textContent = `Gratuit jusqu’à ${offre.gratuites} questions. Le quiz complet, avec la voix de Troy : ${enEuros(offre.centimes)}, une seule fois. Tes invités ne paient jamais.`;
+    $('#tarif').hidden = false;
+  }).catch(() => { /* le prix se redira avant de payer */ });
   let connecte = Boolean(jeton);
   if (connecte) {
     try {
@@ -226,15 +234,16 @@ $('#ajout').addEventListener('submit', (evenement) => {
 });
 
 function rendreLesTotaux() {
-  const total = quiz.anecdotes.length;
+  const { total } = quiz;
   const pretes = quiz.anecdotes.filter((a) => estPrete(a, quiz.personnes)).length;
   const s = (n) => (n > 1 ? 's' : '');
-  $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${leJour(quiz.expire)}.`;
+  $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${(quiz.paye ? leJourEtLAn : leJour)(quiz.expire)}.`;
   $('#vide').hidden = total > 0;
   $('#cloturer').textContent = quiz.ouvert ? 'Fermer la récolte' : 'Rouvrir la récolte';
   $('#jouer').disabled = !pretes;
   $('#jouer').textContent = pretes ? `Jouer avec ${pretes} question${s(pretes)}` : 'Aucune question prête';
 
+  rendreLOffre();
   rendreLaVoix();
 
   // Une copie est déjà dans le jeu : une anecdote retirée doit en sortir aussi.
@@ -249,6 +258,44 @@ async function relever() {
   rendreLeCompteur();
   rendreLesAnecdotes();
   rendreLesTotaux();
+}
+
+/* --- L'achat --------------------------------------------------------------- */
+
+function rendreLOffre() {
+  const { offre, complet, paye, total } = quiz;
+  $('#offre').hidden = !offre;
+  $('#vente-fermee').hidden = complet || Boolean(offre);
+  $('#achete').hidden = !paye;
+  if (paye) $('#achete').textContent = `✔ Quiz complet, payé. Il est gardé jusqu’au ${leJourEtLAn(quiz.expire)}.`;
+  if (!offre) return;
+  const { gratuites } = offre;
+  $('#titre-offre').textContent = `Tout le quiz pour ${enEuros(offre.centimes)}`;
+  $('#offre-anecdotes').textContent = total > gratuites
+    ? `Les ${total} anecdotes, au lieu de ${gratuites}, et toutes celles qui arriveront encore`
+    : `Toutes les anecdotes : les ${gratuites} premières sont gratuites, tu en as ${total} pour l’instant`;
+  $('#offre-duree').textContent = `Ton quiz gardé ${offre.mois} mois, jusqu’au ${leJourEtLAn(offre.jusquau)}, au lieu du ${leJour(quiz.expire)}`;
+  $('#payer').textContent = `Payer ${enEuros(offre.centimes)}`;
+}
+
+$('#achat').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#payer'), async () => {
+    const { url } = await gerer('acheter', { accord: $('#accord').checked });
+    enCours.clear();                       // déjà prévenu par la page de paiement
+    location.href = url;
+  });
+});
+
+/** De retour de Stripe. C'est sa notification qui débloque : elle met un instant à arriver. */
+async function attendreLePaiement() {
+  for (let essai = 0; essai < 20 && !quiz.paye; essai += 1) {
+    dire('Paiement reçu. On débloque ton quiz…');
+    await new Promise((ok) => setTimeout(ok, 1500));
+    await relever().catch(() => { /* au prochain essai */ });
+  }
+  dire(quiz.paye ? 'C’est débloqué. Merci !'
+    : 'La confirmation tarde un peu. Laisse cette page ouverte : le quiz se débloquera tout seul.');
 }
 
 /* --- La voix --------------------------------------------------------------- */
@@ -346,7 +393,7 @@ function brancherLaGestion() {
   });
 
   $('#supprimer').addEventListener('click', () => pendant($('#supprimer'), async () => {
-    if (!confirm('Supprimer ce quiz et toutes ses anecdotes ? C’est définitif.')) return;
+    if (!confirm(`Supprimer ce quiz et toutes ses anecdotes ? C’est définitif${quiz.paye ? ', et l’achat ne se reporte pas sur un autre quiz' : ''}.`)) return;
     await gerer('supprimer');
     oublierLePerso(quiz.pack);
     mesQuiz.retirer((q) => q.id === id);
@@ -385,6 +432,12 @@ async function demarrer() {
   $('#copier-cle').hidden = !cle;
   brancherLaGestion();
   $('#gestion').hidden = false;
+  if (retour) {
+    // Rechargée, la page ne doit pas annoncer le paiement une seconde fois.
+    history.replaceState(null, '', `/quiz-perso/#${id}${cle ? `.${cle}` : ''}`);
+    if (retour === 'paye') attendreLePaiement();
+    else dire('Paiement annulé. Rien n’a été débité.');
+  }
 }
 
 window.addEventListener('hashchange', () => location.reload());

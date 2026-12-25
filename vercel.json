@@ -16,6 +16,14 @@
       "destination": "/contact.html"
     },
     {
+      "source": "/conditions-de-vente",
+      "destination": "/conditions-de-vente.html"
+    },
+    {
+      "source": "/mentions-legales",
+      "destination": "/mentions-legales.html"
+    },
+    {
       "source": "/merci",
       "destination": "/merci.html"
     }

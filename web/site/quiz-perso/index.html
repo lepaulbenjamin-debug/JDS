@@ -44,6 +44,7 @@
     <div id="accueil" hidden>
       <h1>Un quiz sur vous</h1>
       <p class="chapo">Chacun raconte des anecdotes sur les autres, puis tout le monde devine de qui elles parlent.</p>
+      <p id="tarif" class="encadre" hidden></p>
       <form id="creation" class="formulaire">
         <div class="champ">
           <label for="noms">Le quiz porte sur</label>
@@ -100,6 +101,24 @@
         <p id="etat-voix" role="status" aria-live="polite"></p>
       </section>
 
+      <section id="offre" class="offre" hidden>
+        <h2 id="titre-offre"></h2>
+        <ul>
+          <li id="offre-anecdotes"></li>
+          <li>La voix de Troy, qui lit chaque anecdote et balance le prénom</li>
+          <li>Ses piques à ceux qui traînent en bas du classement</li>
+          <li id="offre-duree"></li>
+        </ul>
+        <p>Un seul paiement, sans abonnement. Tes invités ne paient rien.</p>
+        <form id="achat">
+          <label class="accord"><input id="accord" type="checkbox" required> <span>Je veux mon quiz complet tout de suite, et je renonce à mon droit de rétractation de 14 jours. J’accepte les <a href="/conditions-de-vente" target="_blank" rel="noopener">conditions de vente</a>.</span></label>
+          <button id="payer" class="bouton bouton-primaire" type="submit"></button>
+        </form>
+        <p class="aide">Paiement par Stripe : ta carte ne passe pas par ce site.</p>
+      </section>
+      <p id="vente-fermee" class="encadre" hidden>La vente est fermée pour le moment. Les cinq premières questions restent jouables.</p>
+      <p id="achete" class="achete" hidden></p>
+
       <h2>3. Jouez</h2>
       <p>Lance la partie depuis cet appareil : c’est lui qui garde les questions. Quand on connaît déjà une histoire, on marque la moyenne des autres : celui qui la raconte, celui dont elle parle, et toi si tu les as lues. En entrant, chacun touche son prénom dans la liste.</p>
       <button id="jouer" class="bouton bouton-primaire" type="button"></button>
@@ -124,6 +143,8 @@
     <span>© Quiz entre amis</span>
     <a href="/">Accueil</a>
     <a href="/confidentialite">Confidentialité</a>
+    <a href="/conditions-de-vente">Conditions de vente</a>
+    <a href="/mentions-legales">Mentions légales</a>
     <a href="/contact">Nous écrire</a>
   </div>
 </footer>

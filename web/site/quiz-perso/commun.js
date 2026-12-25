@@ -62,6 +62,13 @@ export async function pendant(bouton, geste) {
   }
 }
 
+/** « 9,99 € », avec une espace ordinaire : l'insécable fait un trou dans la police des titres. */
+export const enEuros = (centimes) => `${(centimes / 100).toFixed(2).replace('.', ',')} €`;
+
+export const leJourEtLAn = (date) => new Date(date).toLocaleDateString('fr-FR', {
+  day: 'numeric', month: 'long', year: 'numeric',
+});
+
 export const leJour = (date) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
 /**
