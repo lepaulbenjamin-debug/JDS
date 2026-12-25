@@ -1,13 +1,20 @@
-# Vendre les quiz personnalisés
+# Vendre sur le site, avec Stripe
 
-Un quiz se crée, se récolte et se joue gratuitement avec cinq anecdotes. Le quiz
+Deux choses se vendent : les packs de questions et les quiz personnalisés.
+
+**Un pack** coûte 3,99 €, tous les packs 9,99 € : les prix de `packs/*.json`, les
+mêmes que dans l'application. L'achat va au compte, qui le rend partout.
+
+**Un quiz personnalisé** se crée, se récolte et se joue gratuitement avec cinq anecdotes. Le quiz
 complet coûte 9,99 €, une fois, pour ce quiz-là : toutes les anecdotes, la voix
 de Troy, ses piques, et six mois de conservation à compter de l'achat.
 
 ```
-lib/stripe.js        le prix, la page de paiement, la signature des notifications
+lib/stripe.js        la page de paiement, la signature des notifications
 lib/paiement.js      ce qu'une notification déclenche, et le courriel à l'acheteur
-lib/anecdotes.js     le verrou (`accesDe`), l'achat, le remboursement
+lib/anecdotes.js     le quiz : le verrou (`accesDe`), l'achat, le remboursement
+lib/vente-packs.js   les packs : l'achat, le remboursement
+api/boutique.mjs     l'adresse qu'appelle /packs-de-questions/
 lib/vendeur.js       qui vend : à compléter avant la vente réelle
 api/stripe.mjs       l'adresse que Stripe appelle
 ```
@@ -20,9 +27,11 @@ api/stripe.mjs       l'adresse que Stripe appelle
 - **La vente s'ouvre toute seule quand les deux secrets sont là**, et se ferme sans
   eux. Avec une clé réelle, il faut aussi que `lib/vendeur.js` soit complet.
 - **Un quiz créé avant l'ouverture reste gratuit et entier.**
+- **Un achat d'essai n'ouvre rien sur le vrai site**, même si la préversion partage
+  sa base : il est marqué `test`.
 - Un compte cité dans `QUIZROOM_VOIX_COMPTES` a tout, sans payer.
-- Un paiement qui n'ouvre rien (deux fois le même quiz, ou quiz supprimé pendant
-  le paiement) est remboursé automatiquement.
+- Un paiement qui n'ouvre rien (deux fois le même achat, quiz ou compte supprimé
+  pendant le paiement) est remboursé automatiquement.
 
 ## Essayer, avec de l'argent factice
 
@@ -43,7 +52,9 @@ Vercel. Aucune de ces valeurs ne s'envoie par message.
 4. Redéployer la préversion, puis y créer un **nouveau** quiz, sans être connecté
    à un compte à qui la voix est offerte. Carte d'essai : `4242 4242 4242 4242`,
    une date future, trois chiffres au hasard.
-5. Rembourser ce paiement depuis Stripe : le quiz doit revenir à cinq anecdotes.
+5. Acheter aussi un pack sur `/packs-de-questions/`, puis *Jouer*.
+6. Rembourser ces paiements depuis Stripe : le quiz doit revenir à cinq anecdotes,
+   et le pack redevenir achetable.
 
 ## Avant la première vraie vente
 
@@ -58,7 +69,9 @@ Vercel. Aucune de ces valeurs ne s'envoie par message.
 
 ## Les applications
 
-Elles ne montrent ni prix, ni lien vers la vente, et « Ouvrir mes quiz » y est
-caché. Un organisateur ne peut donc pas y débloquer un achat fait sur le web, ce
+Elles ne montrent aucun lien vers la vente du site. Un pack payé ici s'ouvre dans
+l'application avec le même compte : Apple l'accepte parce qu'elle vend les mêmes.
+
+Pour les quiz personnalisés, « Ouvrir mes quiz » y est caché. Un organisateur ne peut donc pas y débloquer un achat fait sur le web, ce
 qu'Apple n'accepte que si l'appli le vend aussi (règle 3.1.3(b)). Un invité qui
 rejoint la partie depuis l'appli, lui, ne débloque rien : il répond.

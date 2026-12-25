@@ -214,6 +214,7 @@ production alors que tout marche en local.
 packs/                   les packs, HORS de web/ — jamais servis en statique
 lib/packs.js             catalogue, licences, contrôle d'accès
 api/packs.mjs            la même chose, en fonction Vercel
+lib/vente-packs.js       la vente par carte, sur /packs-de-questions/
 web/quiz/js/packs.js     côté pupitre : téléchargement et cache hors-ligne
 ```
 
@@ -230,14 +231,12 @@ QUIZROOM_PACKS_OFFERTS=noel npm start     # débloque un pack sans paiement
 Cette variable sert à trois choses : développer avec la mécanique complète,
 offrir un pack en promotion, et vérifier la chaîne de bout en bout.
 
-**Ce qui n'est pas ici, et volontairement** : l'encaissement. Prendre un
-paiement demande un prestataire, un compte et des mentions légales, et rien de
-tout cela n'a sa place dans un dépôt. Ce qui est branché, c'est ce qui vient
-après : `accorder(licence, packId)` dans `lib/packs.js` est le seul point
-d'entrée qu'un webhook de paiement doit appeler, une fois la transaction
-confirmée. L'écriture par l'API exige `QUIZROOM_SECRET_ACHAT` ; sans cette
-variable, elle est refusée — mieux vaut une boutique fermée qu'une boutique où
-l'on se sert.
+**Trois caisses, une seule règle** : l'App Store, Google Play, et sur le site
+Stripe (`docs/vente-quiz-perso.md`). Aucune n'est crue sur parole : la signature
+d'Apple, la réponse de Google ou la notification signée de Stripe ouvre le pack,
+jamais l'appareil. Sur le site, l'achat va au compte, et l'application le
+retrouve. Les applications, elles, ne montrent aucun lien vers la boutique du
+site : `scripts/paquet-natif.mjs` le retire.
 
 **Ajouter un pack** : un fichier JSON dans `packs/` (`id`, `nom`, `emoji`,
 `resume`, `prix`, `questions`). Les questions suivent exactement le format de la

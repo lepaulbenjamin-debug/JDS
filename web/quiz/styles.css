@@ -1144,3 +1144,6 @@ body::before {
    elle recouvrait le classement entre amis, et ni la déconnexion ni la
    suppression n'ont à rester sous le pouce pendant qu'on lit ses statistiques. */
 .actions-compte { margin: 30px 0 calc(24px + var(--safe-b)); }
+
+/* Un lien qui a l’air du bouton qu’il est. */
+.lien-bouton { display: block; text-align: center; text-decoration: none; }

@@ -13,7 +13,9 @@ import { createHmac } from 'node:crypto';
 
 import { handleAnecdotesRequest, GRATUITES, CLIPS_PAR_QUIZ, DUREE_JOURS } from '../lib/anecdotes.js';
 import { demanderUnCode, ouvrirParCode } from '../lib/comptes.js';
-import { modeDeVente, PRIX_CENTIMES, PRODUIT } from '../lib/stripe.js';
+import { handlePackRequest, lesArticles, packsDeLaLicence, verserLesPacks, accorder } from '../lib/packs.js';
+import { modeDeVente, PRIX_CENTIMES, PRODUIT, PRODUIT_PACK } from '../lib/stripe.js';
+import { handleBoutiqueRequest } from '../lib/vente-packs.js';
 import { prixAffiche } from '../lib/paiement.js';
 import { VENDEUR } from '../lib/vendeur.js';
 import { POST } from '../api/stripe.mjs';
@@ -410,8 +412,129 @@ test('les pages : le bon prix partout, les bonnes à Google, et rien dans les ap
   assert.equal(fiche['@graph'][0].offers.price, String(PRIX_CENTIMES / 100));
 
   // Apple et Google Play : ni prix, ni lien vers la vente dans le jeu embarqué.
+  // Le seul lien, « Acheter un pack », est retiré à l'assemblage : `paquet-natif.mjs`.
+  const page = lire('web/quiz/index.html');
+  assert.equal(page.match(/packs-de-questions/g).length, 1);
+  assert.match(page, /<p id="lien-boutique"><a [^>]*href="\/packs-de-questions\/">/);
+  assert.doesNotMatch(lire('web/quiz/js/app.js'), /packs-de-questions/);
   for (const fichier of nodeFs.readdirSync('web/quiz', { recursive: true })) {
     if (!/\.(js|html|css)$/.test(fichier)) continue;
     assert.doesNotMatch(lire(`web/quiz/${fichier}`), /stripe|quiz-personnalise|conditions-de-vente/i, fichier);
   }
+});
+
+/* --- Les packs de questions ------------------------------------------------- */
+
+let clients = 0;
+async function client() {
+  const email = `pack${clients += 1}@example.com`;
+  let code;
+  await demanderUnCode(email, async (_, chiffres) => { code = chiffres; });
+  const { jeton, compte } = await ouvrirParCode(email, code);
+  return { id: compte.id, entetes: { host: 'www.quizentreamis.fr', authorization: `Bearer ${jeton}` } };
+}
+const boutique = (action, donnees = {}, headers = { host: 'www.quizentreamis.fr' }) =>
+  handleBoutiqueRequest({ method: 'POST', body: { action, ...donnees }, headers });
+const packPaye = (compte, article, paiement, plus = {}) => paye('', paiement, {
+  metadata: { produit: PRODUIT_PACK, compte, article }, ...plus,
+});
+const packRembourse = (compte, article, paiement) => rembourse('', paiement, {
+  metadata: { produit: PRODUIT_PACK, compte, article },
+});
+
+test('un pack payé s’ouvre sur ce compte, dans le jeu, et nulle part ailleurs', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const [lea, ana] = [await client(), await client()];
+
+  assert.equal((await boutique('acheter', { article: 'geek', accord: true })).status, 401);
+  assert.equal((await boutique('acheter', { article: 'geek' }, lea.entetes)).status, 400);
+  assert.equal((await boutique('acheter', { article: '__proto__', accord: true }, lea.entetes)).status, 404);
+  assert.equal(vers('checkout').length, 0);
+
+  // Un prix glissé dans la demande ne compte pas.
+  const { status, body } = await boutique('acheter', { article: 'geek', accord: true, centimes: 1 }, lea.entetes);
+  assert.equal(status, 200, body.error);
+  const caisse = new URLSearchParams(vers('checkout')[0].body);
+  assert.equal(caisse.get('line_items[0][price_data][unit_amount]'), '399');
+  assert.equal(caisse.get('payment_intent_data[metadata][compte]'), lea.id);
+  assert.match(caisse.get('success_url'), /^https:\/\/www\.quizentreamis\.fr\/packs-de-questions\/\?retour=paye&article=geek$/);
+  assert.deepEqual(await packsDeLaLicence(lea.id), []);
+
+  // Une fausse notification n'ouvre rien, la vraie ouvre, et sa répétition ne change rien.
+  assert.equal(await notifier(packPaye(lea.id, 'geek', 'pi_p1'), { secret: 'whsec_faux' }), 400);
+  assert.deepEqual(await packsDeLaLicence(lea.id), []);
+  assert.equal(await notifier(packPaye(lea.id, 'geek', 'pi_p1')), 200);
+  assert.equal(await notifier(packPaye(lea.id, 'geek', 'pi_p1')), 200);
+  assert.deepEqual(await packsDeLaLicence(lea.id), ['geek']);
+  assert.deepEqual(await packsDeLaLicence(ana.id), []);
+  assert.equal(vers('resend').length, 1);
+  assert.match(vers('resend')[0].body, /Geek.*3,99 €.*L221-28/s);
+  assert.equal(vers('refunds').length, 0);
+
+  const contenu = (licence, id) => handlePackRequest({ method: 'GET', query: { id, licence } });
+  assert.equal((await contenu(lea.id, 'geek')).status, 200);
+  assert.equal((await contenu(lea.id, 'manga')).status, 402);
+  assert.equal((await contenu(ana.id, 'geek')).status, 402);
+  const vu = (await boutique('voir', {}, lea.entetes)).body.articles;
+  assert.equal(vu.find((a) => a.id === 'geek').possede, true);
+  assert.equal(vu.find((a) => a.id === 'tout').deja, 1);
+  assert.equal((await boutique('acheter', { article: 'geek', accord: true }, lea.entetes)).status, 409);
+});
+
+test('un remboursement reprend ce paiement, pas l’achat fait dans l’appli', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const { id } = await client();
+  await accorder(id, 'manga');                       // acheté sur l'App Store
+  assert.equal(await notifier(packPaye(id, 'tout', 'pi_t1')), 200);
+  assert.equal((await packsDeLaLicence(id)).length, 7);
+  assert.equal(vers('refunds').length, 0);
+  // Un compte ne passe pas ses achats par carte à un autre.
+  const autre = await client();
+  assert.deepEqual(await verserLesPacks(id, autre.id), ['manga']);
+  assert.deepEqual(await packsDeLaLicence(autre.id), ['manga']);
+
+  assert.equal(await notifier(packRembourse(id, 'tout', 'pi_t1')), 200);
+  assert.deepEqual(await packsDeLaLicence(id), ['manga']);
+  assert.equal(await notifier(packPaye(id, 'tout', 'pi_t1')), 200);
+  assert.deepEqual(await packsDeLaLicence(id), ['manga'], 'un paiement rendu ne se rejoue pas');
+  // Le remboursement annoncé avant le paiement.
+  assert.equal(await notifier(packRembourse(id, 'geek', 'pi_t2')), 200);
+  assert.equal(await notifier(packPaye(id, 'geek', 'pi_t2')), 200);
+  assert.deepEqual(await packsDeLaLicence(id), ['manga']);
+});
+
+test('un pack payé deux fois, ou pour personne, est rendu', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const { id } = await client();
+  assert.equal(await notifier(packPaye(id, 'geek', 'pi_d1')), 200);
+  assert.equal(await notifier(packPaye(id, 'geek', 'pi_d2')), 200);
+  assert.equal(await notifier(packPaye('compte-parti', 'geek', 'pi_d3')), 200);
+  assert.equal(await notifier(packPaye(id, 'inconnu', 'pi_d4')), 200);
+  assert.deepEqual(vers('refunds').map((p) => new URLSearchParams(p.body).get('payment_intent')), ['pi_d2', 'pi_d3', 'pi_d4']);
+  // Rendre le doublon ne reprend pas le premier.
+  assert.equal(await notifier(packRembourse(id, 'geek', 'pi_d2')), 200);
+  assert.deepEqual(await packsDeLaLicence(id), ['geek']);
+});
+
+test('un achat d’essai n’ouvre rien sur le vrai site', async (t) => {
+  ouvrirLaVente(t);
+  const { id, entetes } = await client();
+  assert.equal(await notifier(packPaye(id, 'geek', 'pi_e1')), 200);
+  assert.deepEqual(await packsDeLaLicence(id), ['geek']);
+  delete process.env.STRIPE_SECRET_KEY;
+  assert.deepEqual(await packsDeLaLicence(id), []);
+  assert.equal((await boutique('voir', {}, entetes)).body.mode, null);
+  assert.equal((await boutique('acheter', { article: 'geek', accord: true }, entetes)).status, 409);
+});
+
+test('le catalogue du site : tout y est, aux prix annoncés', async () => {
+  const articles = await lesArticles();
+  const fichiers = nodeFs.readdirSync('packs').filter((f) => f.endsWith('.json') && f !== 'offres.json');
+  assert.equal(articles.length, fichiers.length + 1);
+  assert.deepEqual([...new Set(articles.map((a) => a.prix))], ['9,99 €', '3,99 €']);
+  assert.equal(articles[0].centimes, 999);
+  assert.equal(articles[1].centimes, 399);
+  // Sans ces fichiers, le webhook ne reconnaîtrait aucun pack une fois en ligne.
+  const { functions } = JSON.parse(nodeFs.readFileSync('vercel.json', 'utf8'));
+  for (const f of ['stripe', 'boutique']) assert.equal(functions[`api/${f}.mjs`].includeFiles, 'packs/*.json');
 });

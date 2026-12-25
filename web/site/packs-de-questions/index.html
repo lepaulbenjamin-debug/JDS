@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8f0f36">
+
+<title>Packs de questions : années 80-90, manga, geek, famille, Noël</title>
+<meta name="description" content="Trente questions par pack, lues à voix haute, à jouer entre amis. 3,99 € le pack, 9,99 € tous les packs. Un seul joueur achète, toute la table joue.">
+<link rel="canonical" href="https://www.quizentreamis.fr/packs-de-questions/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quiz entre amis">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Packs de questions : années 80-90, manga, geek, famille, Noël">
+<meta property="og:description" content="Trente questions par pack, lues à voix haute, à jouer entre amis. 3,99 € le pack, 9,99 € tous les packs. Un seul joueur achète, toute la table joue.">
+<meta property="og:url" content="https://www.quizentreamis.fr/packs-de-questions/">
+<meta property="og:image" content="https://www.quizentreamis.fr/og.png">
+
+<link rel="icon" href="/jouer/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/jouer/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="preload" href="/jouer/polices/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/jouer/polices/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/quiz-perso/perso.css">
+<link rel="stylesheet" href="/packs-de-questions/packs.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Qui doit acheter ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Une seule personne : celle qui crée la partie. Ses questions sont posées à toute la table, et les invités ne paient rien."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Faut-il un compte ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pour acheter, oui : c’est lui qui garde vos packs et les rend sur vos autres appareils. Il suffit d’une adresse et d’un code reçu par courriel, sans mot de passe. Pour jouer, non."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Et dans l’application ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Connectez-vous avec le même compte : vos packs y sont aussi."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Un pack s’arrête-t-il un jour ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Non. Il est à vous tant que votre compte existe, et se joue même sans réseau une fois téléchargé."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Et les prochains packs ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "L’offre « Tout le catalogue » les comprend, sans rien payer de plus. Un pack acheté seul ne comprend que lui."
+      }
+    }
+  ]
+}
+</script>
+</head>
+
+<body>
+
+<header class="entete">
+  <div class="enveloppe">
+    <a class="marque" href="/">Quiz entre amis</a>
+    <nav>
+      <a class="lien-menu" href="/assistance">Assistance</a>
+      <a class="bouton bouton-primaire bouton-petit" href="/jouer/">Jouer</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <div class="enveloppe">
+      <h1>Des packs de questions pour changer de soirée</h1>
+      <p class="chapo">Trente questions écrites autour d’un thème, lues par l’animateur. Un seul joueur achète, toute la table joue. Un seul paiement, sans abonnement.</p>
+      <p id="deja-client" hidden>Déjà acheté ? <button id="se-connecter" class="lien-bouton" type="button">Se connecter</button></p>
+      <p id="connecte" hidden></p>
+      <div id="achete" class="encadre" role="status" hidden>
+        <p id="achete-texte"></p>
+        <p><a id="achete-jouer" class="bouton bouton-primaire" href="/jouer/">Jouer</a></p>
+      </div>
+      <p id="fermee" class="encadre" hidden>Pour l’instant, les packs s’achètent dans <a href="https://apps.apple.com/fr/app/quiz-entre-amis/id6807132852" rel="noopener">l’application iPhone</a>. Avec un compte, ils se jouent ensuite ici aussi.</p>
+      <!-- Rempli par le build, à partir du catalogue. -->
+      <div class="prix packs" data-liste="packs"></div>
+    </div>
+  </section>
+
+  <section class="sol-soleil">
+    <div class="enveloppe">
+      <h2>Avant d’acheter</h2>
+
+      <details class="question">
+        <summary>Qui doit acheter&nbsp;?</summary>
+        <p>Une seule personne : celle qui crée la partie. Ses questions sont posées à toute la table, et les invités ne paient rien.</p>
+      </details>
+
+      <details class="question">
+        <summary>Faut-il un compte&nbsp;?</summary>
+        <p>Pour acheter, oui : c’est lui qui garde vos packs et les rend sur vos autres appareils. Il suffit d’une adresse et d’un code reçu par courriel, sans mot de passe. Pour jouer, non.</p>
+      </details>
+
+      <details class="question">
+        <summary>Et dans l’application&nbsp;?</summary>
+        <p>Connectez-vous avec le même compte : vos packs y sont aussi.</p>
+      </details>
+
+      <details class="question">
+        <summary>Un pack s’arrête-t-il un jour&nbsp;?</summary>
+        <p>Non. Il est à vous tant que votre compte existe, et se joue même sans réseau une fois téléchargé.</p>
+      </details>
+
+      <details class="question">
+        <summary>Et les prochains packs&nbsp;?</summary>
+        <p>L’offre « Tout le catalogue » les comprend, sans rien payer de plus. Un pack acheté seul ne comprend que lui.</p>
+      </details>
+
+      <p>Le jeu de base reste gratuit et entier. Pour un quiz sur vos proches, voyez <a href="/quiz-personnalise/">le quiz personnalisé</a>.</p>
+    </div>
+  </section>
+
+</main>
+
+<dialog id="achat" aria-labelledby="achat-titre">
+  <button id="fermer" class="fermer" type="button" aria-label="Fermer">×</button>
+  <h2 id="achat-titre"></h2>
+
+  <form id="courriel" class="pile" hidden>
+    <p id="courriel-raison"></p>
+    <div class="champ">
+      <label for="email">Ton adresse</label>
+      <input id="email" type="email" required autocomplete="email" maxlength="160">
+    </div>
+    <button class="bouton bouton-primaire" type="submit">Recevoir un code</button>
+  </form>
+
+  <form id="code" class="pile" hidden>
+    <p>Un code à six chiffres est parti vers <b id="code-adresse"></b>. Regarde aussi dans les indésirables.</p>
+    <div class="champ">
+      <label for="chiffres">Le code</label>
+      <input id="chiffres" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+    </div>
+    <button class="bouton bouton-primaire" type="submit">Continuer</button>
+    <button id="autre-adresse" class="lien-bouton" type="button">Changer d’adresse</button>
+  </form>
+
+  <form id="paiement" hidden>
+    <p id="deja" hidden></p>
+    <p>Pour le compte <b id="pour-qui"></b>.</p>
+    <label class="accord">
+      <input id="accord" type="checkbox" required>
+      <span>Je veux y jouer tout de suite, et je renonce à mon droit de rétractation de 14 jours. J’accepte les <a href="/conditions-de-vente" target="_blank" rel="noopener">conditions de vente</a>.</span>
+    </label>
+    <button id="payer" class="bouton bouton-primaire" type="submit"></button>
+    <p class="aide">Paiement par Stripe : ta carte ne passe pas par ce site.</p>
+  </form>
+</dialog>
+
+<p id="message" class="message" role="status"></p>
+
+<footer>
+  <div class="enveloppe">
+    <span>© Quiz entre amis</span>
+    <a href="/">Accueil</a>
+    <a href="/jouer/">Jouer</a>
+    <a href="/assistance">Assistance</a>
+    <a href="/confidentialite">Confidentialité</a>
+    <a href="/conditions-de-vente">Conditions de vente</a>
+    <a href="/mentions-legales">Mentions légales</a>
+    <a href="/contact">Nous écrire</a>
+  </div>
+</footer>
+
+<script type="module" src="/packs-de-questions/packs.js"></script>
+</body>
+</html>

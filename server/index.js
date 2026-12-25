@@ -18,6 +18,7 @@ import { handleCompteRequest } from '../lib/comptes.js';
 import { handleContactRequest } from '../lib/contact.js';
 import { handleAnecdotesRequest } from '../lib/anecdotes.js';
 import { handleStripeRequest } from '../lib/paiement.js';
+import { handleBoutiqueRequest } from '../lib/vente-packs.js';
 import { enTetesCors, estPreflight } from '../lib/cors.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
@@ -171,6 +172,21 @@ async function handleAnecdotes(req, res) {
   return sendJson(res, status, payload);
 }
 
+async function handleBoutique(req, res) {
+  let body;
+  try {
+    const raw = await readBody(req);
+    body = raw ? JSON.parse(raw) : {};
+  } catch (error) {
+    return sendJson(res, 400, { error: error.message || 'Corps de requête illisible.' });
+  }
+  const { status, body: payload } = await handleBoutiqueRequest({
+    method: req.method, body, headers: req.headers,
+  });
+  res.setHeader('cache-control', 'private, no-store');
+  return sendJson(res, status, payload);
+}
+
 async function handleStripe(req, res) {
   let brut;
   try {
@@ -264,6 +280,9 @@ createServer((req, res) => {
   }
   if (req.url?.startsWith('/api/anecdotes')) {
     return handleAnecdotes(req, res);
+  }
+  if (req.url?.startsWith('/api/boutique')) {
+    return handleBoutique(req, res);
   }
   if (req.url?.startsWith('/api/stripe')) {
     return handleStripe(req, res);

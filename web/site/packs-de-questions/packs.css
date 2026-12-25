@@ -1,0 +1,20 @@
+/* La page des packs. Le reste vient du site, et des pages du quiz personnalisé. */
+h1 { margin: 0 0 18px; line-height: 1.12; }
+.packs { margin-top: 32px; }
+.packs article { display: flex; flex-direction: column; }
+.packs h2 { margin: 0; font-size: 30px; line-height: 1.1; color: var(--jaune); }
+.packs .detail { margin: 6px 0 0; font-weight: 600; }
+.packs .resume-pack { margin: 14px 0 22px; }
+.packs .bouton { margin-top: auto; align-self: start; background: var(--jaune); color: var(--prune); }
+.packs .possede { margin: auto 0 0; min-height: 48px; display: flex; align-items: center; color: var(--jaune); font-weight: 700; }
+
+.lien-bouton { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.lien-bouton:focus-visible, .fermer:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+#achat { width: min(30rem, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 30px 28px 26px; border: 0; border-radius: 26px; background: var(--creme); color: var(--text); }
+#achat::backdrop { background: rgb(40 4 24 / .7); }
+#achat h2 { margin: 0 44px 16px 0; font-size: 30px; line-height: 1.15; }
+#achat p { margin: 0 0 14px; }
+#achat .aide { margin: 14px 0 0; }
+#achat .message { margin: 0 auto; background: var(--jaune); color: var(--prune); }
+.fermer { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 30px; line-height: 1; cursor: pointer; }

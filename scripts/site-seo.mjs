@@ -12,6 +12,7 @@
 // questions, réponse cachée sous un clic : assez pour donner envie et pour que
 // la page ait un contenu propre, pas assez pour éventer le thème.
 
+import { lesArticles } from '../lib/packs.js';
 import { VENDEUR } from '../lib/vendeur.js';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -340,6 +341,16 @@ ${PIED}
 `;
 }
 
+/** Le bouton reste caché tant que le serveur n'a pas dit que la vente est ouverte. */
+const carteDuPack = ({ id, nom, emoji, resume, prix, offre, nombre, packs }) => `
+        <article data-article="${echapper(id)}"${offre ? ' class="en-avant"' : ''}>
+          <h2>${emoji} ${echapper(nom)}</h2>
+          <p class="detail">${offre ? `${packs.length} packs, ` : ''}${nombre} questions, ${echapper(prix)}</p>
+          <p class="resume-pack">${echapper(resume)}</p>
+          <button class="bouton bouton-primaire" type="button" data-acheter="${echapper(id)}" hidden>Acheter ${echapper(prix)}</button>
+          <p class="possede" hidden>✔ Dans ton compte</p>
+        </article>`;
+
 /* --- Ce que le build appelle ------------------------------------------------ */
 
 /** Les thèmes qui ont une page, dans l'ordre du jeu. */
@@ -355,7 +366,7 @@ export function adressesDuSite() {
   return [
     '/', '/jouer/',
     ...themesPublies().map(([, p]) => `/${p.adresse}/`),
-    '/quiz-personnalise/',
+    '/quiz-personnalise/', '/packs-de-questions/',
     '/assistance', '/contact', '/confidentialite', '/conditions-de-vente', '/mentions-legales',
   ];
 }
@@ -394,6 +405,12 @@ export async function publierLeReferencement(sortie) {
     await writeFile(chemin, html.replace(/<span data-vendeur="([a-z]+)">([^<]*)<\/span>/g,
       (_, champ, attente) => echapper(VENDEUR[champ] ?? attente)), 'utf8');
   }
+
+  // La page des packs : le catalogue, au prix que le serveur encaissera.
+  const vitrine = join(sortie, 'packs-de-questions', 'index.html');
+  const cartes = (await lesArticles()).map(carteDuPack).join('');
+  await writeFile(vitrine, (await readFile(vitrine, 'utf8'))
+    .replace(/(data-liste="packs">)[\s\S]*?(<\/div>)/, (_, debut, fin) => `${debut}${cartes}\n      ${fin}`), 'utf8');
 
   // Les autres pages qui citent les chiffres.
   for (const fichier of ['assistance.html']) {

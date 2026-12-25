@@ -1984,8 +1984,8 @@ function rendreReglages() {
  *
  * Dans l'application native, elle encaisse par l'App Store — c'est la seule
  * voie qu'Apple autorise pour du contenu numérique. Sur le web, elle reste une
- * vitrine : l'achat s'y fait ailleurs, et ce qui est branché ici est ce qui
- * vient après — vérifier qu'une licence ouvre un pack, le télécharger, le
+ * vitrine : l'achat s'y fait sur une page du site, et ce qui est branché ici est
+ * ce qui vient après — vérifier qu'une licence ouvre un pack, le télécharger, le
  * garder hors-ligne.
  */
 async function rendrePacks() {
@@ -2508,7 +2508,7 @@ function brancher() {
 
   $('#btn-compte-supprimer').addEventListener('click', async () => {
     const sur = await confirmDialog(
-      `Supprimer ton compte efface ton historique, tes statistiques et le lien vers tes achats, définitivement. Les packs achetés restent restaurables depuis ${achats.nomBoutique()}. Tes quiz personnalisés ne s’ouvriront plus que par leur lien privé. Continuer ?`,
+      `Supprimer ton compte efface ton historique, tes statistiques et le lien vers tes achats, définitivement. Les packs achetés sur ${achats.nomBoutique()} restent restaurables, les autres seront perdus. Tes quiz personnalisés ne s’ouvriront plus que par leur lien privé. Continuer ?`,
       { okLabel: 'Supprimer', danger: true },
     );
     if (!sur) return;
@@ -2612,10 +2612,18 @@ function brancher() {
     rendreChoixVoix();
 
     const nouveaux = await packs.synchroniser(banque).catch(() => 0);
-    if (!nouveaux) return;
-    ajouterQuestions(packs.questionsInstallees());
-    declarerLesClips(banque);
-    toast(`${nouveaux} pack${nouveaux > 1 ? 's' : ''} téléchargé${nouveaux > 1 ? 's' : ''}.`);
+    if (nouveaux) {
+      ajouterQuestions(packs.questionsInstallees());
+      declarerLesClips(banque);
+      toast(`${nouveaux} pack${nouveaux > 1 ? 's' : ''} téléchargé${nouveaux > 1 ? 's' : ''}.`);
+    }
+    // « Jouer » juste après un achat : ce pack-là, et rien d'autre.
+    const voulu = packs.packsInstalles().find((p) => p.id === new URLSearchParams(location.search).get('pack'));
+    if (voulu && boucle === null) {
+      reglages.sources = [voulu.id];
+      rendreReglages();
+      toast(`${voulu.nom} : c’est prêt, crée la partie.`);
+    }
   }).finally(rattraperLesAchats);
 
   // Absent du paquet natif, où le relais est nommé au build : dans une appli

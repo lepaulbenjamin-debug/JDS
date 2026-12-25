@@ -1,10 +1,10 @@
-// Ce que partagent les deux pages du quiz personnalisé.
+// Ce que partagent les deux pages du quiz personnalisé et la page des packs.
 
 /** Un appel à l'API. Tout en POST : l'identifiant ne doit pas finir dans une adresse. */
-export async function appeler(action, donnees = {}, jeton = '') {
+export async function appeler(action, donnees = {}, jeton = '', adresse = '/api/anecdotes') {
   let res;
   try {
-    res = await fetch('/api/anecdotes', {
+    res = await fetch(adresse, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

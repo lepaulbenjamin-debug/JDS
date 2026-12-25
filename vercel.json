@@ -43,6 +43,12 @@
   "functions": {
     "api/packs.mjs": {
       "includeFiles": "{packs/**,certs/**}"
+    },
+    "api/stripe.mjs": {
+      "includeFiles": "packs/*.json"
+    },
+    "api/boutique.mjs": {
+      "includeFiles": "packs/*.json"
     }
   }
 }

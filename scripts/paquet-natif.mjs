@@ -105,6 +105,12 @@ export async function assemblerLePaquetNatif(sortie) {
   if (code === -1) throw new Error('le bloc « J’ai un code » est introuvable dans index.html');
   page = page.slice(0, code) + page.slice(page.indexOf('</details>', code) + '</details>'.length);
 
+  // Le lien vers la boutique du site, pour la même raison : Apple et Google
+  // refusent qu'une application envoie payer ailleurs.
+  const lien = page.indexOf('<p id="lien-boutique"');
+  if (lien === -1) throw new Error('le lien vers la boutique est introuvable dans index.html');
+  page = page.slice(0, lien) + page.slice(page.indexOf('</p>', lien) + '</p>'.length);
+
   await writeFile(join(sortie, 'index.html'), page, 'utf8');
 
   // Le service worker est référencé depuis l'appli : sans ce retrait, elle
