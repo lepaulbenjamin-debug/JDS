@@ -102,7 +102,6 @@ let boucle = null;
 let erreurs = 0;
 
 let reglages = {
-  mode: 'quiz',                // 'quiz', ou 'dj' : un blind test dont l'hôte passe les morceaux
   sources: [],                 // vide = le jeu de base et tous les packs
   themes: [],
   types: [],                   // vide = tous les types de manche
@@ -141,8 +140,6 @@ let partieDeclaree = '';
 const estSolo = () => Boolean(salon?.solo);
 // Solo ou hôte, c'est le même rôle : cet appareil fait tourner la régie.
 const estRegie = () => Boolean(salon?.hostToken) || estSolo();
-// Le DJ d'un blind test : c'est la régie, et elle ne joue pas.
-const estDJ = () => Boolean(etat?.dj && etat.dj.id === moi.id && regie);
 
 /* --- Navigation ---------------------------------------------------------- */
 
@@ -290,10 +287,7 @@ async function battementRegie() {
 
   const envoye = aPublier;
   const reponse = await net.publishState(salon.code, salon.hostToken, envoye);
-  // Une action du DJ a pu poser un nouvel état pendant l'aller-retour — son top,
-  // typiquement. L'effacer ici le perdait : rien d'autre ne bouge pendant
-  // qu'on attend la musique, et les pupitres n'auraient jamais vu les réponses
-  // s'ouvrir.
+  // Un nouvel état a pu être posé pendant l'aller-retour : l'effacer le perdrait.
   if (aPublier === envoye) aPublier = undefined;
 
   const table = () => joueurs.map((j) => `${j.id} ${j.name}`).join();
@@ -339,10 +333,6 @@ function appliquer(nouvel) {
       partieDeclaree = '';
     }
 
-    // L'extrait du DJ est fini — il a coupé, ou le chrono l'a fait : le jeu
-    // reprend la main sur le son, ce qui arrête la musique dans Safari.
-    if (estDJ() && phaseAvant === 'manche' && etat.phase !== 'manche') couperLaMusique();
-
     // Nouvelle manche : l'écho local d'une réponse précédente n'a plus cours.
     if (etat.phase === 'manche') {
       monChoix = null;
@@ -366,7 +356,7 @@ function appliquer(nouvel) {
     // À la révélation, et non au tirage : une partie lancée pour montrer
     // l'appli et abandonnée à la deuxième manche ne doit pas brûler douze
     // questions que personne n'a entendues.
-    if (etat.phase === 'revelation' && estRegie() && etat.question?.id && etat.question.type !== 'dj') {
+    if (etat.phase === 'revelation' && estRegie() && etat.question?.id) {
       historique.marquer(etat.question.id);
     }
 
@@ -507,14 +497,11 @@ function rendreLobby() {
     liste.append(el('p', { class: 'muted small', text: 'Personne pour l’instant.' }));
   }
 
-  // Un blind test sans personne pour deviner n'est qu'une playlist.
-  const devinent = joueurs.filter((j) => j.id !== etat?.dj?.id).length;
-  const lancable = estRegie() && (etat?.dj ? devinent >= 1 : joueurs.length >= 1);
+  const lancable = estRegie() && joueurs.length >= 1;
   $('#btn-lancer').hidden = !estRegie();
   $('#btn-lancer').disabled = !lancable;
   $('#lobby-note').textContent = !estRegie() ? 'En attente du lancement…'
-    : etat?.dj && !devinent ? 'Il faut au moins une personne pour deviner : c’est toi qui passes la musique.'
-      : 'Tu peux lancer dès que tout le monde est là. Les retardataires pourront quand même entrer.';
+    : 'Tu peux lancer dès que tout le monde est là. Les retardataires pourront quand même entrer.';
 }
 
 /**
@@ -561,8 +548,7 @@ function rendreJeu() {
   $('#jeu-theme').hidden = !question;
 
   $('#jeu-consigne').textContent = question?.consigne ?? '';
-  // La consigne s'adresse à ceux qui répondent : le DJ a la sienne, au pupitre.
-  $('#jeu-consigne').hidden = !question || etat.phase === 'revelation' || estDJ();
+  $('#jeu-consigne').hidden = !question || etat.phase === 'revelation';
 
   // Hors du garde ci-dessous, et volontairement : la banque de clips arrive de
   // façon asynchrone, donc la phrase à afficher peut changer après le premier
@@ -597,7 +583,6 @@ function rendreJeu() {
 
   rendrePari();
   peindreReponses();
-  rendreDJ();
   rendreVote();
   rendreJokers();
   rendreEtatManche();
@@ -683,8 +668,7 @@ async function annoncerLeNiveau(niveau) {
 function construireSaisie(manche) {
   const hote = clear($('#jeu-reponses'));
   vueManche = null;
-  // Le DJ ne répond pas : son écran, c'est le pupitre.
-  if (!manche || estDJ()) return;
+  if (!manche) return;
   const vue = vueDe(manche.type);
   vueManche = { type: manche.type, ...vue.construire(manche, { repondre }) };
   hote.append(vueManche.racine);
@@ -706,11 +690,6 @@ function peindreReponses() {
 
 function rendreJokers() {
   const hote = clear($('#jeu-jokers'));
-  if (estDJ()) {
-    for (const id of ['#titre-jokers', '#jeu-jokers', '#joker-cible', '#joker-legende']) $(id).hidden = true;
-    $('#joker-note').textContent = '';
-    return;
-  }
   $('#jeu-jokers').hidden = false;
   // Une partie peut se jouer sans jokers, ou avec seulement quelques-uns : la
   // section disparaît alors au lieu d'afficher une rangée de boutons morts.
@@ -872,9 +851,10 @@ function rendreVote() {
 function rendreEtatManche() {
   const hote = clear($('#jeu-etat'));
 
-  // Le verdict du DJ : la table attend, et voit au moins ce qu'elle a répondu.
+  // On ne crée plus de blind test ici, mais on peut encore en rejoindre un :
+  // l'appli iPhone 1.0 sait en lancer. D'où ce qui reste de `etat.dj`, d'ici à
+  // ce que cette version ait disparu.
   if (etat.phase === 'verdict') {
-    if (estDJ()) return;
     hote.append(el('p', { class: 'atteinte', text: `🎧 ${etat.dj?.name ?? 'Le DJ'} vérifie les réponses…` }));
     return;
   }
@@ -882,13 +862,6 @@ function rendreEtatManche() {
   if (etat.phase === 'revelation') {
     const mien = etat.resultat?.detail?.[moi.id];
     const gain = mien?.points ?? 0;
-    // Le DJ n'a pas joué : ni gain, ni « trop tard » — seulement la table.
-    if (estDJ()) {
-      const dits = rendreLesDits();
-      if (dits) hote.append(dits);
-      hote.append(rendreClassement());
-      return;
-    }
     hote.append(el('p', {
       class: `gain ${gain > 0 ? 'gain-plus' : gain < 0 ? 'gain-moins' : 'gain-zero'}`,
       text: mien?.absent
@@ -952,7 +925,6 @@ function rendreEtatManche() {
   }
 
   if (etat.phase === 'manche') {
-    if (estDJ()) return;
     // Le DJ cherche son morceau : sans un mot, l'attente ressemble à une panne.
     if (etat.attenteDJ) {
       hote.append(el('p', {
@@ -1462,7 +1434,7 @@ function rafraichirChrono() {
   // la phrase — et la voix de l'animateur ne servait plus à rien.
   const enLecture = !avantDepart && maintenant < etat.reponsesAt;
   $('#jeu-question').hidden = avantDepart;
-  $('#jeu-reponses').hidden = avantDepart || enLecture || estDJ();
+  $('#jeu-reponses').hidden = avantDepart || enLecture;
   // Pendant qu'on répond, la phrase de l'animateur ne fait que repousser la
   // question vers le bas de l'écran : elle a déjà été dite, et lue, au décompte.
   $('#jeu-annonce').hidden = !avantDepart;
@@ -1857,19 +1829,6 @@ function rendreReglages() {
     }
   }
 
-  const modes = clear($('#choix-mode'));
-  for (const option of MODES_DE_JEU) {
-    modes.append(el('button', {
-      class: `chip${reglages.mode === option.id ? ' est-actif' : ''}`,
-      type: 'button',
-      onclick: () => { reglages.mode = option.id; rendreReglages(); },
-    }, option.nom));
-  }
-  const enDJ = reglages.mode === 'dj';
-  $('#note-mode').textContent = MODES_DE_JEU.find((m) => m.id === reglages.mode)?.note ?? '';
-  $('#reglages-quiz').hidden = enDJ;
-  $('#titre-nombre').textContent = enDJ ? 'Nombre de morceaux' : 'Nombre de questions';
-
   const themes = clear($('#choix-themes'));
   for (const theme of themesDisponibles(reglages.sources)) {
     const actif = reglages.themes.includes(theme.id);
@@ -1912,14 +1871,12 @@ function rendreReglages() {
   // Décocher un thème peut faire passer le pool sous le nombre demandé : on
   // rabote avant d'afficher les pastilles, sinon celle qui paraît active ne
   // correspond plus à ce qui sera joué.
-  // En blind test, le DJ fournit les morceaux : rien ne limite leur nombre.
-  const dispo = enDJ ? Infinity
-    : tailleDuPool(reglages.themes, reglages.types, reglages.niveau, reglages.sources);
+  const dispo = tailleDuPool(reglages.themes, reglages.types, reglages.niveau, reglages.sources);
   reglages.nombre = Math.min(reglages.nombre, dispo);
 
   const nombres = clear($('#choix-nombre'));
   // Un quiz perso a rarement un compte rond : on propose aussi de tout jouer.
-  const paliers = !enDJ && reglages.sources.some(estPerso)
+  const paliers = reglages.sources.some(estPerso)
     ? [...[8, 12, 16].filter((n) => n < dispo), Math.min(dispo, MANCHES_MAX)]
     : [8, 12, 16, 20];
   for (const n of paliers) {
@@ -1928,23 +1885,17 @@ function rendreReglages() {
       class: `chip${reglages.nombre === n ? ' est-actif' : ''}`,
       type: 'button',
       onclick: () => { reglages.nombre = n; rendreReglages(); },
-    }, `${n} ${enDJ ? 'morceaux' : 'questions'}`));
+    }, `${n} questions`));
   }
-  $('#note-nombre').textContent = enDJ
-    ? 'Prépare ta playlist avant : autant de morceaux que de manches, et quelques-uns de rechange.'
-    : `${dispo} questions disponibles sur ces thèmes. Comptez une trentaine de secondes par manche.`;
+  $('#note-nombre').textContent = `${dispo} questions disponibles sur ces thèmes. Comptez une trentaine de secondes par manche.`;
 
   const durees = clear($('#choix-duree'));
-  // Le libellé dit le temps réellement laissé : un extrait s'écoute plus
-  // longtemps qu'une question ne se lit, et « 15 s » pour trente secondes de
-  // musique mentirait.
-  const facteur = enDJ ? typeDeManche('dj').facteurDuree : 1;
   for (const [ms, nom] of [[10000, 'Nerveux'], [15000, 'Normal'], [22000, 'Tranquille']]) {
     durees.append(el('button', {
       class: `chip${reglages.dureeMs === ms ? ' est-actif' : ''}`,
       type: 'button',
       onclick: () => { reglages.dureeMs = ms; rendreReglages(); },
-    }, `${nom} — ${Math.round((ms * facteur) / 1000)} s`));
+    }, `${nom} — ${Math.round(ms / 1000)} s`));
   }
 
   rendrePacks();
@@ -1997,10 +1948,7 @@ function rendreReglages() {
     : 'Aucune énigme de fond : on enchaîne les manches, c’est tout.';
 
   const jokers = clear($('#choix-jokers'));
-  // En blind test, seulement ceux qui ont un sens : pas de 50/50 sans
-  // réponses à retirer.
-  const proposables = enDJ ? JOKERS.filter((j) => jokersPossibles('dj').includes(j.id)) : JOKERS;
-  for (const joker of proposables) {
+  for (const joker of JOKERS) {
     const actif = reglages.jokers.includes(joker.id);
     jokers.append(el('button', {
       class: `chip${actif ? ' est-actif' : ''}`,
@@ -2027,237 +1975,6 @@ function rendreReglages() {
     }, [
       el('span', { class: 'persona-nom', text: persona.nom }),
       el('span', { class: 'persona-desc', text: persona.desc }),
-    ]));
-  }
-}
-
-/**
- * Les deux façons de jouer.
- *
- * Le blind test est un mode et non un type de manche à cocher parmi les
- * autres : il change qui joue. L'hôte devient DJ, passe la musique depuis son
- * appli à lui et rend le verdict — il ne peut donc pas répondre, et une partie
- * mêlée lui ferait jouer certaines manches et en arbitrer d'autres.
- */
-const MODES_DE_JEU = [
-  {
-    id: 'quiz',
-    nom: '🧠 Quiz',
-    note: 'Les questions de l’appli, l’animateur, et tout le monde joue.',
-  },
-  {
-    id: 'dj',
-    nom: '🎧 Blind test (tu es le DJ)',
-    note: 'Tu passes la musique depuis ton appli — Spotify, Deezer, Apple Music — sur une enceinte, '
-      + 'les autres trouvent le titre et l’artiste sur leur téléphone. Tu ne joues pas : tu donnes '
-      + 'le top et tu valides les réponses.',
-  },
-];
-
-/* --- Le pupitre du DJ ----------------------------------------------------- */
-
-/**
- * Le son du jeu et la musique du DJ, qui tournent sur le même téléphone.
- *
- * Dans Safari, une page qui émet un son prend la main sur l'audio du
- * téléphone, et iOS met Spotify ou Deezer en pause. On s'en sert dans les deux
- * sens, selon le moment :
- *
- *   - pendant que la musique tourne, la page se met en retrait (« ambient ») et
- *     n'émet rien : le morceau continue ;
- *   - quand l'extrait se termine — bouton « Couper » ou fin du chrono — elle
- *     reprend la main (« playback ») et joue un son : iOS met la musique en
- *     pause, et l'animateur redevient audible, même en mode silencieux.
- *
- * Tenir « ambient » toute la partie, comme d'abord, coupait l'animateur dès
- * que le téléphone était en mode silencieux, et laissait la musique tourner
- * par-dessus la révélation.
- *
- * Sans effet dans l'appli native, dont la session se mêle toujours aux autres
- * (apple/SessionAudio.swift) : le DJ y met la musique en pause lui-même.
- */
-function sessionAudio(type) {
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = type;
-  } catch { /* navigateur sans réglage de session : rien à faire */ }
-}
-
-/** L'extrait est fini : on rend la main au jeu, et la musique s'arrête. */
-function couperLaMusique() {
-  sessionAudio('playback');
-  sons.top();
-}
-
-let djRendu = '';              // la manche et le moment dont le pupitre est à l'écran
-
-/**
- * Une action du DJ qui change ce que la table voit : on republie tout de suite,
- * sans attendre que le moteur trouve lui-même quelque chose à dire.
- */
-function actionDuDJ(faire) {
-  if (!regie || !faire(regie)) return;
-  aPublier = regie.etatPublic(joueurs);
-  appliquer(aPublier);
-}
-
-/**
- * Le pupitre : le morceau, le top, puis le verdict.
- *
- * Construit une fois par moment de la manche, et seulement mis à jour ensuite :
- * l'écran de la régie se redessine à chaque battement, et refaire les champs à
- * chaque fois effacerait le titre sous les doigts du DJ.
- */
-function rendreDJ() {
-  const zone = $('#jeu-dj');
-  const coulisses = estDJ() && ['manche', 'verdict'].includes(etat.phase) ? regie.coulisses() : null;
-  zone.hidden = !coulisses;
-  if (!coulisses) { djRendu = ''; return; }
-
-  const moment = etat.phase === 'verdict' ? 'verdict' : etat.attenteDJ ? 'attente' : 'musique';
-  const cle = `${etat.manche}:${moment}`;
-  if (cle !== djRendu) {
-    djRendu = cle;
-    construirePupitre(zone, moment, coulisses);
-  }
-  majPupitre(zone, moment, regie.coulisses());
-}
-
-function construirePupitre(zone, moment, coulisses) {
-  clear(zone);
-  zone.append(el('p', {
-    class: 'dj-consigne',
-    text: moment === 'attente'
-      ? 'Lance le morceau, puis appuie sur Top.'
-      : moment === 'musique'
-        ? 'Ça tourne. Le chrono coupe tout seul, et la musique s’arrête avec.'
-        : 'Touche une réponse pour la corriger, puis valide.',
-  }));
-
-  // Le gros bouton du moment, en tête : c'est le seul geste obligatoire.
-  if (moment === 'attente') {
-    zone.append(el('button', {
-      class: 'btn btn-primary btn-block btn-lg dj-top',
-      type: 'button',
-      // Aucun son ici, pas même le bip : c'est lui qui arrêtait la musique à
-      // l'instant où elle partait. La page se met en retrait jusqu'à la fin de
-      // l'extrait.
-      onclick: () => { sessionAudio('ambient'); actionDuDJ((r) => r.topDepart(net.serverNow())); },
-    }, '▶ Top !'));
-  }
-  if (moment === 'musique') {
-    zone.append(el('p', { class: 'muted small dj-compte' }));
-    // Facultatif : le chrono le fait de toute façon. On ne s'en sert que si
-    // tout le monde a déjà trouvé.
-    zone.append(el('button', {
-      class: 'btn btn-ghost btn-petit',
-      type: 'button',
-      onclick: () => actionDuDJ((r) => r.arreterLeMorceau(net.serverNow())),
-    }, '⏹ Couper maintenant'));
-  }
-  if (moment === 'verdict') {
-    zone.append(el('div', { class: 'dj-verdicts' }));
-    zone.append(el('button', {
-      class: 'btn btn-primary btn-block btn-lg',
-      type: 'button',
-      onclick: () => actionDuDJ((r) => r.validerLeVerdict(net.serverNow(), joueurs)),
-    }, '✅ Valider'));
-  }
-
-  // Ce que le DJ passe : replié, parce que facultatif. Le taper fait pré-cocher
-  // les bonnes réponses au verdict, et la table le lit à la révélation — mais
-  // on joue très bien sans, en tranchant soi-même.
-  const titre = el('input', {
-    class: 'mix-champ', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
-    placeholder: 'Titre du morceau', 'aria-label': 'Titre du morceau que tu passes',
-    value: coulisses.solution?.titre ?? '',
-  });
-  const artiste = el('input', {
-    class: 'mix-champ', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
-    placeholder: 'Artiste', 'aria-label': 'Artiste du morceau que tu passes',
-    value: coulisses.solution?.artiste ?? '',
-  });
-  const poser = () => {
-    regie.poserLeMorceau({ titre: titre.value, artiste: artiste.value });
-    majPupitre(zone, moment, regie.coulisses());
-  };
-  titre.addEventListener('input', poser);
-  artiste.addEventListener('input', poser);
-  const note = el('details', { class: 'dj-note' }, [
-    el('summary', { text: '📝 Noter le morceau (facultatif)' }),
-    el('div', { class: 'dj-morceau' }, [titre, artiste]),
-    el('p', { class: 'muted small', text: 'Le jeu pré-cochera les bonnes réponses. Personne d’autre ne voit ce que tu tapes.' }),
-  ]);
-  // Déjà noté : on le laisse visible, pour qu'il se corrige d'un coup d'œil.
-  if (coulisses.solution) note.open = true;
-  zone.append(note);
-}
-
-/**
- * Le verdict d'un joueur, en un seul bouton qui tourne : rien, à moitié, juste.
- *
- * Deux cases à cocher par joueur, c'était deux décisions par ligne pour une
- * seule question — « il a trouvé ou pas ? ». La moitié va au champ qu'il a
- * réellement trouvé, ou à défaut à celui qu'il a rempli : les points sont les
- * mêmes, mais la révélation dit honnêtement « titre ✔, artiste ✘ ».
- */
-function niveauDuVerdict(verdict) {
-  return (verdict.titre ? 1 : 0) + (verdict.artiste ? 1 : 0);
-}
-
-function avancerLeVerdict(reponse, verdict) {
-  // On ne donne pas un point pour un champ laissé vide.
-  const plafond = (reponse.titre ? 1 : 0) + (reponse.artiste ? 1 : 0);
-  const suivant = (niveauDuVerdict(verdict) + 1) % (plafond + 1);
-  let titre = false;
-  let artiste = false;
-  if (suivant === 2) {
-    titre = true;
-    artiste = true;
-  } else if (suivant === 1) {
-    const surLeTitre = verdict.titre || (!verdict.artiste && Boolean(reponse.titre));
-    titre = surLeTitre;
-    artiste = !surLeTitre;
-  }
-  regie.juger(reponse.playerId, 'titre', titre);
-  regie.juger(reponse.playerId, 'artiste', artiste);
-}
-
-function libelleDuVerdict(verdict) {
-  if (verdict.titre && verdict.artiste) return '✔ Juste';
-  if (verdict.titre) return '½ Titre';
-  if (verdict.artiste) return '½ Artiste';
-  return '✘ Faux';
-}
-
-function majPupitre(zone, moment, coulisses) {
-  if (moment === 'musique') {
-    const attendus = joueurs.filter((j) => j.id !== moi.id).length;
-    zone.querySelector('.dj-compte').textContent = `${coulisses.reponses.length} sur ${attendus} ont répondu.`;
-  }
-  if (moment !== 'verdict') return;
-
-  const liste = clear(zone.querySelector('.dj-verdicts'));
-  const nomDe = (id) => joueurs.find((j) => j.id === id)?.name ?? '—';
-
-  for (const r of [...coulisses.reponses].sort((a, b) => a.elapsedMs - b.elapsedMs)) {
-    const verdict = coulisses.verdicts[r.playerId] ?? {};
-    const niveau = niveauDuVerdict(verdict);
-    // Toute la ligne est le bouton : le pouce n'a pas à viser une case.
-    liste.append(el('button', {
-      class: `dj-ligne${niveau === 2 ? ' est-juste' : niveau === 1 ? ' est-partiel' : ''}`,
-      type: 'button',
-      'aria-label': `${nomDe(r.playerId)} : ${libelleDuVerdict(verdict)}. Toucher pour changer.`,
-      onclick: () => {
-        avancerLeVerdict(r, verdict);
-        majPupitre(zone, moment, regie.coulisses());
-      },
-    }, [
-      el('span', { class: 'dj-qui' }, [
-        el('strong', { text: nomDe(r.playerId) }),
-        el('span', { class: 'muted small', text: ` — ${(r.elapsedMs / 1000).toFixed(1).replace('.', ',')} s` }),
-      ]),
-      el('span', { class: 'dj-propose', text: [r.titre || '(pas de titre)', r.artiste || '(pas d’artiste)'].join(' — ') }),
-      el('span', { class: 'dj-etat', text: libelleDuVerdict(verdict) }),
     ]));
   }
 }
@@ -2437,10 +2154,9 @@ async function rendrePacks() {
  * Identique en solo et à plusieurs : le moteur ne sait pas combien de pupitres
  * l'écoutent, et c'est ce qui rend le mode solo possible sans le dupliquer.
  */
-function construireRegie(questions, fil, dj = null) {
+function construireRegie(questions, fil) {
   return creerRegie({
       questions,
-      dj,
       dureeMs: reglages.dureeMs,
       persona: reglages.persona,
       themes: reglages.themes,
@@ -2478,16 +2194,7 @@ function construireRegie(questions, fil, dj = null) {
 }
 
 /** Le tirage tombe à chaque nouvelle partie, y compris derrière « Une autre ! ». */
-function tirerLaPartie(mode = reglages.mode) {
-  // Le blind test n'a pas de banque : ses manches sont des cases vides que le
-  // DJ remplira, morceau après morceau.
-  if (mode === 'dj') {
-    const type = typeDeManche('dj');
-    return {
-      fil: null,
-      questions: Array.from({ length: reglages.nombre }, (_, i) => type.preparer({ id: `dj-${i + 1}` })),
-    };
-  }
+function tirerLaPartie() {
   // Sans le jeu de base, pas de fil rouge : aucun de ses indices ne sortirait, et
   // la table chercherait un mot qui n'est nulle part.
   const avecFil = reglages.avecFil && (!reglages.sources.length || reglages.sources.includes('base'));
@@ -2535,11 +2242,11 @@ async function ouvrirSalon() {
     const { code, hostToken } = await net.createRoom();
     salon = { code, hostToken };
     // La régie après l'arrivée, et non avant : c'est le relais qui fixe mon
-    // identifiant, et en blind test c'est lui qui désigne le DJ.
+    // identifiant.
     const arrivee = await net.joinRoom(code, moi);
     moi.id = arrivee.playerId;
     enregistrerMoi();
-    regie = construireRegie(questions, fil, reglages.mode === 'dj' ? moi.id : null);
+    regie = construireRegie(questions, fil);
 
     voix.appliquerDefaut(true);           // la régie est la voix de la pièce
     majBoutonSon();
@@ -2574,7 +2281,7 @@ async function ouvrirSalon() {
  */
 function jouerSeul() {
   // Toujours un quiz : un blind test seul, c'est écouter sa propre playlist.
-  const { fil, questions } = tirerLaPartie('quiz');
+  const { fil, questions } = tirerLaPartie();
   if (!questions.length) {
     toast('Aucune question sur ces thèmes.', 'warn');
     return;
@@ -2686,7 +2393,6 @@ async function quitter() {
     if (!sur) return;
   }
   arreterBoucle();
-  sessionAudio('auto');
   voix.taire();
   salon = null;
   fileSolo = [];
@@ -2861,7 +2567,6 @@ function brancher() {
   $('#btn-rejouer').addEventListener('click', () => {
     const encoreSeul = estSolo();
     arreterBoucle();
-    sessionAudio('auto');
     salon = null;
     regie = null;
     etat = null;
@@ -2978,13 +2683,12 @@ function brancher() {
   if (code.length === 4) $('#code-salon').value = code;
 
   // Les pages du site ouvrent le jeu déjà réglé : « Jouer ce thème » depuis la
-  // page Harry Potter, « Lancer un blind test » depuis celle du blind test.
+  // page Harry Potter.
   // Arriver d'une recherche sur un thème et retomber sur des réglages
   // génériques, c'est perdre la personne au premier écran.
   const demande = new URLSearchParams(location.search);
   const theme = demande.get('theme');
   if (THEMES.some((t) => t.id === theme)) reglages.themes = [theme];
-  if (demande.get('mode') === 'dj') reglages.mode = 'dj';
   if (demande.has('compte')) queueMicrotask(() => $('#btn-compte').click());
   // « Jouer » depuis la page d'un quiz personnalisé : ses questions, seules et
   // toutes, sinon les anecdotes se perdraient dans la culture générale.

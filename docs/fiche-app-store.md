@@ -44,8 +44,7 @@ questions,culture,générale,multijoueur,quizz,buzzer,musique,trivia,cinéma,amb
   pupitre » n'en contenait aucun.
 - **Rien n'est répété** : ce qui est dans le nom et le sous-titre (quiz, entre,
   amis, jeu, soirée, apéro, famille) est déjà indexé.
-- **Le blind test est en brouillon** : son nom, ses textes et ses mots-clés
-  attendent dans `brouillons/blind-test/README.md`.
+- **Pas de blind test** : retiré du jeu en décembre 2026, ne pas le promettre.
 - **Des mots seuls, sans espace** : Apple recombine les mots entre eux et avec
   ceux du nom — « culture » + « générale » couvre « quiz culture générale »,
   « ambiance » couvre « jeu d'ambiance ».

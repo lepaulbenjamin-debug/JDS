@@ -4242,6 +4242,16 @@ test('avec des enregistrements en service, l’animateur ne tire que ce qui est 
 
 /* --- Le mode DJ ------------------------------------------------------------ */
 
+// On n'en crée plus, mais l'appli iPhone 1.0 sait encore en lancer : le format
+// de ses manches doit rester lisible par ceux qui la rejoignent depuis le site.
+test('le jeu ne propose plus de créer un blind test', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const fichier of ['index.html', 'js/app.js']) {
+    const source = await readFile(new URL(`../web/quiz/${fichier}`, import.meta.url), 'utf8');
+    assert.ok(!source.includes('choix-mode') && !source.includes('tu es le DJ'), fichier);
+  }
+});
+
 const DJ_TABLE = [{ id: 'dj', name: 'Lou' }, { id: 'a', name: 'Ana' }, { id: 'b', name: 'Bo' }];
 
 function regieDJ(nombre = 2) {
@@ -4480,7 +4490,7 @@ test('le site généré : chiffres justes, liens qui mènent quelque part, sitem
         JSON.parse(bloc);
       }
       // Chaque lien interne vers un dossier du site existe : une page mise de
-      // côté (le blind test, en brouillon) ne doit plus être visée nulle part.
+      // côté ne doit plus être visée nulle part.
       for (const [, dossier] of html.matchAll(/href="\/([a-z0-9-]+)\/"/g)) {
         if (dossier === 'jouer') continue;
         assert.ok(nodeFs.existsSync(join(sortie, dossier, 'index.html')), `lien mort : /${dossier}/`);

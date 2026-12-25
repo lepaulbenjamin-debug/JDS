@@ -495,34 +495,6 @@ body::before {
 .dj-solution { margin: 0; font-size: 18px; }
 .dj-solution strong { color: var(--jaune); }
 
-/* Le pupitre du DJ : il se lit d'un coup d'œil entre deux morceaux, téléphone
-   dans une main et télécommande de l'enceinte dans l'autre. */
-.dj { display: grid; gap: 12px; margin-bottom: 16px; }
-.dj-consigne { margin: 0; font-weight: 600; }
-.dj-morceau { display: grid; gap: 8px; }
-.dj-top { font-size: 20px; }
-.dj-verdicts { display: grid; gap: 10px; }
-.dj-ligne {
-  display: grid; gap: 4px;
-  width: 100%;
-  padding: 13px 18px;
-  border: 4px solid transparent;
-  border-radius: 26px;
-  background: var(--surface);
-  color: #fff;
-  font: inherit; text-align: left;
-  cursor: pointer;
-}
-.dj-ligne.est-juste { border-color: var(--ok); }
-.dj-ligne.est-partiel { border-color: var(--jaune); }
-.dj-propose { font-size: 16px; overflow-wrap: anywhere; }
-/* L'état, en bout de ligne et en gras : c'est lui qu'on regarde en tapant. */
-.dj-etat { justify-self: end; font-weight: 700; font-size: 15px; }
-.dj-ligne.est-juste .dj-etat { color: var(--ok); }
-.dj-ligne.est-partiel .dj-etat { color: var(--gold); }
-.dj-note summary { cursor: pointer; font-size: 16px; padding: 4px 0; }
-.dj-note[open] summary { margin-bottom: 8px; }
-
 /* --- Tu vises combien ? ----------------------------------------------------- */
 
 .pari { display: grid; gap: 12px; margin: 4px 0 14px; text-align: center; }
