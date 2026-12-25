@@ -403,7 +403,8 @@ export async function publierLeReferencement(sortie) {
     const chemin = join(sortie, fichier);
     const html = await readFile(chemin, 'utf8');
     await writeFile(chemin, html.replace(/<span data-vendeur="([a-z]+)">([^<]*)<\/span>/g,
-      (_, champ, attente) => echapper(VENDEUR[champ] ?? attente)), 'utf8');
+      (_, champ, attente) => echapper(VENDEUR[champ] ?? attente)
+        .replace(/\bwww\.[a-z.-]+[a-z]/g, (site) => `<a href="https://${site}" rel="noopener">${site}</a>`)), 'utf8');
   }
 
   // La page des packs : le catalogue, au prix que le serveur encaissera.
