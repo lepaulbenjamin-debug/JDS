@@ -22,6 +22,7 @@ export default async function handler(request, response) {
     method: request.method,
     query: Object.fromEntries(url.searchParams),
     body: request.body,
+    headers: request.headers,
   });
   // Les pupitres sondent souvent : rien de tout ceci ne doit être mis en cache.
   response.setHeader('cache-control', 'no-store');

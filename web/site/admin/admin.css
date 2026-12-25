@@ -1,0 +1,61 @@
+/* Le tableau de bord. Des chiffres d'abord : la police des titres reste aux titres. */
+body { background: var(--creme); }
+main { padding: 36px 0 72px; }
+main h1 { margin: 0; font-size: clamp(32px, 5vw, 46px); line-height: 1.1; }
+main h2 { margin: 0 0 4px; font-size: 25px; line-height: 1.2; }
+.tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; margin-bottom: 26px; }
+.reglages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.periodes { display: flex; padding: 4px; border-radius: 999px; background: #fff; }
+.periodes button { min-height: 44px; padding: 6px 18px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.periodes [aria-pressed="true"] { background: var(--prune); color: #fff; }
+.lien-bouton { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+main button:focus-visible, main summary:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+.bloc-carte { padding: 22px 24px; border-radius: 24px; background: #fff; }
+#entree { max-width: 30rem; }
+#tableau { display: grid; gap: 20px; }
+.rang { display: grid; gap: 20px; grid-template-columns: repeat(12, 1fr); align-items: start; }
+.rang > * { grid-column: span 6; }
+.rang.trois > * { grid-column: span 4; }
+.rang.quatre > * { grid-column: span 3; align-self: stretch; }
+@media (max-width: 960px) { .rang > *, .rang.trois > * { grid-column: 1 / -1; } .rang.quatre > * { grid-column: span 6; } }
+@media (max-width: 420px) { .bloc-carte { padding: 18px 16px; } .rang { gap: 14px; } #tableau { gap: 14px; } }
+
+.tuile p { margin: 0; line-height: 1.35; }
+.tuile .quoi { font-weight: 600; }
+.tuile .valeur { margin: 4px 0 6px; font-size: clamp(30px, 4vw, 40px); font-weight: 700; line-height: 1.1; }
+.discret { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.4; }
+.bloc-carte > .discret + * { margin-top: 16px; }
+.panne { font-weight: 600; }
+
+/* Une seule série par graphique, donc une seule couleur, et pas de légende. */
+.colonnes { position: relative; height: 170px; margin: 18px 0 26px 44px; }
+.graduation { position: absolute; inset-inline: 0; height: 1px; background: #ecdccb; }
+.graduation span { position: absolute; right: calc(100% + 8px); top: -.7em; font-size: 14px; line-height: 1.4; color: var(--muted); white-space: nowrap; }
+.barres { position: absolute; inset: 0; display: flex; }
+.barre { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; }
+.barre i { width: min(24px, 100% - 2px); border-radius: 4px 4px 0 0; background: var(--cerise); }
+.barre:hover, .barre.est-lue { background: #f8eee0; }
+.barre span { position: absolute; top: calc(100% + 6px); font-size: 14px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+
+.rangees { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rangees li { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; line-height: 1.3; }
+.rangees b { font-variant-numeric: tabular-nums; }
+.rangees .jauge { grid-column: 1 / -1; height: 10px; }
+.rangees .jauge i { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--cerise); }
+
+.defile { overflow-x: auto; }
+#tableau table { width: 100%; border-collapse: collapse; font-size: 16px; }
+#tableau th, #tableau td { padding: 9px 10px 9px 0; border-bottom: 1px solid #ecdccb; text-align: left; line-height: 1.3; }
+#tableau th { font-weight: 600; color: var(--muted); }
+#tableau .n { text-align: right; padding-right: 0; padding-left: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tableau summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 16px; text-decoration: underline; cursor: pointer; }
+.chiffres-bruts { max-height: 260px; overflow-y: auto; }
+#tableau .liens { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+#tableau .liens a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+
+.bulle { position: absolute; z-index: 30; padding: 8px 12px; border-radius: 12px; background: var(--nuit); color: #fff; font-size: 15px; line-height: 1.3; pointer-events: none; }
+.bulle b { display: block; font-size: 17px; }
+
+.rangees + .defile, .rang + .discret { margin-top: 18px; }
+@media (max-width: 420px) { #tableau table { font-size: 15px; } #tableau .n { padding-left: 6px; } }

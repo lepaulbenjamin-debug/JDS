@@ -19,6 +19,7 @@ import { handleContactRequest } from '../lib/contact.js';
 import { handleAnecdotesRequest } from '../lib/anecdotes.js';
 import { handleStripeRequest } from '../lib/paiement.js';
 import { handleBoutiqueRequest } from '../lib/vente-packs.js';
+import { handleAdminRequest } from '../lib/admin.js';
 import { enTetesCors, estPreflight } from '../lib/cors.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
@@ -84,6 +85,7 @@ async function handleRoom(req, res) {
     method: req.method,
     query: Object.fromEntries(url.searchParams),
     body,
+    headers: req.headers,
   });
   // Les pupitres sondent en continu : rien de tout ceci n'est cachable.
   res.setHeader('cache-control', 'no-store');
@@ -187,6 +189,12 @@ async function handleBoutique(req, res) {
   return sendJson(res, status, payload);
 }
 
+async function handleAdmin(req, res) {
+  const { status, body } = await handleAdminRequest({ method: req.method, headers: req.headers });
+  res.setHeader('cache-control', 'private, no-store');
+  return sendJson(res, status, body);
+}
+
 async function handleStripe(req, res) {
   let brut;
   try {
@@ -283,6 +291,9 @@ createServer((req, res) => {
   }
   if (req.url?.startsWith('/api/boutique')) {
     return handleBoutique(req, res);
+  }
+  if (req.url?.startsWith('/api/admin')) {
+    return handleAdmin(req, res);
   }
   if (req.url?.startsWith('/api/stripe')) {
     return handleStripe(req, res);

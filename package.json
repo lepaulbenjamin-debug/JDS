@@ -9,6 +9,7 @@
     "check:quiz": "node --test scripts/check-quiz.mjs scripts/check-android.mjs",
     "voix:echantillons": "node scripts/echantillons-voix.mjs",
     "check:perso": "node --test scripts/check-perso.mjs scripts/check-vente.mjs",
+    "check:admin": "node --test scripts/check-admin.mjs",
     "build:ios": "node scripts/build-ios.mjs",
     "ios:add": "cap add ios",
     "ios:sync": "npm run build:ios && cap sync ios",

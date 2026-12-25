@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8f0f36">
+<!-- Rien à trouver ici pour un moteur de recherche, ni pour personne d'autre que le propriétaire. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Tableau de bord | Quiz entre amis</title>
+
+<link rel="icon" href="/jouer/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/jouer/icons/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/quiz-perso/perso.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+
+<header class="entete">
+  <div class="enveloppe">
+    <a class="marque" href="/"><img src="/jouer/logo.svg" alt="Quiz entre amis" width="129" height="64"></a>
+    <nav><button id="sortir" class="bouton bouton-petit" type="button" hidden>Se déconnecter</button></nav>
+  </div>
+</header>
+
+<main class="enveloppe">
+  <div class="tete">
+    <h1>Tableau de bord</h1>
+    <div id="reglages" class="reglages" hidden>
+      <div class="periodes" role="group" aria-label="Période">
+        <button type="button" data-periode="7">7 jours</button>
+        <button type="button" data-periode="30">30 jours</button>
+        <button type="button" data-periode="365">12 mois</button>
+      </div>
+      <button id="actualiser" class="lien-bouton" type="button">Actualiser</button>
+    </div>
+  </div>
+
+  <p id="attente">Un instant…</p>
+
+  <section id="entree" class="bloc-carte" hidden>
+    <form id="courriel" class="pile">
+      <div class="champ">
+        <label for="email">Ton adresse d’administrateur</label>
+        <input id="email" type="email" required autocomplete="email" maxlength="160">
+      </div>
+      <button class="bouton bouton-primaire" type="submit">Recevoir un code</button>
+    </form>
+    <form id="code" class="pile" hidden>
+      <div class="champ">
+        <label for="chiffres">Le code à six chiffres reçu par courriel</label>
+        <input id="chiffres" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+      </div>
+      <button class="bouton bouton-primaire" type="submit">Entrer</button>
+      <button id="autre-adresse" class="lien-bouton" type="button">Changer d’adresse</button>
+    </form>
+  </section>
+
+  <div id="tableau" hidden></div>
+</main>
+
+<p id="message" class="message" role="status"></p>
+<div id="bulle" class="bulle" hidden></div>
+
+<script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

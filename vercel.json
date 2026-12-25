@@ -49,6 +49,9 @@
     },
     "api/boutique.mjs": {
       "includeFiles": "packs/*.json"
+    },
+    "api/admin.mjs": {
+      "includeFiles": "packs/*.json"
     }
   }
 }

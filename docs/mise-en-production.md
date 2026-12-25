@@ -29,6 +29,7 @@ soumission part mal.
 | `QUIZROOM_CODES_CADEAU` | toi | `NOEL2026,PRESSE,TEST42` | aucun code cadeau ne fonctionne |
 | `ELEVENLABS_API_KEY` | console ElevenLabs › API Keys | `sk_XXXXXXXXXXXXXXXX` | Troy ne lit pas les quiz personnalisés |
 | `QUIZROOM_VOIX_COMPTES` | toi — les comptes qui ont droit à cette voix, séparés par des virgules (chaque clip consomme tes crédits) | `moi@example.fr` | idem |
+| `QUIZROOM_ADMINS` | toi — les adresses qui ouvrent `/admin/`, séparées par des virgules | `moi@example.fr` | le tableau de bord reste fermé à tout le monde |
 | `ORIGINES_APP` | toi, **seulement** si l'appli web est servie ailleurs que l'API | `https://quizentreamis.fr` | les appels depuis cette origine sont refusés par le navigateur |
 
 Trois variables qu'il vaut mieux **laisser vides** en production :
