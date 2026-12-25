@@ -40,15 +40,18 @@ Vercel. Aucune de ces valeurs ne s'envoie par message.
 
 1. Vercel, projet `quiz-entre-amis`, *Settings → Deployment Protection* : créer un
    *Protection Bypass for Automation*. Les préversions sont privées ; sans lui,
-   Stripe trouve porte close.
-2. Stripe, mode test, *Développeurs → Webhooks* : ajouter une destination vers
-   `https://ADRESSE-DE-LA-PREVERSION/api/stripe?x-vercel-protection-bypass=SECRET`,
-   avec `checkout.session.completed`, `checkout.session.async_payment_succeeded`
-   et `charge.refunded`.
+   Stripe trouve porte close. Copier aussi l'adresse fixe de la branche : sur la
+   page du déploiement, *Domains*, celle qui contient `-git-`. L'autre change à
+   chaque envoi.
+2. Stripe, en mode test, *Webhooks → Create an event destination*, *Your account*,
+   format **Snapshot** (pas *Thin*, que notre code ne lit pas), avec
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded` et
+   `charge.refunded`. Type *Webhook endpoint*, vers
+   `https://ADRESSE-DE-LA-BRANCHE/api/stripe?x-vercel-protection-bypass=SECRET`.
 3. Vercel, *Settings → Environment Variables*, en cochant **Preview seulement** :
    `STRIPE_SECRET_KEY` (elle commence par `sk_test_`) et `STRIPE_WEBHOOK_SECRET`
-   (`whsec_…`). Vérifier que `ELEVENLABS_API_KEY` et les deux variables Upstash
-   valent aussi pour Preview.
+   (`whsec_…`). Vérifier que `ELEVENLABS_API_KEY`, les deux variables Upstash,
+   `QUIZROOM_MAIL_CLE` et `QUIZROOM_MAIL_DE` valent aussi pour Preview.
 4. Redéployer la préversion, puis y créer un **nouveau** quiz, sans être connecté
    à un compte à qui la voix est offerte. Carte d'essai : `4242 4242 4242 4242`,
    une date future, trois chiffres au hasard.
