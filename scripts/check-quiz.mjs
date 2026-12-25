@@ -2865,7 +2865,7 @@ test('le paquet natif embarque tout ce que l’appli demande', () => {
   if (!paquet) return;
   for (const chemin of [
     'js/ui.js', 'js/speech.js',
-    'icons/icon-192.png', 'styles.css', 'plateau.svg',
+    'icons/icon-192.png', 'styles.css', 'plateau.svg', 'logo.svg',
     'polices/shrikhand.woff2', 'polices/outfit.woff2',
     'audio/voix.json',
     'js/app.js', 'js/engine.js', 'js/emcee.js', 'js/questions.js',

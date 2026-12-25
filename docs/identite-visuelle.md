@@ -23,13 +23,17 @@ télévisé des années 70. Le site (`web/site/style.css`), le jeu et l'écran c
 | Soleil et ampoules (décor seul) | `#ff8f1f`, `#ffb01f` |
 | Juste | `#0b8746` |
 
-## L'icône : retenue
+## Le logo et l'icône
 
-Une enseigne lumineuse : le Q de Shrikhand en jaune, dans l'écran cerclé des
-questions, entouré d'ampoules. Choisie en décembre 2026 parmi quatre pistes
-(un buzzer, une candidate, une bulle « Quiz »), à la place de la bulle indigo.
+Trois joueurs autour d'un buzzer, dans une bulle, et le nom à droite. Fourni par
+le propriétaire le 25 décembre 2026 sur fond violet, puis redessiné en vectoriel
+et posé sur le bordeaux du jeu : les couleurs du produit n'ont pas changé.
 
-Tout part d'**un seul dessin**, `assets/icon.svg`. Après une retouche :
+- `web/quiz/logo.svg` : le logo complet, fond transparent, à poser sur du foncé.
+- `assets/icon.svg` : le symbole seul, pour toutes les icônes.
+- `assets/onglet.svg` : le buzzer et ses rayons, pour l'onglet du navigateur.
+
+Après une retouche :
 
 ```sh
 node scripts/icones.mjs
@@ -38,13 +42,14 @@ node scripts/icones.mjs
 | Fichier engendré | Rôle |
 |---|---|
 | `assets/icon.png` | 1024 × 1024, sans alpha, pour l'App Store |
-| `assets/splash.png`, `assets/splash-dark.png` | 2732 × 2732, l'enseigne à 30 % au centre |
+| `assets/splash.png`, `assets/splash-dark.png` | 2732 × 2732, le symbole à 38 % au centre |
 | `ios/App/App/Assets.xcassets/` | les mêmes, là où Xcode les prend |
 | `web/quiz/icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | le site et l'écran d'accueil |
-| `web/quiz/icons/icon-maskable-512.png` | l'enseigne à 76 %, pour le rognage d'Android |
+| `web/quiz/icons/icon-maskable-512.png` | le symbole à 86 %, pour le rognage d'Android |
+| `web/quiz/icons/favicon.svg`, `favicon-96.png`, `web/site/favicon.ico` | l'onglet du navigateur |
+| `web/site/og.png` | l'image affichée quand on partage un lien |
 
-Vingt ampoules et pas davantage : à vingt-huit, elles n'étaient plus que des
-points à 60 px. Le jeu garde ses propres icônes dans `web/quiz/icons/`, et un
+Pour Android, lancer ensuite `node scripts/icones-android.mjs`. Le jeu garde ses propres icônes dans `web/quiz/icons/`, et un
 test vérifie qu'il ne va pas en chercher ailleurs.
 
 ## Ce qui est déjà fixé

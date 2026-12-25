@@ -36,7 +36,7 @@
 }
 
 * { box-sizing: border-box; min-width: 0; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 76px; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 88px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
@@ -58,8 +58,9 @@ h3 { line-height: 1.12; }
 /* --- En-tête -------------------------------------------------------------- */
 
 .entete { position: sticky; top: 0; z-index: 10; background: var(--bordeaux); color: #fff; --text: #fff; }
-.entete .enveloppe { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
-.marque { font: 400 23px/1.2 var(--titre); text-decoration: none; white-space: nowrap; }
+.entete .enveloppe { display: flex; align-items: center; gap: 14px; padding: 6px 0; }
+.marque { flex: none; }
+.marque img { display: block; height: 64px; width: auto; }
 .entete nav { margin-left: auto; display: flex; align-items: center; gap: 28px; }
 .entete nav .lien-menu { text-decoration: none; font-size: 17px; }
 .entete nav .lien-menu:hover { text-decoration: underline; text-underline-offset: 5px; }

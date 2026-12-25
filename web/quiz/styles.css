@@ -85,17 +85,12 @@ body::before {
   grid-template-columns: 44px 1fr 44px;
   align-items: center;
   gap: 8px;
-  padding: 8px var(--pad);
-  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  padding: 4px var(--pad);
+  padding-top: calc(4px + env(safe-area-inset-top, 0px));
   background: var(--bordeaux);
 }
-.topbar h1 {
-  margin: 0;
-  font: 400 22px/1.3 var(--titre);
-  text-align: center;
-  /* Un nom long ne doit pas faire grandir la barre : il se réduit. */
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+.topbar h1 { margin: 0; }
+.topbar h1 img { display: block; height: 56px; width: auto; margin: 0 auto; }
 
 .icon-btn {
   width: 44px; height: 44px;
@@ -910,6 +905,7 @@ body::before {
 /* Tant que la question se tait, c'est l'annonce qui tient l'écran. */
 .tv-ecran:has(> .tv-question[hidden]) > .tv-annonce { margin: 4vmin auto; max-width: 26em; font: 400 5.4vmin/1.2 var(--titre); text-wrap: balance; }
 
+.tv-logo { position: absolute; top: 2.4vmin; left: 3vmin; height: 15vmin; width: auto; }
 .tv-kicker { margin: 0 0 1vmin; font: 400 4vmin/1.1 var(--titre); color: var(--jaune); }
 .tv-titre { margin: 0 0 3vmin; font: 400 8vmin/1.05 var(--titre); text-shadow: 0 .075em 0 var(--prune); }
 .tv-note { font-size: 2.6vmin; margin: 2.4vmin 0 0; }

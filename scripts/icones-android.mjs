@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { RACINE } from './paquet-quiz.mjs';
 
 const RES = join(RACINE, 'android/app/src/main/res');
-const ECHELLE = 0.58;
+const ECHELLE = 0.62;
 
 const attribut = (balise, nom) => new RegExp(`\\s${nom}="([^"]*)"`).exec(balise)?.[1];
 
@@ -27,23 +27,16 @@ function rectangle(b) {
     + `h${2 * r - l}a${r},${r} 0 0 1 ${-r},${-r}v${2 * r - h}a${r},${r} 0 0 1 ${r},${-r}z`;
 }
 
-/** Les ampoules : des points de longueur nulle dans le SVG, des disques ici. */
-function disques(d, rayon) {
-  return [...d.matchAll(/M([\d.]+) ([\d.]+)h0/g)].map(([, x, y]) =>
-    `M${(x - rayon).toFixed(1)},${y}a${rayon},${rayon} 0 1 0 ${2 * rayon},0a${rayon},${rayon} 0 1 0 ${-2 * rayon},0z`).join('');
-}
-
 export function versVectoriel(svg) {
   const enseigne = svg.match(/<g id="enseigne">([\s\S]*)<\/g>/)[1];
   const traces = [...enseigne.matchAll(/<(rect|path)\b[^>]*\/>/g)].map(([balise, type]) => {
     const fond = attribut(balise, 'fill');
     const trait = attribut(balise, 'stroke');
     const epaisseur = Number(attribut(balise, 'stroke-width') ?? 0);
-    if (type === 'path' && !fond) {
-      return { fillColor: trait, pathData: disques(attribut(balise, 'd'), epaisseur / 2) };
-    }
     return {
       fillColor: fond,
+      // Sans cette règle, le reflet du buzzer ne serait pas découpé pareil qu'ailleurs.
+      ...(attribut(balise, 'fill-rule') === 'evenodd' ? { fillType: 'evenOdd' } : {}),
       ...(trait ? { strokeColor: trait, strokeWidth: epaisseur } : {}),
       pathData: type === 'rect' ? rectangle(balise) : attribut(balise, 'd'),
     };

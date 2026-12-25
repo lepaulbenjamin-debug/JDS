@@ -45,6 +45,7 @@ const SHELL = [
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
   'icons/favicon.svg',
+  'logo.svg',
   'plateau.svg',
   'polices/shrikhand.woff2',
   'polices/outfit.woff2',

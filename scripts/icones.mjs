@@ -22,17 +22,18 @@ const enseigne = source.match(/<g id="enseigne">[\s\S]*<\/g>/)[0];
 const dessin = (dedans) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${dedans}</svg>`;
 const centre = (echelle, contenu) => `<g transform="translate(512 512) scale(${echelle}) translate(-512 -512)">${contenu}</g>`;
 
+const fond = /<rect id="fond"[^>]*fill="([^"]+)"/.exec(source)[1];
+
 // Android rogne jusqu'à un cercle de 80 % : l'enseigne doit y tenir entière.
-const rognable = dessin(`<rect width="1024" height="1024" fill="#d0282f"/>${centre(0.76, enseigne)}`);
+const rognable = dessin(`<rect width="1024" height="1024" fill="${fond}"/>${centre(0.86, enseigne)}`);
 // Le démarrage : le fond du jeu, pour que l'un se fonde dans l'autre.
 const demarrage = dessin(`<rect width="1024" height="1024" fill="#8f0f36"/>
   <circle cx="512" cy="512" r="330" fill="#a5113b"/>
-  ${centre(0.3, `<rect width="1024" height="1024" rx="300" fill="#d0282f"/>${enseigne}`)}`);
+  ${centre(0.38, enseigne)}`);
 
-// L'onglet du navigateur : seize pixels, où les ampoules ne sont plus que du
-// bruit. Il n'en reste que le Q, aussi grand que possible, sur le rouge.
-const lettre = source.match(/<path fill="#ffd23c"[^>]*\/>/)[0];
-const onglet = dessin(`<rect width="1024" height="1024" rx="230" fill="#d0282f"/>${centre(1.85, lettre)}`);
+// L'onglet du navigateur : seize pixels, où trois joueurs ne sont plus que du
+// bruit. Il n'en reste que le buzzer et ses rayons, dans un dessin à part.
+const onglet = (await readFile(`${RACINE}assets/onglet.svg`, 'utf8')).trim();
 
 const IOS = 'ios/App/App/Assets.xcassets';
 const sorties = [
@@ -81,5 +82,20 @@ entete.writeUInt32LE(ico.length, 14);
 entete.writeUInt32LE(22, 18);
 await writeFile(`${RACINE}web/site/favicon.ico`, Buffer.concat([entete, ico]));
 console.log('onglet  favicon.svg, favicon-96.png, favicon.ico');
+
+// L'image qui s'affiche quand on partage un lien : le logo au-dessus du plateau.
+const [logo, plateau] = await Promise.all(['logo', 'plateau'].map(async (nom) =>
+  `data:image/svg+xml;base64,${(await readFile(`${RACINE}web/quiz/${nom}.svg`)).toString('base64')}`));
+await page.setViewportSize({ width: 1200, height: 630 });
+await page.setContent(`<style>
+  body { margin: 0; height: 630px; position: relative; overflow: hidden; background: radial-gradient(circle at 50% 602px,
+    #ffb01f 185px, #ff8f1f 186px 245px, #f2602a 246px 302px, #d0282f 303px 410px, #b3123f 411px 560px, #8f0f36 561px); }
+  img { position: absolute; left: 50%; transform: translateX(-50%); }
+  .rampe { position: absolute; inset: auto 0 0; height: 28px;
+    background: radial-gradient(circle, #fff6cf 33%, #ff8f1f 36% 45%, transparent 48%) 50% 0 / 32px 28px #5b0a2a; }
+</style><img src="${logo}" style="top:22px;height:262px"><img src="${plateau}" style="bottom:28px;height:300px"><div class="rampe"></div>`);
+await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
+await writeFile(`${RACINE}web/site/og.png`, await page.screenshot());
+console.log('partage  og.png');
 
 await navigateur.close();
