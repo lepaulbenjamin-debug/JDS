@@ -49,6 +49,7 @@
 .accord { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 18px; font-size: 16px; line-height: 1.45; cursor: pointer; }
 .accord input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--prune); }
 .offre .aide { margin: 14px 0 0; font-size: 16px; }
+.offre form .aide { margin: 0 0 16px; }
 .achete { color: #0a6e39; font-weight: 700; }
 
 /* Toujours visible : la réponse à un tap ne doit pas se perdre hors de l'écran. */

@@ -202,6 +202,33 @@ test('la caisse : le prix d’ici, le bon quiz, et rien de privé chez Stripe', 
   assert.equal((await reussi('gerer', cles(quiz))).complet, false);
 });
 
+test('un code de réduction : saisi chez Stripe, et le vrai montant dans la confirmation', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const quiz = await creer(9);
+  await reussi('acheter', { ...cles(quiz), accord: true });
+  const envoye = new URLSearchParams(vers('checkout/sessions')[0].body);
+  assert.equal(envoye.get('allow_promotion_codes'), 'true');
+  assert.equal(await notifier(paye(quiz.id, 'pi_code', { amount_total: 499, currency: 'eur' })), 200);
+  assert.equal((await reussi('gerer', cles(quiz))).complet, true);
+  const lettre = JSON.parse(vers('resend')[0].body).text;
+  assert.match(lettre, /4,99 €/);
+  assert.doesNotMatch(lettre, /9,99/);
+});
+
+test('un code à 100 % ouvre le quiz sans paiement, et ne rembourse rien', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const quiz = await creer(9);
+  const offert = (id) => paye(quiz.id, null, { id, payment_status: 'no_payment_required', amount_total: 0, currency: 'eur' });
+  assert.equal(await notifier(offert('cs_1')), 200);
+  assert.equal((await reussi('gerer', cles(quiz))).complet, true);
+  assert.match(JSON.parse(vers('resend')[0].body).text, /0,00 €[^]*cs_1/);
+  // Répétée, ou en double depuis un autre onglet : ni second message, ni remboursement.
+  assert.equal(await notifier(offert('cs_1')), 200);
+  assert.equal(await notifier(offert('cs_2')), 200);
+  assert.equal(vers('resend').length, 1);
+  assert.equal(vers('refunds').length, 0);
+});
+
 test('payé : ce quiz s’ouvre, lui seul, avec la voix, pour six mois', async (t) => {
   const { vers } = ouvrirLaVente(t);
   const quiz = await creer(9);

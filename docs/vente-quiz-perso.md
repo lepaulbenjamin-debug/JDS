@@ -78,3 +78,16 @@ l'application avec le même compte : Apple l'accepte parce qu'elle vend les mêm
 Pour les quiz personnalisés, « Ouvrir mes quiz » y est caché. Un organisateur ne peut donc pas y débloquer un achat fait sur le web, ce
 qu'Apple n'accepte que si l'appli le vend aussi (règle 3.1.3(b)). Un invité qui
 rejoint la partie depuis l'appli, lui, ne débloque rien : il répond.
+
+## Les codes de réduction
+
+Ils valent pour les quiz personnalisés, pas pour les packs. Tout se fait dans
+Stripe, sans redéployer : *Catalogue de produits → Coupons → Créer un coupon*,
+puis un *code promotionnel* pour ce coupon (`NOEL50`), avec une date de fin et un
+nombre d'utilisations. Un code créé en mode test ne marche pas en réel.
+
+- Ne pas limiter le coupon à un produit : le quiz n'est pas une fiche produit
+  chez Stripe, le code serait refusé.
+- Si le compte Stripe sert à d'autres sites, leurs codes sans limite de produit
+  marchent ici aussi, et l'inverse.
+- Un coupon à 100 % ouvre le quiz sans carte.
