@@ -16,6 +16,7 @@ import {
   PROPOSITIONS_PAR_HEURE, PROPOSITIONS_PAR_QUIZ, PROPOSITIONS_PAR_JOUR,
 } from '../lib/anecdotes.js';
 import { demanderUnCode, ouvrirParCode, handleCompteRequest } from '../lib/comptes.js';
+import { ajouterLeDit, creerLaDictee } from '../web/site/anecdote/dictee.js';
 import { clipsDicibles } from '../web/quiz/js/emcee.js';
 import { AVANT, APRES, texteDit } from '../lib/voix-perso.js';
 import {
@@ -793,6 +794,106 @@ test('le jeu oublie un quiz effacé ou arrivé à sa date', () => {
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+/** Une reconnaissance vocale de théâtre : le test souffle ce qu'elle entend. */
+function micro(plus = {}) {
+  const ecoutes = [];
+  class Reconnaissance {
+    constructor() { ecoutes.push(this); }
+
+    start() { this.partie = true; }
+
+    stop() { this.stoppee = true; }
+
+    abort() { this.coupee = true; }
+
+    entendre(...morceaux) { this.onresult({ results: morceaux.map((transcript) => [{ transcript }]) }); }
+  }
+  const vu = { texte: '', etats: [], fins: [] };
+  const dictee = creerLaDictee({
+    Reconnaissance, max: 300,
+    lire: () => vu.texte,
+    ecrire: (t) => { vu.texte = t; },
+    changer: (e) => vu.etats.push(e),
+    finir: (...f) => vu.fins.push(f),
+    ...plus,
+  });
+  return { dictee, ecoutes, vu };
+}
+
+test('la dictée : phrase après phrase, à la suite de ce qui est écrit', () => {
+  assert.equal(creerLaDictee({ Reconnaissance: undefined }), null);
+  assert.equal(ajouterLeDit('', ' léa  dort '), 'Léa dort');
+  assert.equal(ajouterLeDit('Un soir.', 'elle dort'), 'Un soir. Elle dort');
+  assert.equal(ajouterLeDit('Un soir', 'elle dort'), 'Un soir elle dort');
+
+  const { dictee, ecoutes, vu } = micro();
+  vu.texte = 'Un soir';
+  dictee.commencer();
+  dictee.commencer();                      // deux touches ne font pas deux micros
+  assert.equal(ecoutes.length, 1);
+  assert.equal(ecoutes[0].lang, 'fr-FR');
+  ecoutes[0].entendre('elle a');           // provisoire, puis corrigé : jamais en double
+  ecoutes[0].entendre('elle a dormi');
+  assert.equal(vu.texte, 'Un soir elle a dormi');
+  ecoutes[0].onend();
+  ecoutes[1].entendre('dans la baignoire');
+  assert.equal(vu.texte, 'Un soir elle a dormi dans la baignoire');
+  ecoutes[0].entendre('fantôme');          // une écoute finie n'a plus la parole
+  assert.equal(vu.texte, 'Un soir elle a dormi dans la baignoire');
+
+  dictee.arreter();
+  assert.ok(ecoutes[1].stoppee);
+  ecoutes[1].entendre('dans la baignoire du haut');    // les derniers mots arrivent après
+  ecoutes[1].onend();
+  assert.equal(vu.texte, 'Un soir elle a dormi dans la baignoire du haut');
+  assert.deepEqual(vu.etats, [true, false]);
+  assert.deepEqual(vu.fins, [['', true]]);
+  assert.equal(dictee.enCours, false);
+});
+
+test('la dictée : silence, micro refusé, texte trop long, page quittée', async () => {
+  const silence = micro();
+  silence.dictee.commencer();
+  silence.ecoutes[0].onerror({ error: 'no-speech' });
+  silence.ecoutes[0].onend();
+  assert.match(silence.vu.fins[0][0], /rien entendu/);
+  assert.equal(silence.ecoutes.length, 1);
+
+  const refus = micro();
+  refus.dictee.commencer();
+  refus.ecoutes[0].onerror({ error: 'not-allowed' });
+  refus.ecoutes[0].onend();
+  assert.match(refus.vu.fins[0][0], /micro est bloqué/);
+  assert.deepEqual(refus.vu.etats, [true, false]);
+
+  // Trop long : on arrête d'écouter, sans rien couper.
+  const long = micro();
+  long.dictee.commencer();
+  long.ecoutes[0].entendre('a'.repeat(320));
+  assert.ok(long.ecoutes[0].stoppee);
+  long.ecoutes[0].onend();
+  assert.equal(long.vu.texte.length, 320);
+  assert.equal(long.ecoutes.length, 1);
+
+  // Coupée net : ce qui arrive ensuite ne revient pas dans un champ déjà envoyé.
+  const quittee = micro();
+  quittee.dictee.commencer();
+  quittee.ecoutes[0].entendre('bonjour');
+  quittee.dictee.couper();
+  quittee.vu.texte = '';
+  quittee.ecoutes[0].entendre('bonjour à tous');
+  quittee.ecoutes[0].onend();
+  assert.equal(quittee.vu.texte, '');
+  assert.equal(quittee.vu.fins.length, 1);
+
+  // Un navigateur qui n'annonce jamais la fin ne laisse pas le champ figé.
+  const sourd = micro();
+  sourd.dictee.commencer();
+  sourd.dictee.arreter();
+  await new Promise((ok) => setTimeout(ok, 1700));
+  assert.deepEqual(sourd.vu.etats, [true, false]);
 });
 
 test('les pages : hors des moteurs, et aucun texte d’anecdote interprété comme du HTML', () => {
