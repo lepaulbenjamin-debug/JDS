@@ -130,6 +130,18 @@ test('les idées : toutes vues avant de revenir, et sans deviner le genre', asyn
   for (const { titre, aide } of IDEES) assert.doesNotMatch(`${titre} ${aide}`, /(^|[ ’])(il|elle|lui)([ ,.?]|$)/i);
 });
 
+test('l’invitation dit ce qu’on propose, et porte le lien', async () => {
+  const { invitation } = await import('../web/site/quiz-perso/commun.js');
+  const p = (...noms) => noms.map((nom) => ({ nom }));
+  const lien = 'https://exemple.test/anecdote/#abc';
+  const bande = invitation(p('Léa', 'Hugo', 'Ana'), lien);
+  assert.match(bande, /quiz sur Léa, Hugo et Ana,/);
+  assert.match(bande, /deviner de qui parle/);
+  assert.ok(bande.endsWith(`\n${lien}`), 'rien ne se colle au lien');
+  assert.match(invitation(p('Léa'), lien), /fausses réponses.*N’en parle pas à Léa/s);
+  assert.match(invitation(p(...'abcdefg'), lien), /quiz sur chacun de nous,/);
+});
+
 test('chacun reprend son anecdote, et seulement la sienne', async () => {
   const { id, cle, sur } = await creer();
   const mien = await reussi('deposer', { id, sur, texte: HISTOIRE });

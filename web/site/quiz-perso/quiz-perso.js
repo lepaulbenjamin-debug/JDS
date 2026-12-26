@@ -12,7 +12,7 @@ import {
   recitDe, onDevineQui, estPrete,
 } from '/jouer/js/perso.js';
 import {
-  appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer,
+  appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer, invitation,
 } from './commun.js';
 
 const REPONSE_MAX = 90;
@@ -350,7 +350,7 @@ async function copier(texte, dit) {
     dire(dit);
   } catch {
     // Pas de presse-papiers sur une adresse non sécurisée : on montre le lien.
-    prompt('Copie ce lien :', texte);
+    prompt('À copier :', texte);
   }
 }
 
@@ -359,10 +359,11 @@ function brancherLaGestion() {
   $('#lien-depot').textContent = lienDepot;
 
   $('#partager').addEventListener('click', async () => {
-    if (!navigator.share) { await copier(lienDepot, 'Lien copié.'); return; }
-    await navigator.share({
-      title: 'Quiz entre amis', text: 'Tu as une anecdote à raconter ?', url: lienDepot,
-    }).catch(() => { /* partage annulé */ });
+    const message = invitation(quiz.personnes, lienDepot);
+    if (!navigator.share) { await copier(message, 'Message et lien copiés. Colle-les dans votre conversation.'); return; }
+    // Le lien est dans le texte, et non à part : « Copier », dans le menu de
+    // partage d'un téléphone, peut sinon n'emporter que l'adresse.
+    await navigator.share({ text: message }).catch(() => { /* partage annulé */ });
   });
   $('#copier-cle').addEventListener('click', () => copier(location.href, 'Lien privé copié. Garde-le pour toi.'));
 
