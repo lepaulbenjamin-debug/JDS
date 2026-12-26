@@ -3,14 +3,17 @@
 //
 //   npm run check:perso
 //
-// Aucun réseau : le stockage est en mémoire, et le faux Redis tient en une table.
+// Aucun appel dehors : le stockage est en mémoire, le faux Redis tient en une
+// table, et la fausse IA est un petit serveur local.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as nodeFs from 'node:fs';
+import { createServer } from 'node:http';
 
 import {
   handleAnecdotesRequest, ANECDOTES_MAX, ANECDOTE_MAX, PERSONNES_MAX, DUREE_JOURS, REPONSE_MAX,
+  PROPOSITIONS_PAR_HEURE, PROPOSITIONS_PAR_QUIZ, PROPOSITIONS_PAR_JOUR,
 } from '../lib/anecdotes.js';
 import { demanderUnCode, ouvrirParCode, handleCompteRequest } from '../lib/comptes.js';
 import { clipsDicibles } from '../web/quiz/js/emcee.js';
@@ -73,7 +76,7 @@ test('un proche ne voit ni les anecdotes ni les secrets', async () => {
   const { id, cle, sur } = await creer();
   await reussi('deposer', { id, sur, texte: HISTOIRE });
   const vu = await reussi('voir', { id });
-  assert.deepEqual(Object.keys(vu).sort(), ['expire', 'organisateur', 'ouvert', 'personnes']);
+  assert.deepEqual(Object.keys(vu).sort(), ['expire', 'ia', 'organisateur', 'ouvert', 'personnes']);
 
   for (const action of ['gerer', 'preparer', 'ecarter', 'ajouter', 'enlever', 'ouvrir', 'supprimer']) {
     await refuse(403, action, { id });
@@ -463,6 +466,107 @@ test('sur Redis : un champ par anecdote, la date de fin à chaque écriture, auc
   assert.deepEqual((await faire('gerer', { id, cle })).anecdotes, []);
   await faire('supprimer', { id, cle });
   assert.equal(tables.size, 0);
+});
+
+/* --- L'IA ------------------------------------------------------------------ */
+
+const PROPOSEE = {
+  question: 'Qu’a oublié Léa dans le train ?', bonne: 'Son propre gâteau',
+  fausse1: 'Son chat', fausse2: 'Sa valise de déguisements', fausse3: 'Un trombone',
+};
+
+test('l’IA propose sans rien enregistrer, et n’apprend que le nécessaire', async (t) => {
+  const { id, cle, sur } = await creer();
+  const { numero } = await reussi('deposer', { id, sur, texte: HISTOIRE, auteur: 'Gaspard' });
+
+  // Sans clé : ni bouton, ni appel.
+  delete process.env.ANTHROPIC_API_KEY;
+  assert.equal((await reussi('voir', { id })).ia, false);
+  await refuse(503, 'proposer', { id, cle, numero });
+
+  const recues = [];
+  let repondre = () => ({ corps: PROPOSEE });
+  const serveur = createServer(async (req, res) => {
+    let brut = '';
+    for await (const bout of req) brut += bout;
+    recues.push({ corps: JSON.parse(brut), beta: req.headers['anthropic-beta'], url: req.url });
+    const { status = 200, corps, texte = JSON.stringify(corps), fin = 'end_turn' } = repondre();
+    res.writeHead(status, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(status === 200
+      ? { id: 'm', type: 'message', role: 'assistant', stop_reason: fin, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: texte }], usage: {} }
+      : { type: 'error', error: { type: 'x', message: HISTOIRE } }));
+  });
+  await new Promise((ok) => { serveur.listen(0, '127.0.0.1', ok); });
+  process.env.ANTHROPIC_API_KEY = 'cle-de-test';
+  process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${serveur.address().port}`;
+  const journal = t.mock.method(console, 'error', () => {});
+  t.after(() => {
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_BASE_URL;
+    serveur.closeAllConnections();
+    serveur.close();
+  });
+
+  assert.equal((await reussi('voir', { id })).ia, true);
+  await refuse(403, 'proposer', { id, numero });
+  await refuse(404, 'proposer', { id, cle, numero: 'inconnu' });
+  assert.equal(recues.length, 0, 'aucun appel payant pour une demande refusée');
+
+  const { question } = await reussi('proposer', { id, cle, numero });
+  assert.deepEqual(question, {
+    texte: PROPOSEE.question, bonne: PROPOSEE.bonne, fausses: [PROPOSEE.fausse1, PROPOSEE.fausse2, PROPOSEE.fausse3],
+  });
+  assert.equal((await reussi('gerer', { id, cle })).anecdotes[0].question, null);
+
+  const [{ corps, beta }] = recues;
+  assert.deepEqual(JSON.parse(corps.messages[0].content), { prenom: 'Léa', anecdote: HISTOIRE });
+  assert.doesNotMatch(JSON.stringify(corps), new RegExp(`Gaspard|Paul|${id}|${cle}`));
+  assert.equal(corps.output_config.format.type, 'json_schema');
+  assert.equal(corps.fallbacks, 'default');
+  assert.match(beta, /server-side-fallback-2026-07-01/);
+
+  // À plusieurs, rien à inventer : ni bouton, ni appel.
+  const bande = await creer('Léa', 'Hugo');
+  const sienne = await reussi('deposer', { id: bande.id, sur: bande.sur, texte: HISTOIRE });
+  assert.equal((await reussi('voir', { id: bande.id })).ia, false);
+  await refuse(409, 'proposer', { id: bande.id, cle: bande.cle, numero: sienne.numero });
+  assert.equal(recues.length, 1);
+
+  // Tout ce qui peut clocher donne un message clair, jamais une question bancale.
+  const cas = [
+    [422, { corps: {}, fin: 'refusal' }],
+    [503, { corps: PROPOSEE, fin: 'max_tokens' }],
+    [503, { corps: PROPOSEE, fin: 'schema_enforcement_failed' }],
+    [503, { texte: '{"question": "cou' }],
+    [503, { corps: { ...PROPOSEE, fausse1: 'x'.repeat(REPONSE_MAX + 1) } }],
+    [503, { corps: { ...PROPOSEE, fausse2: PROPOSEE.bonne } }],
+    [503, { status: 401 }],
+  ];
+  for (const [attendu, reponse] of cas) {
+    repondre = () => reponse;
+    await refuse(attendu, 'proposer', { id, cle, numero });
+  }
+  assert.ok(!JSON.stringify(journal.mock.calls.map((c) => c.arguments)).includes('gâteau'), 'pas d’anecdote dans les journaux');
+
+  // Les trois plafonds, du plus étroit au plus large.
+  repondre = () => ({ corps: PROPOSEE });
+  for (let i = 0; i < PROPOSITIONS_PAR_HEURE; i += 1) await reussi('proposer', { id, cle, numero }, '2.2.2.2');
+  await refuse(429, 'proposer', { id, cle, numero }, '2.2.2.2');
+  let faits = recues.length;
+  while (faits < PROPOSITIONS_PAR_QUIZ) { await reussi('proposer', { id, cle, numero }); faits += 1; }
+  await refuse(429, 'proposer', { id, cle, numero });
+  assert.equal(recues.length, PROPOSITIONS_PAR_QUIZ);
+
+  // Deux autres quiz se partagent le reste du jour : aucun n'atteint son plafond à lui.
+  const demandes = [];
+  for (let i = 0; i < 2; i += 1) {
+    const autre = await creer();
+    const la = await reussi('deposer', { id: autre.id, sur: autre.sur, texte: HISTOIRE });
+    demandes.push({ id: autre.id, cle: autre.cle, numero: la.numero });
+  }
+  while (faits < PROPOSITIONS_PAR_JOUR) { await reussi('proposer', demandes[faits % 2]); faits += 1; }
+  assert.match(await refuse(429, 'proposer', demandes[0]), /demain/);
+  assert.equal(recues.length, PROPOSITIONS_PAR_JOUR);
 });
 
 /* --- Dans le jeu ----------------------------------------------------------- */

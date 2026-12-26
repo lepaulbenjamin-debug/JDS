@@ -26,8 +26,10 @@
   "engines": {
     "node": ">=20"
   },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.71.0"
+  },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^0.71.0",
     "@capacitor-community/keep-awake": "^8.0.1",
     "@capacitor/android": "^8.5.0",
     "@capacitor/cli": "^8.5.0",

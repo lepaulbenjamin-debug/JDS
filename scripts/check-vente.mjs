@@ -143,6 +143,24 @@ test('non payé : cinq anecdotes, le compte des autres, et pas de voix', async (
   assert.equal(vers('elevenlabs').length, 0);
 });
 
+test('non payé : l’IA ne raconte pas les anecdotes verrouillées', async (t) => {
+  const { partis } = ouvrirLaVente(t);
+  process.env.ANTHROPIC_API_KEY = 'x';
+  t.after(() => { delete process.env.ANTHROPIC_API_KEY; });
+  const neuf = await reussi('creer', { personnes: ['Léa'], organisateur: 'Paul' });
+  const [{ id: sur }] = (await reussi('voir', { id: neuf.id })).personnes;
+  const numeros = [];
+  for (let n = 0; n < 7; n += 1) {
+    numeros.push((await reussi('deposer', { id: neuf.id, sur, texte: `Histoire secrète numéro ${n}.` })).numero);
+  }
+  const vues = (await reussi('gerer', cles(neuf))).anecdotes.map((a) => a.id);
+  const cachee = numeros.find((n) => !vues.includes(n));
+  const { status, body } = await appel('proposer', { ...cles(neuf), numero: cachee });
+  assert.equal(status, 403);
+  assert.match(body.error, /quiz complet/);
+  assert.equal(partis.length, 0);
+});
+
 test('jeter des anecdotes n’en découvre pas d’autres', async (t) => {
   ouvrirLaVente(t);
   const quiz = await creer(9);

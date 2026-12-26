@@ -40,7 +40,7 @@
   <div class="enveloppe">
 
     <h1>Confidentialité</h1>
-    <p class="date">Dernière mise à jour : 25 décembre 2026</p>
+    <p class="date">Dernière mise à jour : 26 décembre 2026</p>
 
     <div class="resume">
       <p><strong>En bref.</strong> On peut jouer sans donner quoi que ce soit : aucun compte n’est demandé pour créer une partie ou en rejoindre une. Il n’y a ni publicité, ni pistage, ni cookie, ni revente de données — nulle part, jamais.</p>
@@ -72,6 +72,7 @@
     <p>Le lien de dépôt permet de voir les prénoms et le nombre d’anecdotes de chacun, jamais leur contenu. L’organisateur, avec son lien privé ou son compte, est le seul à pouvoir toutes les lire avant la partie. Les joueurs découvrent pendant le jeu celles qui sont tirées au sort : elles passent alors par le relais, comme le reste de la partie. Une copie des questions reste sur l’appareil de l’organisateur jusqu’à la même échéance, et l’appareil de chaque auteur garde ses propres envois pour lui permettre de les retirer.</p>
     <p>Pour un quiz payé, nous gardons aussi la référence du paiement, sa date et l’état de la commande. Cette référence reste treize mois environ, pour ne pas traiter deux fois le même paiement. Votre numéro de carte ne passe jamais par nous.</p>
     <p>L’organisateur peut faire lire son quiz par une voix de synthèse. Le texte de chaque anecdote, sans le nom de son auteur, et le prénom de la personne dont elle parle sont alors envoyés à ElevenLabs. Nous ne gardons pas ces enregistrements : ils ne vivent que sur l’appareil de l’organisateur, et disparaissent avec le quiz.</p>
+    <p>Pour un quiz sur une seule personne, l’organisateur peut demander à une intelligence artificielle, Claude, de proposer les fausses réponses. Le texte de l’anecdote et le prénom de la personne sont alors envoyés à Anthropic, sans le nom de l’auteur. Anthropic les garde en général trente jours, même si l’anecdote est retirée ici entre-temps. Rien n’est ajouté au quiz sans que l’organisateur l’ait relu.</p>
     <p><strong>Une anecdote parle de vous et vous n’en voulez pas ?</strong> Son auteur peut la retirer depuis l’appareil qui l’a envoyée, et l’organisateur peut retirer une anecdote, une personne ou le quiz entier. Vous pouvez aussi <a href="/contact">nous écrire</a> en précisant les prénoms et, si possible, le lien reçu. N’y déposez rien d’intime, ni rien sur la santé, la religion, la politique ou la sexualité de quelqu’un.</p>
 
     <h3>Les journaux techniques</h3>
@@ -150,11 +151,12 @@
       <li><strong>Upstash</strong> — la base de données qui garde les parties en cours, les comptes et les quiz personnalisés ;</li>
       <li><strong>Resend</strong> — expédie le courriel qui contient votre code de connexion, la confirmation d’un achat, et les messages envoyés depuis le formulaire de contact ; il voit donc votre adresse ;</li>
       <li><strong>ElevenLabs</strong> — fabrique la voix qui lit un quiz personnalisé, et seulement si l’organisateur le demande ; il voit alors les anecdotes ;</li>
+      <li><strong>Anthropic</strong> — son IA, Claude, propose les fausses réponses d’un quiz sur une seule personne, et seulement si l’organisateur le demande ; elle voit alors l’anecdote et le prénom ;</li>
       <li><strong>Stripe</strong> — encaisse ce que vous achetez sur ce site, pack de questions ou quiz personnalisé, et seulement à ce moment-là. Il reçoit ce que vous saisissez sur sa page (courriel, nom, carte), le nom du pack et l’identifiant de votre compte, ou l’identifiant du quiz ; jamais les prénoms ni les anecdotes. Il nous donne votre courriel pour la confirmation, et garde la trace du paiement aussi longtemps que la loi le demande ;</li>
       <li><strong>Apple</strong> et <strong>Google</strong> — uniquement si vous choisissez de vous connecter par eux. Ils nous transmettent un identifiant et, selon votre choix, une adresse. Apple permet d’ailleurs de masquer la vôtre, et le jeu fonctionne très bien ainsi ;</li>
       <li><strong>Apple</strong> et <strong>Google</strong> encore, pour les achats faits dans l’application, encaissés par l’App Store ou Google Play et non par nous.</li>
     </ul>
-    <p><strong>Vos données sont traitées en Europe.</strong> Le relais s’exécute à Paris, la base de données est à Francfort. Une exception : la voix d’un quiz personnalisé est fabriquée par ElevenLabs, qui peut traiter les textes aux États-Unis et les conserver selon ses propres règles. Ces prestataires restent des sociétés établies aux États-Unis : si l’une d’elles devait accéder à ces données depuis là-bas, le transfert serait encadré par les clauses contractuelles types de la Commission européenne.
+    <p><strong>Vos données sont traitées en Europe.</strong> Le relais s’exécute à Paris, la base de données est à Francfort. Deux exceptions, pour les quiz personnalisés : la voix est fabriquée par ElevenLabs et les fausses réponses sont proposées par Anthropic. Ces deux sociétés peuvent traiter les textes aux États-Unis et les conserver selon leurs propres règles. Ces prestataires restent des sociétés établies aux États-Unis : si l’une d’elles devait accéder à ces données depuis là-bas, le transfert serait encadré par les clauses contractuelles types de la Commission européenne.
 
     <h2>6. Combien de temps</h2>
     <ul>

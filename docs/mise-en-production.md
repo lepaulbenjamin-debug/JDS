@@ -29,6 +29,7 @@ soumission part mal.
 | `QUIZROOM_CODES_CADEAU` | toi | `NOEL2026,PRESSE,TEST42` | aucun code cadeau ne fonctionne |
 | `ELEVENLABS_API_KEY` | console ElevenLabs › API Keys | `sk_XXXXXXXXXXXXXXXX` | Troy ne lit pas les quiz personnalisés |
 | `QUIZROOM_VOIX_COMPTES` | toi — les comptes qui ont droit à cette voix, séparés par des virgules (chaque clip consomme tes crédits) | `moi@example.fr` | idem |
+| `ANTHROPIC_API_KEY` | console Anthropic › API Keys, avec une limite de dépense | `sk-ant-XXXXXXXXXXXX` | l'IA ne propose pas les fausses réponses, on les écrit à la main |
 | `QUIZROOM_ADMINS` | toi — les adresses qui ouvrent `/admin/`, séparées par des virgules | `moi@example.fr` | le tableau de bord reste fermé à tout le monde |
 | `ORIGINES_APP` | toi, **seulement** si l'appli web est servie ailleurs que l'API | `https://quizentreamis.fr` | les appels depuis cette origine sont refusés par le navigateur |
 
@@ -48,9 +49,9 @@ Et deux qui ne doivent **jamais** monter sur Vercel : `OPENAI_API_KEY` et
 `OPENAI_TTS_MODEL` ne servent qu'à fabriquer les clips, depuis une machine de
 développement. Le relais n'a aucune raison de parler à OpenAI.
 
-`ANTHROPIC_API_KEY` n'a plus rien à faire ici non plus : sa seule route,
-`/api/scan`, appartenait au compteur de points, parti dans son propre dépôt.
-Autant la retirer de Vercel — une clé qui n'est nulle part ne fuite pas.
+`ANTHROPIC_API_KEY` sert aux quiz sur une seule personne (`lib/fausses-reponses.js`).
+Une clé posée jadis pour `/api/scan`, la route du compteur de points, est à
+remplacer par une clé propre au quiz : sa présence suffit à montrer le bouton.
 
 **Après chaque ajout, il faut redéployer** : Vercel ne relit pas les variables
 d'un déploiement déjà en ligne. Et si les déploiements de préversion doivent
