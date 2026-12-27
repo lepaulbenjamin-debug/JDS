@@ -272,6 +272,11 @@ if (/\/jouer$/.test(location.pathname)) location.replace(location.pathname + '/'
         <button id="btn-compte-supprimer" class="btn btn-ghost btn-block btn-petit" type="button">Supprimer mon compte et mes données</button>
       </div>
     </div>
+
+    <!-- Google l'exige dans l'appli, et pas seulement sur sa fiche. Hors des deux
+         blocs du dessus : la page se lit aussi avant de créer un compte. Adresse
+         complète, sinon l'appli native la chercherait dans son propre paquet. -->
+    <p class="muted small centre"><a id="lien-confidentialite" href="https://www.quizentreamis.fr/confidentialite" target="_blank" rel="noopener">Confidentialité : ce que nous gardons, et pourquoi</a></p>
   </section>
 
 </main>

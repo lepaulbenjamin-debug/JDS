@@ -27,6 +27,7 @@ soumission part mal.
 | `GOOGLE_PLAY_COMPTE_SERVICE` | le fichier JSON du compte de service, en base64 : voir `docs/publication-android.md` | une longue chaîne | les achats faits sur Android sont refusés (503) |
 | `QUIZROOM_CONTACT_A` | toi — plusieurs adresses séparées par des virgules | `moi@agence.fr,moi@gmail.com` | les messages partent vers la seule adresse inscrite dans `lib/contact.js` |
 | `QUIZROOM_CODES_CADEAU` | toi | `NOEL2026,PRESSE,TEST42` | aucun code cadeau ne fonctionne |
+| `QUIZROOM_COMPTE_EXAMEN` | toi, dans Vercel seulement | `une-adresse:six chiffres` | l'examinateur de Google Play ne peut pas ouvrir les packs, et la déclaration « Informations de connexion » reste bloquée |
 | `ELEVENLABS_API_KEY` | console ElevenLabs › API Keys | `sk_XXXXXXXXXXXXXXXX` | Troy ne lit pas les quiz personnalisés |
 | `QUIZROOM_VOIX_COMPTES` | toi — les comptes qui ont droit à cette voix, séparés par des virgules (chaque clip consomme tes crédits) | `moi@example.fr` | idem |
 | `ANTHROPIC_API_KEY` | console Anthropic › API Keys, avec une limite de dépense | `sk-ant-XXXXXXXXXXXX` | l'IA ne propose pas les fausses réponses, on les écrit à la main |

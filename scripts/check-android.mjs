@@ -336,6 +336,12 @@ test('l’image vectorielle Android suit le dessin de l’icône', async () => {
     'relancer node scripts/icones-android.mjs');
 });
 
+test('l’appli mène à la page de confidentialité, comme Google l’exige', () => {
+  // Une adresse relative tomberait dans le paquet, où cette page n'existe pas.
+  assert.match(readFileSync('web/quiz/index.html', 'utf8'),
+    /<a id="lien-confidentialite" href="https:\/\/www\.quizentreamis\.fr\/confidentialite"/);
+});
+
 test('la fiche Google Play tient dans les limites et dit les vrais chiffres', async () => {
   const { THEMES_RETIRES } = await import('./build-android.mjs');
   const { THEMES, QUESTIONS } = await import('../web/quiz/js/questions.js');

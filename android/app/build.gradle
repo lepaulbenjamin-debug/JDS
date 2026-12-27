@@ -16,7 +16,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // À augmenter à CHAQUE envoi : Google n'accepte jamais deux fois le même.
-        versionCode 2
+        versionCode 3
         versionName "1.0"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

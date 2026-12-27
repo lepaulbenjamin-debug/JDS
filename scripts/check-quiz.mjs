@@ -3423,6 +3423,40 @@ test('un code par courriel ouvre une session, et le code ne sert qu’une fois',
   await assert.rejects(() => ouvrirParCode('ana@example.com', recus[0].code), /expiré/);
 });
 
+test('le compte de l’examinateur garde son code et trouve tous les packs, lui seul', async () => {
+  oublierLeCoffre();
+  const { envoi, recus } = boiteAuxLettres();
+  const licence = async (session) => (await compteDuJeton(session.jeton)).id;
+  process.env.QUIZROOM_COMPTE_EXAMEN = 'Examen@example.com:246810';
+  try {
+    for (let fois = 0; fois < 2; fois += 1) {
+      await demanderUnCode('examen@example.com', envoi);
+      const session = await ouvrirParCode('examen@example.com', '246810');
+      assert.equal((await packsDeLaLicence(await licence(session))).length, 7);
+    }
+    assert.equal(recus.length, 0, 'aucun courriel ne part');
+
+    // Ni sans l'avoir demandé, ni après trois erreurs, ni pour quelqu'un d'autre.
+    await assert.rejects(() => ouvrirParCode('examen@example.com', '246810'), /expiré/);
+    await demanderUnCode('examen@example.com', envoi);
+    for (let essai = 0; essai < 3; essai += 1) {
+      await assert.rejects(() => ouvrirParCode('examen@example.com', '111111'), /incorrect/);
+    }
+    await assert.rejects(() => ouvrirParCode('examen@example.com', '246810'), /expiré/);
+    await demanderUnCode('ana@example.com', envoi);
+    const ana = await ouvrirParCode('ana@example.com', recus.at(-1).code);
+    assert.deepEqual(await packsDeLaLicence(await licence(ana)), []);
+
+    // Mal écrite, la variable ne crée pas de compte à code fixe.
+    process.env.QUIZROOM_COMPTE_EXAMEN = 'examen@example.com:';
+    await demanderUnCode('examen@example.com', envoi);
+    assert.match(recus.at(-1).code, /^\d{6}$/);
+    assert.equal(recus.at(-1).email, 'examen@example.com');
+  } finally {
+    delete process.env.QUIZROOM_COMPTE_EXAMEN;
+  }
+});
+
 test('un mauvais code est refusé, et trois essais le brûlent', async () => {
   oublierLeCoffre();
   const { envoi, recus } = boiteAuxLettres();

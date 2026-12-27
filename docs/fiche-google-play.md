@@ -15,7 +15,7 @@ compare cette fiche au paquet.
 | Description courte | voir ci-dessous | 80 |
 | Langue par défaut | Français (France) – fr-FR | |
 | Type | Jeu | |
-| Catégorie | Quiz et culture générale | |
+| Catégorie | Culture générale | |
 | Gratuite ou payante | **Gratuite** : une fois publiée, elle ne peut plus devenir payante | |
 | Pays | France, Belgique, Suisse, Luxembourg, Canada | |
 | Contient des annonces | Non | |
@@ -70,27 +70,44 @@ Tout est dans `docs/captures-google-play/`.
 |---|---|---|
 | `icone-512.png` | Icône de l'application | 512 × 512, PNG 32 bits |
 | `banniere.png` | Image de présentation | 1024 × 500, sans transparence |
-| `1-question.png` à `8-podium.png` | Captures téléphone, dans l'ordre | 2 à 8, côté long ≤ 2,3 fois le court |
+| `1-question.png` à `8-podium.png` | Captures téléphone, dans l'ordre | 2 à 8, **16:9 ou 9:16** (ici 1287 × 2288) |
 
 Ce sont les visuels de l'iPhone, avec un poinçon de caméra à la place de
-l'encoche : une forme d'iPhone sur Google Play fait négligé.
+l'encoche : une forme d'iPhone sur Google Play fait négligé. Elles sont plus
+courtes que celles de l'App Store, parce que Google impose le 9:16.
+
+Envoyées ensemble, elles arrivent dans le désordre : les cocher une à une dans
+la bibliothèque de composants, de 1 à 8, puis les ajouter.
+
+Google demande aussi si des images ont été **créées ou modifiées avec l'IA**. Si
+oui, une étiquette publique s'affiche
+([source](https://support.google.com/googleplay/android-developer/answer/17262077)).
+La réponse engage le propriétaire.
 
 ## Coordonnées
 
 | Champ | Valeur |
 |---|---|
 | Site web | `https://www.quizentreamis.fr` |
-| Adresse e-mail | **à choisir par le propriétaire** : elle sera publique |
+| Adresse e-mail | `contact@creawebconseil.fr`, déjà publique dans les mentions légales. **À confirmer par le propriétaire** : le bouton publie aussitôt |
 | Règles de confidentialité | `https://www.quizentreamis.fr/confidentialite` |
 
 ## Contenu de l'application
 
 ### Accès à l'application
 
-« Toutes les fonctionnalités sont accessibles sans restriction ». Note :
+Répondre **Oui, une partie est limitée** : Google range sous ce mot les comptes
+et les achats uniques. Il exige des identifiants et une case attestant que
+l'examinateur accède à **tout**, packs payants compris. D'où le compte
+d'examen, `QUIZROOM_COMPTE_EXAMEN` (voir `docs/mise-en-production.md`) : son code
+est fixe, et il trouve tous les packs ouverts.
+
+**Ne cocher la case qu'une fois ce compte en ligne et essayé.** Le propriétaire
+saisit lui-même l'adresse et le code. Les consignes, en anglais, 500 caractères
+au plus :
 
 ```
-L'application se joue sans compte et sans identifiant. Pour tester seul : écran d'accueil > « Jouer seul ». Pour le multijoueur : « Créer une partie » donne un code à quatre lettres, à saisir sur un second appareil ou sur https://www.quizentreamis.fr/jouer/. Les achats : écran d'accueil > un prénom > « Créer une partie » > « Packs de questions ».
+No account needed to play: tap "Jouer seul" on the home screen. Multiplayer: enter a first name, tap "Créer une partie", then join with the 4-letter code on https://www.quizentreamis.fr/jouer/ in any browser. To unlock all paid packs: open the account screen, enter the email above, ask for a code, then type the 6-digit code above (it never changes; no email is sent). Packs are listed under "Créer une partie" > "Packs de questions".
 ```
 
 ### Public cible
@@ -129,8 +146,8 @@ Catégorie : **Jeu**. Le propriétaire valide les réponses, qui l'engagent.
 
 | Type, dans le formulaire | Ce que c'est ici | Facultatif ? | Finalité |
 |---|---|---|---|
-| Informations personnelles › Nom | prénom affiché, au salon ou sur le compte | oui | fonctionnement de l'appli |
-| Informations personnelles › Adresse e-mail | celle du compte | oui | gestion du compte |
+| Informations personnelles › Nom | prénom affiché, au salon ou sur le compte | oui | fonctionnement, gestion du compte |
+| Informations personnelles › Adresse e-mail | celle du compte | oui | fonctionnement, gestion du compte |
 | Informations personnelles › ID utilisateur | compte, identifiant Google, licence d'appareil | oui | gestion du compte, fonctionnement |
 | Infos financières › Historique des achats | les packs ouverts | oui | fonctionnement de l'appli |
 | Activité dans l'application › Autre contenu généré par l'utilisateur | réponses libres d'une partie | oui | fonctionnement de l'appli |
