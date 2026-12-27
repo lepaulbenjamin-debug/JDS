@@ -15,6 +15,7 @@ import {
 import {
   appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer, invitation,
 } from './commun.js';
+import { questionToutePrete } from '/anecdote/idees.js';
 
 const REPONSE_MAX = 90;
 const RECIT_MAX = 400;
@@ -169,12 +170,14 @@ function champsPourDeviner(_, anecdote, nom) {
 
 /** Une seule personne : trois fausses histoires à inventer. */
 function champsAvecFausses(question, anecdote, nom) {
+  const prete = questionToutePrete(anecdote.texte, nom);
+  const histoire = prete?.bonne ?? anecdote.texte;
   const texte = champ('La question',
-    question?.texte ?? `Laquelle de ces histoires est vraiment arrivée à ${nom} ?`, 160);
+    question?.texte ?? prete?.texte ?? `Laquelle de ces histoires est vraiment arrivée à ${nom} ?`, 160);
   // L'anecdote est la bonne réponse quand elle tient sur un bouton ; sinon, à
   // l'organisateur de la résumer : la couper à sa place lui ôterait sa chute.
   const bonne = champ('La bonne réponse',
-    question?.bonne ?? (anecdote.texte.length <= REPONSE_MAX ? anecdote.texte : ''), REPONSE_MAX,
+    question?.bonne ?? (histoire.length <= REPONSE_MAX ? histoire : ''), REPONSE_MAX,
     { placeholder: 'L’anecdote, en quelques mots' });
   const fausses = [0, 1, 2].map((i) => zone(question?.fausses[i] ?? '', REPONSE_MAX, {
     placeholder: `Fausse réponse ${i + 1}`, 'aria-label': `Fausse réponse ${i + 1}`,
@@ -369,6 +372,7 @@ function rendreLesTotaux() {
   $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${(quiz.paye ? leJourEtLAn : leJour)(quiz.expire)}.`;
   $('#vide').hidden = total > 0;
   $('#avec-ia').hidden = !quiz.ia;
+  $('#raconter').hidden = !quiz.ouvert;
   $('#cloturer').textContent = quiz.ouvert ? 'Fermer la récolte' : 'Rouvrir la récolte';
   $('#jouer').disabled = !pretes;
   $('#jouer').textContent = pretes ? `Jouer avec ${pretes} question${s(pretes)}` : 'Aucune question prête';
@@ -487,6 +491,7 @@ async function copier(texte, dit) {
 function brancherLaGestion() {
   const lienDepot = `${location.origin}/anecdote/#${id}`;
   $('#lien-depot').textContent = lienDepot;
+  $('#raconter').href = lienDepot;
 
   $('#partager').addEventListener('click', async () => {
     const message = invitation(quiz.personnes, lienDepot, quiz.nom);

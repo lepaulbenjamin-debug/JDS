@@ -38,6 +38,7 @@
 <main class="texte">
   <div class="enveloppe">
 
+    <p id="retour" class="retour" hidden><a>← Revenir à mon quiz</a></p>
     <h1 id="titre">Raconte une anecdote</h1>
     <p id="chapo" class="chapo">Un instant…</p>
     <noscript><p>Cette page a besoin de JavaScript pour envoyer ton anecdote.</p></noscript>
@@ -53,11 +54,20 @@
         <div id="idees" class="personnes"></div>
         <p id="idee-aide" class="aide" aria-live="polite">Touche une idée. Tu peux aussi fouiller tes photos et vos vieilles conversations.</p>
       </div>
+      <fieldset id="formes" class="champ choix">
+        <legend>Tu racontes</legend>
+        <div class="personnes">
+          <label><input type="radio" name="forme" value="histoire" checked><span>Une histoire</span></label>
+          <label><input type="radio" name="forme" value="dit"><span>Un mot, une phrase</span></label>
+          <label><input type="radio" name="forme" value="surnom"><span>Un surnom</span></label>
+        </div>
+      </fieldset>
       <div class="champ">
-        <label for="texte">Ton anecdote</label>
-        <textarea id="texte" rows="5" minlength="10" maxlength="300" required></textarea>
+        <label id="texte-titre" for="texte">Ton anecdote</label>
+        <textarea id="texte" rows="5" maxlength="300" required></textarea>
+        <p id="apercu" class="aide" hidden></p>
         <button id="dicter" class="bouton bouton-second" type="button" hidden>🎙️ Dicter</button>
-        <p class="aide"><span id="compte">0</span> / 300. Une histoire vraie, courte, avec un détail précis.<span id="conseil"></span></p>
+        <p class="aide"><span id="compte">0</span> / 300. <span id="conseil"></span></p>
         <p id="dicter-aide" class="aide" hidden>Dicter passe par la reconnaissance vocale de ton navigateur (Google ou Apple, le plus souvent). Nous ne recevons que le texte, quand tu l’envoies.</p>
       </div>
       <div class="champ">

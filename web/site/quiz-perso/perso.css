@@ -18,6 +18,9 @@
 .personnes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 .personnes label:has(:checked) { background: var(--prune); color: #fff; }
 .personnes label:has(:focus-visible) { outline: 3px solid var(--orange); outline-offset: 2px; }
+.retour { margin: 0 0 14px; }
+.retour a { display: inline-block; padding: 10px 0; font-weight: 600; }
+#formes label { padding-right: 18px; }
 .nombre { min-width: 34px; padding: 3px 10px; border-radius: 999px; background: var(--jaune); color: var(--prune); font-weight: 700; text-align: center; }
 
 .idees-titre { margin: 0 0 10px; font-weight: 600; }

@@ -189,6 +189,35 @@ test('les idées : toutes vues avant de revenir, et sans deviner le genre', asyn
   for (const { titre, aide } of IDEES) assert.doesNotMatch(`${titre} ${aide}`, /(^|[ ’])(il|elle|lui)([ ,.?]|$)/i);
 });
 
+test('un mot, une phrase ou un surnom : assez pour une question, sans dire de qui', async () => {
+  const { IDEES, FORMES, mettreEnForme, questionToutePrete } = await import('../web/site/anecdote/idees.js');
+  for (const { forme } of IDEES) assert.ok(forme in FORMES, forme);
+  assert.equal(mettreEnForme('dit', ' « Du coup » '), 'Cette personne dit tout le temps : “Du coup”');
+  assert.equal(mettreEnForme('surnom', 'Crevette', 'Léa'), 'Léa s’est longtemps fait appeler “Crevette”');
+  assert.equal(mettreEnForme('histoire', ' « Oui » dit-il. '), '« Oui » dit-il.');
+  assert.equal(mettreEnForme('dit', ' « … » '), '', 'rien à dire');
+
+  // Le mot seul est trop court pour le serveur ; mis en forme, il fait une question.
+  const { id, cle, personnes } = await creer('Léa', 'Ana', 'Hugo');
+  await refuse(400, 'deposer', { id, sur: personnes[0].id, texte: 'Du coup' });
+  for (const [forme, mots] of [['dit', 'Ok'], ['dit', 'Léa arrive !'], ['surnom', 'Bob']]) {
+    await reussi('deposer', { id, sur: personnes[0].id, texte: mettreEnForme(forme, mots) });
+  }
+  const textes = versLeJeu(await reussi('gerer', { id, cle })).questions.map((q) => q.texte);
+  assert.deepEqual(textes.sort(), [
+    'De qui parle cette anecdote ? « Cette personne dit tout le temps : “cette personne arrive !” »',
+    'De qui parle cette anecdote ? « Cette personne dit tout le temps : “Ok” »',
+    'De qui parle cette anecdote ? « Cette personne s’est longtemps fait appeler “Bob” »',
+  ].sort());
+
+  assert.deepEqual(questionToutePrete(mettreEnForme('dit', 'Ok', 'Léa'), 'Léa'), { texte: 'Que dit Léa tout le temps ?', bonne: 'Ok' });
+  assert.deepEqual(questionToutePrete(mettreEnForme('surnom', 'Bob', 'Léa'), 'Léa'), { texte: 'Quel surnom Léa a longtemps porté ?', bonne: 'Bob' });
+  assert.equal(questionToutePrete(HISTOIRE, 'Léa'), null);
+
+  // Seule en jeu, le prénom y est ; si d'autres la rejoignent, il s'efface.
+  assert.equal(sansLePrenom(mettreEnForme('dit', 'Ok', 'Léa'), 'Léa'), 'Cette personne dit tout le temps : “Ok”');
+});
+
 test('l’invitation dit ce qu’on propose, et porte le lien', async () => {
   const { invitation } = await import('../web/site/quiz-perso/commun.js');
   const p = (...noms) => noms.map((nom) => ({ nom }));
