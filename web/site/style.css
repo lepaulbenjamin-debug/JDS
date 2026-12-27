@@ -64,7 +64,16 @@ h3 { line-height: 1.12; }
 .entete nav { margin-left: auto; display: flex; align-items: center; gap: 28px; }
 .entete nav .lien-menu { text-decoration: none; font-size: 17px; }
 .entete nav .lien-menu:hover { text-decoration: underline; text-underline-offset: 5px; }
-@media (max-width: 760px) { .entete nav .lien-menu { display: none; } }
+/* Le dessin fait 28 px, la zone à toucher 44 : la place d'un pouce. */
+.lien-compte { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.lien-compte:hover { background: var(--cerise); }
+.lien-compte img { display: block; }
+@media (max-width: 940px) { .entete nav .lien-menu { display: none; } .entete nav { gap: 10px; } }
+@media (max-width: 350px) {
+  .marque img { height: 56px; }
+  .entete nav { gap: 4px; }
+  .entete nav .bouton { padding-inline: 12px; }
+}
 
 /* --- Boutons -------------------------------------------------------------- */
 

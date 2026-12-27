@@ -157,6 +157,7 @@ const ENTETE = `<header class="entete">
     <nav>
       <a class="lien-menu" href="/#comment">Comment ça marche</a>
       <a class="lien-menu" href="/#themes">Les thèmes</a>
+      <a class="lien-compte" href="/jouer/?compte" title="Mon compte"><img src="/compte.svg" alt="Mon compte" width="28" height="28"></a>
       <a class="bouton bouton-primaire bouton-petit" href="/jouer/">Jouer</a>
     </nav>
   </div>
