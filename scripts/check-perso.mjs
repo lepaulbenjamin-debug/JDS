@@ -12,7 +12,7 @@ import * as nodeFs from 'node:fs';
 import { createServer } from 'node:http';
 
 import {
-  handleAnecdotesRequest, ANECDOTES_MAX, ANECDOTE_MAX, PERSONNES_MAX, DUREE_JOURS, REPONSE_MAX,
+  handleAnecdotesRequest, ANECDOTES_MAX, ANECDOTE_MAX, PERSONNES_MAX, DUREE_JOURS, REPONSE_MAX, NOM_MAX,
   PROPOSITIONS_PAR_HEURE, PROPOSITIONS_PAR_QUIZ, PROPOSITIONS_PAR_JOUR,
 } from '../lib/anecdotes.js';
 import { demanderUnCode, ouvrirParCode, handleCompteRequest } from '../lib/comptes.js';
@@ -21,7 +21,7 @@ import { clipsDicibles } from '../web/quiz/js/emcee.js';
 import { AVANT, APRES, texteDit } from '../lib/voix-perso.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
-  sansLePrenom, estPrete, dejaLue, prenomsDe, piquesDeRetard, clipsPerso, clipsAFaire, rangerUnClip,
+  sansLePrenom, estPrete, dejaLue, prenomsDe, piquesDeRetard, clipsPerso, clipsAFaire, clipsDuQuiz, rangerUnClip,
 } from '../web/quiz/js/perso.js';
 import {
   ajouterQuestions, oublierLesPacks, tirerQuestions, themesDisponibles, nomDuTheme, QUESTIONS,
@@ -90,7 +90,7 @@ test('un proche ne voit ni les anecdotes ni les secrets', async () => {
   const { id, cle, sur } = await creer();
   await reussi('deposer', { id, sur, texte: HISTOIRE });
   const vu = await reussi('voir', { id });
-  assert.deepEqual(Object.keys(vu).sort(), ['expire', 'ia', 'organisateur', 'ouvert', 'personnes']);
+  assert.deepEqual(Object.keys(vu).sort(), ['expire', 'ia', 'nom', 'organisateur', 'ouvert', 'personnes']);
 
   for (const action of ['gerer', 'preparer', 'ecarter', 'ajouter', 'enlever', 'ouvrir', 'supprimer']) {
     await refuse(403, action, { id });
@@ -136,6 +136,48 @@ test('le mot pour équilibrer désigne ceux qu’on oublie', async () => {
   assert.equal(pourEquilibrer([p('Léa', 2), p('Ana', 1)]), 'Un peu plus sur Ana ?');
   assert.equal(pourEquilibrer([p('Léa', 1), p('Ana', 1)]), '');
   assert.equal(pourEquilibrer([p('Léa', 4)]), '');
+});
+
+test('le nom du quiz : facultatif, modifiable, et pour l’organisateur seul', async () => {
+  const demande = { personnes: ['Léa', 'Ana'], organisateur: 'Paul' };
+  const { id, cle } = await reussi('creer', { ...demande, nom: '  Réveillon \n 2026 ' });
+  assert.equal((await reussi('voir', { id })).nom, 'Réveillon 2026');
+  assert.equal((await reussi('gerer', { id, cle })).nom, 'Réveillon 2026');
+  await refuse(400, 'creer', { ...demande, nom: 'x'.repeat(NOM_MAX + 1) });
+
+  // Renommer ne touche à rien d'autre, même pendant qu'on ferme la récolte.
+  const { personnes } = await reussi('voir', { id });
+  const { numero } = await reussi('deposer', { id, sur: personnes[0].id, texte: HISTOIRE });
+  const avant = await reussi('gerer', { id, cle });
+  await Promise.all([
+    reussi('nommer', { id, cle, nom: '<b>Noël</b>' }), reussi('ouvrir', { id, cle, ouvert: false }),
+  ]);
+  const apres = await reussi('gerer', { id, cle });
+  assert.deepEqual({ ...apres, nom: '', ouvert: true }, { ...avant, nom: '' });
+  assert.equal(apres.nom, '<b>Noël</b>');
+  assert.equal(apres.ouvert, false);
+  assert.equal(apres.anecdotes[0].id, numero);
+
+  await refuse(403, 'nommer', { id, nom: 'Volé' });
+  await refuse(403, 'nommer', { id, cle: 'fausse', nom: 'Volé' });
+  await refuse(400, 'nommer', { id, cle, nom: 'x'.repeat(NOM_MAX + 1) });
+  assert.equal((await reussi('voir', { id })).nom, '<b>Noël</b>');
+
+  // Vidé, ou jamais donné comme aux quiz d'avant : les prénoms reprennent leur place.
+  assert.equal((await reussi('nommer', { id, cle, nom: ' ' })).nom, '');
+  const sans = await reussi('gerer', { id, cle });
+  assert.equal(sans.nom, '');
+  assert.equal(versLeJeu(sans).nom, 'Quiz sur Léa et Ana');
+  assert.equal((await reussi('nommer', { id, cle, nom: 'Nouvel An' })).nom, 'Nouvel An');
+
+  // Dans le jeu, le titre change ; les prénoms à choisir et ce que Troy dit, non.
+  const nomme = versLeJeu({ ...sans, nom: 'Nouvel An' });
+  assert.equal(nomme.nom, 'Nouvel An');
+  assert.deepEqual(nomme.prenoms, ['Léa', 'Ana']);
+  const voix = (jeu) => clipsDuQuiz(jeu).map((c) => `${c.clip}|${c.dit}`);
+  assert.deepEqual(voix(nomme), voix(versLeJeu(sans)));
+  const { invitation } = await import('../web/site/quiz-perso/commun.js');
+  assert.match(invitation(personnes, 'https://x.test', 'Nouvel An'), /un quiz, « Nouvel An », et/);
 });
 
 test('les idées : toutes vues avant de revenir, et sans deviner le genre', async () => {
@@ -205,6 +247,9 @@ test('un quiz naît dans un compte, s’ouvre sans son lien, et pour ce compte s
 
   // Un autre appareil du même compte, sans la clé.
   assert.deepEqual((await avec(telephone, 'miens')).body.quiz.map((q) => [q.id, q.personnes]), [[id, ['Léa', 'Ana']]]);
+  await avec(telephone, 'nommer', { id, nom: 'Réveillon' });
+  assert.equal((await avec(moi, 'miens')).body.quiz[0].nom, 'Réveillon');
+  assert.equal((await avec(autre, 'nommer', { id, nom: 'Volé' })).status, 403);
   const vu = await avec(telephone, 'gerer', { id });
   assert.equal(vu.status, 200);
   assert.equal(vu.body.range, true);

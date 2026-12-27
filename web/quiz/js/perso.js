@@ -19,8 +19,8 @@ export const estPerso = (id) => String(id ?? '').startsWith(PREFIXE);
 /** Une anecdote entière, en lettres de titre, pousserait les réponses hors de l'écran. */
 export const estLongue = (question) => estPerso(question?.id) && (question.texte ?? '').length > 110;
 
-/** « Quiz sur Léa », « Quiz sur Léa et Paul », et au-delà la bande entière. */
-export const nomDuQuiz = (personnes) => (personnes.length > 2
+/** Le nom choisi. Sinon « Quiz sur Léa », « Quiz sur Léa et Paul », et au-delà la bande entière. */
+export const nomDuQuiz = (personnes, nom = '') => nom || (personnes.length > 2
   ? 'Quiz de la bande' : `Quiz sur ${personnes.map((p) => p.nom).join(' et ')}`);
 
 /** Sans accent ni majuscule, une unité par caractère, emojis compris : les positions restent bonnes. */
@@ -119,12 +119,12 @@ function enQuestion(anecdote, personnes) {
 }
 
 /** Le quiz tel que le jeu le lit, depuis ce que rend l'API à l'organisateur. */
-export function versLeJeu({ pack, personnes, organisateur, lu, expire, anecdotes, complet = true }) {
+export function versLeJeu({ pack, nom, personnes, organisateur, lu, expire, anecdotes, complet = true }) {
   // Les fausses réponses ne s'écrivent pas sans avoir tout lu.
   const aToutLu = Boolean(lu) || !onDevineQui(personnes);
   return {
     id: pack,
-    nom: nomDuQuiz(personnes),
+    nom: nomDuQuiz(personnes, nom),
     emoji: '💌',
     expire,
     lu: aToutLu,

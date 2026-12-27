@@ -105,7 +105,7 @@ async function demarrer() {
   }
   const { personnes, organisateur } = quiz;
   const seule = personnes.length === 1 ? personnes[0].nom : null;
-  $('#titre').textContent = seule ? `Raconte une anecdote sur ${seule}` : 'Raconte des anecdotes sur les autres';
+  $('#titre').textContent = quiz.nom || (seule ? `Raconte une anecdote sur ${seule}` : 'Raconte des anecdotes sur les autres');
   $('#lecteur').textContent = `${organisateur} peut lire les anecdotes, les corriger et les faire lire par une voix de synthèse. Les joueurs les découvrent pendant la partie.`;
   $('#ia').textContent = quiz.ia
     ? 'Pour inventer les fausses réponses, l’anecdote et le prénom peuvent être envoyés à une IA (Claude, d’Anthropic).' : '';

@@ -222,6 +222,18 @@ test('un code de réduction : saisi chez Stripe, et le vrai montant dans la conf
   assert.doesNotMatch(lettre, /9,99/);
 });
 
+test('renommer un quiz payé ne change ni l’achat ni sa date', async (t) => {
+  ouvrirLaVente(t);
+  const quiz = await creer(9);
+  await notifier(paye(quiz.id, 'pi_nom'));
+  const avant = await reussi('gerer', cles(quiz));
+  assert.equal(avant.paye, true);
+  await reussi('nommer', { ...cles(quiz), nom: 'Réveillon' });
+  assert.deepEqual(await reussi('gerer', cles(quiz)), { ...avant, nom: 'Réveillon' });
+  await reussi('nommer', { ...cles(quiz), nom: '' });
+  assert.deepEqual(await reussi('gerer', cles(quiz)), avant);
+});
+
 test('un code à 100 % ouvre le quiz sans paiement, et ne rembourse rien', async (t) => {
   const { vers } = ouvrirLaVente(t);
   const quiz = await creer(9);

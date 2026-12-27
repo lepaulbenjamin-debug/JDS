@@ -63,14 +63,14 @@
     <h3 id="quiz-perso">Les quiz personnalisés</h3>
     <p>Sur le site, un organisateur peut créer un quiz sur une ou plusieurs personnes et envoyer un lien à ses proches, qui y déposent des anecdotes. Nous conservons alors :</p>
     <ul>
-      <li>le compte de l’organisateur, son prénom et ceux des personnes dont parle le quiz ;</li>
+      <li>le compte de l’organisateur, son prénom, ceux des personnes dont parle le quiz et, s’il en a un, le nom du quiz ;</li>
       <li>les anecdotes, leur date d’envoi et, s’il est donné, le nom dont leur auteur a signé ;</li>
       <li>les questions que l’organisateur en tire ;</li>
       <li>des clés d’accès, sous forme d’empreinte seulement ;</li>
       <li>pendant une heure, un compteur d’envois rattaché à une empreinte de l’adresse IP, pour empêcher les abus.</li>
     </ul>
     <p><strong>Tout s’efface soixante jours après la création du quiz</strong>, ou six mois après son achat si l’organisateur l’a payé, et plus tôt s’il le supprime. Le compteur d’envois, lui, disparaît au bout d’une heure.</p>
-    <p>Le lien de dépôt permet de voir les prénoms et le nombre d’anecdotes de chacun, jamais leur contenu. L’organisateur, avec son lien privé ou son compte, est le seul à pouvoir toutes les lire avant la partie. Les joueurs découvrent pendant le jeu celles qui sont tirées au sort : elles passent alors par le relais, comme le reste de la partie. Une copie des questions reste sur l’appareil de l’organisateur jusqu’à la même échéance, et l’appareil de chaque auteur garde ses propres envois pour lui permettre de les retirer.</p>
+    <p>Le lien de dépôt permet de voir le nom du quiz, les prénoms et le nombre d’anecdotes de chacun, jamais leur contenu. L’organisateur, avec son lien privé ou son compte, est le seul à pouvoir toutes les lire avant la partie. Les joueurs découvrent pendant le jeu celles qui sont tirées au sort : elles passent alors par le relais, comme le reste de la partie. Une copie des questions reste sur l’appareil de l’organisateur jusqu’à la même échéance, et l’appareil de chaque auteur garde ses propres envois pour lui permettre de les retirer.</p>
     <p>Pour un quiz payé, nous gardons aussi la référence du paiement, sa date et l’état de la commande. Cette référence reste treize mois environ, pour ne pas traiter deux fois le même paiement. Votre numéro de carte ne passe jamais par nous.</p>
     <p>L’organisateur peut faire lire son quiz par une voix de synthèse. Le texte de chaque anecdote, sans le nom de son auteur, et le prénom de la personne dont elle parle sont alors envoyés à ElevenLabs. Nous ne gardons pas ces enregistrements : ils ne vivent que sur l’appareil de l’organisateur, et disparaissent avec le quiz.</p>
     <p>Pour un quiz sur une seule personne, l’organisateur peut demander à une intelligence artificielle, Claude, de proposer les fausses réponses. Le texte de l’anecdote et le prénom de la personne sont alors envoyés à Anthropic, sans le nom de l’auteur. Anthropic les garde en général trente jours, même si l’anecdote est retirée ici entre-temps. Rien n’est ajouté au quiz sans que l’organisateur l’ait relu.</p>

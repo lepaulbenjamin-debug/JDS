@@ -59,6 +59,11 @@
           <input id="organisateur" type="text" maxlength="30" required autocomplete="given-name">
           <p class="aide">Pour que tes proches sachent qui leur demande.</p>
         </div>
+        <div class="champ">
+          <label for="nom">Nom du quiz (facultatif)</label>
+          <input id="nom" type="text" maxlength="40" autocomplete="off" placeholder="Réveillon 2026">
+          <p class="aide">Tes proches le verront. Sans nom, on affiche les prénoms.</p>
+        </div>
         <button class="bouton bouton-primaire" type="submit">Créer le lien</button>
         <p id="besoin-compte" class="aide" hidden>Il te faut un compte : ton adresse et un code reçu par courriel, sans mot de passe. Tes invités, eux, n’en ont pas besoin.</p>
       </form>
@@ -101,6 +106,14 @@
     <div id="gestion" hidden>
       <h1 id="titre"></h1>
       <p id="etat" class="date"></p>
+      <button id="renommer" class="bouton bouton-second" type="button"></button>
+      <form id="nommage" hidden>
+        <div class="ligne">
+          <input id="nouveau-nom" type="text" maxlength="40" autocomplete="off" placeholder="Réveillon 2026" aria-label="Nom du quiz">
+          <button class="bouton bouton-second" type="submit">Enregistrer</button>
+        </div>
+        <p class="auteur">Tes proches le verront. Laisse vide pour afficher les prénoms.</p>
+      </form>
 
       <h2>1. Récolte les anecdotes</h2>
       <p>Envoie ce lien au groupe. Chacun voit le compteur, jamais les anecdotes des autres. <strong id="surprise"></strong></p>

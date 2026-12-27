@@ -32,7 +32,7 @@ const lireLeJeton = () => {
   try { return localStorage.getItem('quizroom.jeton') ?? ''; } catch { return ''; }
 };
 let jeton = lireLeJeton();
-const nomPour = (noms) => `Quiz sur ${noms.join(', ')}`;
+const nomPour = (noms, nom = '') => nom || `Quiz sur ${noms.join(', ')}`;
 
 let quiz = null;
 let aDeviner = null;                       // la façon de jouer des fiches affichées
@@ -43,9 +43,10 @@ const enCours = new Set();                 // celles qu'on a commencé à rempli
 /* --- L'accueil ------------------------------------------------------------- */
 
 function rendreMesQuiz(duCompte = []) {
-  const ici = mesQuiz.lire();
-  const ailleurs = duCompte.filter((q) => !ici.some((i) => i.id === q.id))
-    .map((q) => ({ id: q.id, nom: nomPour(q.personnes) }));
+  // Renommé depuis un autre appareil, un quiz d'ici suit le compte.
+  const aJour = duCompte.map((q) => ({ id: q.id, nom: nomPour(q.personnes, q.nom) }));
+  const ici = mesQuiz.lire().map((q) => ({ ...q, ...aJour.find((c) => c.id === q.id) }));
+  const ailleurs = aJour.filter((q) => !ici.some((i) => i.id === q.id));
   const connus = [...ici, ...ailleurs];
   $('#mes-quiz').hidden = !connus.length;
   clear($('#liste-quiz')).append(...connus.map((q) => el('a', {
@@ -142,7 +143,7 @@ $('#creation').addEventListener('submit', (evenement) => {
   evenement.preventDefault();
   pendant($('#creation button'), () => {
     const noms = $('#noms').value.split(/[,;\n]/).map((n) => n.trim()).filter(Boolean);
-    return creerLeQuiz({ personnes: noms, organisateur: $('#organisateur').value });
+    return creerLeQuiz({ personnes: noms, organisateur: $('#organisateur').value, nom: $('#nom').value });
   });
 });
 
@@ -294,6 +295,42 @@ function rendreLesAnecdotes() {
   }
 }
 
+function rendreLeNom() {
+  $('#titre').textContent = nomDuQuiz(quiz.personnes, quiz.nom);
+  $('#renommer').textContent = quiz.nom ? 'Renommer' : 'Donner un nom';
+}
+
+/** Noté sur cet appareil avec sa clé, pour le retrouver sans le lien. */
+function noterIci() {
+  if (!cle) return;
+  mesQuiz.retirer((q) => q.id === id);
+  mesQuiz.ajouter({ id, cle, nom: nomPour(quiz.personnes.map((p) => p.nom), quiz.nom), expire: quiz.expire });
+}
+
+function montrerLeNommage(oui) {
+  $('#nommage').hidden = !oui;
+  $('#renommer').hidden = oui;
+}
+
+$('#renommer').addEventListener('click', () => {
+  $('#nouveau-nom').value = quiz.nom;
+  montrerLeNommage(true);
+  $('#nouveau-nom').focus();
+});
+
+$('#nommage').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#nommage [type="submit"]'), async () => {
+    quiz.nom = (await gerer('nommer', { nom: $('#nouveau-nom').value })).nom;
+    rendreLeNom();
+    rendreLesTotaux();                     // la copie déjà dans le jeu change de nom aussi
+    noterIci();
+    montrerLeNommage(false);
+    $('#renommer').focus();
+    dire(quiz.nom ? 'C’est noté.' : 'Le quiz reprend les prénoms pour titre.');
+  });
+});
+
 function rendreLeCompteur() {
   const { personnes } = quiz;
   const lignes = personnes.map((p) => {
@@ -312,7 +349,7 @@ function rendreLeCompteur() {
   });
   const conseil = pourEquilibrer(personnes);
   clear($('#compteur')).append(...lignes, ...(conseil ? [el('p', { class: 'auteur', text: conseil })] : []));
-  $('#titre').textContent = nomDuQuiz(personnes);
+  rendreLeNom();
   $('#surprise').textContent = personnes.length === 1 ? `Pas à ${personnes[0].nom}, si c’est une surprise.` : '';
 }
 
@@ -452,7 +489,7 @@ function brancherLaGestion() {
   $('#lien-depot').textContent = lienDepot;
 
   $('#partager').addEventListener('click', async () => {
-    const message = invitation(quiz.personnes, lienDepot);
+    const message = invitation(quiz.personnes, lienDepot, quiz.nom);
     if (!navigator.share) { await copier(message, 'Message et lien copiés. Colle-les dans votre conversation.'); return; }
     // Le lien est dans le texte, et non à part : « Copier », dans le menu de
     // partage d'un téléphone, peut sinon n'emporter que l'adresse.
@@ -512,10 +549,7 @@ async function demarrer() {
     dire(erreur.status === 403 && !cle ? 'Connecte-toi au compte qui a ce quiz, ou ouvre ton lien privé.' : erreur.message);
     return;
   }
-  if (cle) {
-    mesQuiz.retirer((q) => q.id === id);
-    mesQuiz.ajouter({ id, cle, nom: nomPour(quiz.personnes.map((p) => p.nom)), expire: quiz.expire });
-  }
+  noterIci();
   // Un quiz d'avant les comptes obligatoires rejoint le compte tout seul.
   let dansMonCompte = !cle;
   if (cle && jeton) {
