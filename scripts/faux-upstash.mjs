@@ -26,7 +26,12 @@ export function fauxUpstash() {
     SREM: (cle, membre) => Number(Boolean(cles.get(cle)?.delete(membre))),
     SMEMBERS: (cle) => [...(cles.get(cle)?.keys() ?? [])],
     RPUSH: (cle, valeur) => { cles.set(cle, [...(cles.get(cle) ?? []), valeur]); return 1; },
-    LTRIM: () => 'OK',
+    LTRIM: (cle, debut, fin) => {
+      const liste = cles.get(cle) ?? [];
+      const reste = liste.slice(Number(debut), Number(fin) === -1 ? undefined : Number(fin) + 1);
+      if (reste.length) cles.set(cle, reste); else cles.delete(cle);
+      return 'OK';
+    },
     LRANGE: (cle) => cles.get(cle) ?? [],
     // Deux clés par page : la boucle du lecteur doit vraiment tourner.
     SCAN: (curseur) => {

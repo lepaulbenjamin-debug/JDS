@@ -7,7 +7,7 @@
 
 import { $, $$, el, clear, toast, confirmDialog, typo } from './ui.js';
 import * as net from './net.js';
-import { creerRegie, JOKERS, jokersPossibles } from './engine.js';
+import { creerRegie, DUREE_GRACE_MS, JOKERS, jokersPossibles } from './engine.js';
 import { coupDeJoker } from './jokers.js';
 import { vueDe } from './vues.js';
 import { typeDeManche } from './manches/index.js';
@@ -275,6 +275,9 @@ function arreterBoucle() {
   garderEcranAllume(false);
 }
 
+// Ce que la régie a reçu au dernier battement : elle l'accuse au suivant.
+let recus = [];
+
 async function battementRegie() {
   if (estSolo()) {
     // Ni publication ni sondage : la table ne change pas, et les réponses sont
@@ -286,7 +289,7 @@ async function battementRegie() {
   }
 
   const envoye = aPublier;
-  const reponse = await net.publishState(salon.code, salon.hostToken, envoye);
+  const reponse = await net.publishState(salon.code, salon.hostToken, envoye, recus);
   // Un nouvel état a pu être posé pendant l'aller-retour : l'effacer le perdrait.
   if (aPublier === envoye) aPublier = undefined;
 
@@ -296,6 +299,7 @@ async function battementRegie() {
   const tableChangee = avant !== table();
 
   const nouvelles = regie.encaisser(reponse.answers);
+  recus = (reponse.answers ?? []).map((a) => a.cle).filter(Boolean);
   const avance = regie.avancer(net.serverNow(), joueurs);
 
   // On ne republie que si quelque chose a bougé : pendant qu'une question est
@@ -453,12 +457,12 @@ function lireEnonce() {
  * Déposer une réponse. En solo, la file locale tient lieu de relais — même
  * forme, même trajet, sans réseau.
  */
-async function envoyerReponse(answer) {
+async function envoyerReponse(answer, insistance) {
   if (estSolo()) {
     fileSolo.push(answer);
     return;
   }
-  await net.sendAnswer(salon.code, answer);
+  await net.sendAnswer(salon.code, answer, insistance);
 }
 
 /**
@@ -1679,7 +1683,8 @@ async function repondre(valeur) {
 
   // Écho local immédiat : le tap doit se voir tout de suite, sans attendre que
   // le relais confirme. La régie reste seule juge du score.
-  monChoix = { manche: etat.manche, valeur, joker: jokerArme, cible: cibleVisee };
+  const choix = { manche: etat.manche, valeur, joker: jokerArme, cible: cibleVisee };
+  monChoix = choix;
   sons.bip();
   peindreReponses();
   rendreJokers();
@@ -1694,8 +1699,10 @@ async function repondre(valeur) {
       cible: cibleVisee,
       elapsedMs: Math.max(0, maintenant - etat.reponsesAt),
       ...(dejaLue(etat.question?.id) ? { connue: true } : {}),
-    });
+    }, { jusqua: etat.deadline + DUREE_GRACE_MS, utile: () => monChoix === choix });
   } catch {
+    // Une réponse plus récente est en route : c'est elle qui compte.
+    if (monChoix !== choix) return;
     toast('Réponse non transmise — le relais n’a pas répondu.', 'warn');
     // On revient à ce qui était affiché avant le tap, pas à rien : effacer une
     // réponse déjà transmise ferait croire qu'on n'a rien joué.
@@ -2213,6 +2220,8 @@ function construireRegie(questions, fil) {
       fil,
       prenoms: prenomsDe(questions),
       retardataires: piquesDeRetard(questions),
+      // Seul, rien ne voyage : la manche se ferme à zéro pile.
+      graceMs: estSolo() ? 0 : DUREE_GRACE_MS,
       // Le moteur ne connaît pas les fichiers audio : c'est ici qu'on lui dit
       // combien de temps il faut pour lire la réponse et son explication, sans
       // quoi la phase se termine au milieu de la phrase.

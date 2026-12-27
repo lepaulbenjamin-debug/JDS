@@ -82,7 +82,7 @@ export function clockQuality() {
 
 /* --- Appels -------------------------------------------------------------- */
 
-async function call(method, params = {}, body) {
+async function call(method, params = {}, body, signal) {
   const url = new URL(`${relayBase()}/api/room`, location.href);
   for (const [key, value] of Object.entries(params)) {
     if (value != null) url.searchParams.set(key, String(value));
@@ -94,6 +94,7 @@ async function call(method, params = {}, body) {
     headers: body ? { 'content-type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
     cache: 'no-store',
+    signal,
   });
   const receivedAt = Date.now();
 
@@ -124,8 +125,33 @@ export const joinRoom = (code, joueur) =>
 
 export const pollRoom = (code, since) => call('GET', { code, since });
 
-export const sendAnswer = (code, answer) =>
-  call('POST', { code, action: 'answer' }, answer);
+// Au-delà, on tient l'envoi pour perdu : sur un réseau mobile, une requête peut
+// rester suspendue bien plus longtemps qu'une manche.
+const PATIENCE_ENVOI_MS = 2500;
+const ENTRE_DEUX_ESSAIS_MS = 250;
 
-export const publishState = (code, hostToken, state) =>
-  call('POST', { code }, { hostToken, state });
+/**
+ * Déposer une réponse, en insistant jusqu'à `jusqua` (heure du relais) tant que
+ * `utile()` le dit. Sans `jusqua`, un seul essai : une tentative sur le fil rouge
+ * envoyée deux fois coûterait deux pénalités.
+ */
+export async function sendAnswer(code, answer, { jusqua = null, utile = () => true } = {}) {
+  for (;;) {
+    const coupe = new AbortController();
+    const minuterie = jusqua === null ? null : setTimeout(() => coupe.abort(), PATIENCE_ENVOI_MS);
+    try {
+      return await call('POST', { code, action: 'answer' }, answer, coupe.signal);
+    } catch (erreur) {
+      const refus = erreur?.status >= 400 && erreur.status < 500;   // insister n'y changerait rien
+      if (jusqua === null || refus || !utile() || serverNow() >= jusqua) throw erreur;
+    } finally {
+      clearTimeout(minuterie);
+    }
+    await new Promise((ok) => { setTimeout(ok, ENTRE_DEUX_ESSAIS_MS); });
+    if (!utile()) return null;
+  }
+}
+
+/** `recus` : les clés des réponses reçues au battement d'avant, que le relais peut oublier. */
+export const publishState = (code, hostToken, state, recus) =>
+  call('POST', { code }, { hostToken, state, recus });

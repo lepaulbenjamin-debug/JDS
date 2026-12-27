@@ -99,6 +99,13 @@ const RETARD_MIN = 600;
 // c'est couper l'animateur en pleine phrase — précisément ce qu'on cherche à
 // éviter. Un test le vérifie sur les vraies durées des clips.
 export const PLAFOND_REVELATION_MS = 45000;
+/**
+ * Le temps laissé, une fois le chrono à zéro, aux réponses déjà parties. Le tap de
+ * la dernière seconde met jusque-là à traverser le relais : fermée à zéro pile, la
+ * manche comptait absent quelqu'un dont l'écran montrait bien le choix. Personne
+ * n'y gagne de temps, son téléphone ne prend plus rien après zéro.
+ */
+export const DUREE_GRACE_MS = 1500;
 const ABSENCES_AVANT_SOMMEIL = 2;      // au-delà, on n'attend plus ce pupitre
 
 // La prime du fil rouge fond au fil de la partie : trouver à la deuxième manche
@@ -381,7 +388,7 @@ function commentaire({ detail, joueurs, manche, persona }) {
 export function creerRegie({
   questions, dureeMs = 15000, persona = 'classique', themes = [], dureeRevelation,
   dureeLecture, jokers = JOKERS.map((j) => j.id), fil = null, dj = null, prenoms = [],
-  retardataires = [],
+  retardataires = [], graceMs = 0,
 }) {
   const total = questions.length;
 
@@ -1080,6 +1087,10 @@ export function creerRegie({
         const valeur = typeDeManche(etat.question.type).lire(entree.reponse);
         if (valeur == null) continue;
 
+        // Un premier envoi resté bloqué peut arriver après le suivant : c'est le
+        // geste le plus récent qui compte, pas le dernier arrivé.
+        if (entree.elapsedMs < etat.reponses[entree.playerId]?.elapsedMs) continue;
+
         // On garde la DERNIÈRE réponse reçue, pas la première : tant que le
         // chrono tourne, on a le droit de changer d'avis. Le temps retenu est
         // celui du dernier geste — sinon il suffirait de taper au hasard à la
@@ -1157,7 +1168,7 @@ export function creerRegie({
           && attendus.every((j) => etat.reponses[j.id])
           && now >= etat.reponsesAt
           && now >= dernierGeste + DUREE_SURSIS_MS;
-        if (now >= etat.deadline || tousRepondu) {
+        if (now >= etat.deadline + graceMs || tousRepondu) {
           cloreManche(joueurs, now);
           return true;
         }

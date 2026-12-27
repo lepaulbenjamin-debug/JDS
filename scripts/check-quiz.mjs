@@ -10,6 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  DUREE_GRACE_MS,
   resoudreManche, pointsDeRapidite, creerRegie, JOKERS, DUREE_JOKERS_MS, DUREE_SURSIS_MS,
   PLAFOND_REVELATION_MS, budgetDIntro, MARGE_AVANT_ENONCE_MS,
 } from '../web/quiz/js/engine.js';
@@ -2338,6 +2339,76 @@ test('un salon se crée, s’ouvre aux pupitres et transmet les réponses', asyn
   // Les réponses relevées ne reviennent pas au battement suivant.
   const suivant = await appel('POST', { code }, { hostToken });
   assert.equal(suivant.body.answers.length, 0);
+});
+
+test('une réponse reste au relais tant que la régie ne l’a pas accusée', async () => {
+  const { body: { code, hostToken } } = await appel('POST', {}, {});
+  const repondre = (playerId) => appel('POST', { code, action: 'answer' }, { playerId, round: 1, reponse: 0 });
+  const battre = async (recus) => (await appel('POST', { code }, { hostToken, recus })).body.answers;
+  await repondre('a');
+  const [perdue] = await battre([]);
+  assert.equal(perdue.playerId, 'a');
+  // La régie n'a rien reçu, le réseau a coupé : la même réponse revient.
+  await repondre('b');
+  const suivantes = await battre([]);
+  assert.deepEqual(suivantes.map((r) => r.playerId), ['a', 'b']);
+  // Accusées, elles disparaissent — et répéter l'accusé n'emporte pas la suivante.
+  const cles = suivantes.map((r) => r.cle);
+  await repondre('c');
+  assert.deepEqual((await battre(cles)).map((r) => r.playerId), ['c']);
+  assert.deepEqual((await battre(cles)).map((r) => r.playerId), ['c']);
+});
+
+test('le tap de la dernière seconde compte, même arrivé après zéro', () => {
+  const regie = creerRegie({ questions: troisQuestions(), dureeMs: DUREE, graceMs: DUREE_GRACE_MS });
+  regie.lancer(0, JOUEURS);
+  let horloge = 0;
+  while (regie.phase !== 'manche') { horloge += 100; regie.avancer(horloge, JOUEURS); }
+  const { deadline, manche } = regie.etatPublic(JOUEURS);
+  const tap = (reponse, elapsedMs) => regie.encaisser([{ playerId: 'a', round: manche, reponse, elapsedMs }]);
+  regie.avancer(deadline + 500, JOUEURS);
+  assert.equal(regie.phase, 'manche');
+  tap(1, DUREE - 50);
+  // Le premier geste, resté bloqué en route, n'écrase pas le second.
+  assert.equal(tap(0, 2000), false);
+  regie.avancer(deadline + DUREE_GRACE_MS, JOUEURS);
+  assert.equal(regie.phase, 'revelation');
+  const { detail } = regie.etatPublic(JOUEURS).resultat;
+  assert.equal(detail.a.valeur, 1);
+  assert.equal(detail.b.absent, true);
+});
+
+test('un téléphone insiste quand sa réponse ne passe pas, sauf si elle ne sert plus', async (t) => {
+  const { sendAnswer } = await import('../web/quiz/js/net.js');
+  const vrais = { fetch: globalThis.fetch, location: globalThis.location };
+  t.after(() => {
+    globalThis.fetch = vrais.fetch;
+    if (vrais.location === undefined) delete globalThis.location; else globalThis.location = vrais.location;
+  });
+  globalThis.location = { href: 'https://jeu.example/' };
+  let essais = 0;
+  const panne = (combien, status) => {
+    essais = 0;
+    globalThis.fetch = async () => {
+      essais += 1;
+      if (essais > combien) return Response.json({ ok: true });
+      if (status) return Response.json({ error: 'non' }, { status });
+      throw new TypeError('réseau');
+    };
+  };
+  const jusqua = Date.now() + 60_000;
+  panne(2);
+  assert.equal((await sendAnswer('ABCD', {}, { jusqua })).ok, true);
+  assert.equal(essais, 3);
+  panne(1, 404);
+  await assert.rejects(sendAnswer('ABCD', {}, { jusqua }));
+  assert.equal(essais, 1);
+  panne(1);                                   // le fil rouge : un seul essai
+  await assert.rejects(sendAnswer('ABCD', {}));
+  assert.equal(essais, 1);
+  panne(9);
+  await assert.rejects(sendAnswer('ABCD', {}, { jusqua, utile: () => false }));
+  assert.equal(essais, 1);
 });
 
 test('la même personne qui revient reprend sa place au lieu d’en créer une seconde', async () => {

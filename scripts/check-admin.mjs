@@ -91,6 +91,30 @@ test('une partie se compte au lancement, une seule fois, et se termine au podium
   );
 });
 
+test('une réponse arrivée pendant la relève n’est pas effacée avec les autres', async (t) => {
+  const { body: { code, hostToken } } = await handleRoomRequest({ method: 'POST', query: {}, body: {} });
+  const repondre = (playerId) => handleRoomRequest({ method: 'POST', query: { code, action: 'answer' }, body: { playerId, round: 1, reponse: 0 } });
+  for (const accuse of [false, true]) {
+    await repondre('a');
+    // Une seconde réponse se glisse juste après la lecture de la file.
+    const vrai = globalThis.fetch;
+    t.after(() => { globalThis.fetch = vrai; });
+    globalThis.fetch = async (url, options) => {
+      const reponse = await vrai(url, options);
+      if (String(options?.body).startsWith('["LRANGE"')) { globalThis.fetch = vrai; await repondre('b'); }
+      return reponse;
+    };
+    const vus = [];
+    let recus = accuse ? [] : undefined;
+    for (let i = 0; i < 3; i += 1) {
+      const { body } = await handleRoomRequest({ method: 'POST', query: { code }, body: { hostToken, recus } });
+      vus.push(...body.answers.map((r) => r.playerId));
+      if (accuse) recus = body.answers.map((r) => r.cle);
+    }
+    assert.deepEqual(vus, ['a', 'b'], accuse ? 'régie d’aujourd’hui' : 'appli iPhone 1.0');
+  }
+});
+
 test('un compteur en panne n’arrête pas le jeu, et la préversion ne compte rien', async (t) => {
   t.mock.method(console, 'error', () => {});
   panneDeBase = true;
