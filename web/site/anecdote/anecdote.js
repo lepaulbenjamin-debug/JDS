@@ -7,12 +7,14 @@ import { $, el, clear } from '/jouer/js/ui.js';
 import {
   appeler, carnet, dire, pendant, leJour, pourEquilibrer,
 } from '/quiz-perso/commun.js';
+import { creerLaDictee } from './dictee.js';
 import { pioche } from './idees.js';
 
 const id = location.hash.slice(1);
 const RELEVE_MS = 20000;
 const envois = carnet('quizroom.anecdotes');
 let quiz = null;
+let dictee = null;
 
 const choisie = () => $('#personnes input:checked')?.value ?? null;
 
@@ -87,6 +89,7 @@ function rendreLesMiennes() {
 }
 
 function fermer(texte) {
+  dictee?.couper();
   $('#depot').hidden = true;
   $('#chapo').textContent = texte;
 }
@@ -104,6 +107,8 @@ async function demarrer() {
   const seule = personnes.length === 1 ? personnes[0].nom : null;
   $('#titre').textContent = seule ? `Raconte une anecdote sur ${seule}` : 'Raconte des anecdotes sur les autres';
   $('#lecteur').textContent = `${organisateur} peut lire les anecdotes, les corriger et les faire lire par une voix de synthèse. Les joueurs les découvrent pendant la partie.`;
+  $('#ia').textContent = quiz.ia
+    ? 'Pour inventer les fausses réponses, l’anecdote et le prénom peuvent être envoyés à une IA (Claude, d’Anthropic).' : '';
   $('#fin').textContent = `le ${leJour(quiz.expire)} au plus tard`;
   $('#regles').hidden = false;
   rendreLesMiennes();
@@ -123,11 +128,48 @@ async function demarrer() {
   setInterval(() => { if (!document.hidden && quiz.ouvert) relever().catch(() => {}); }, RELEVE_MS);
 }
 
-const compter = () => { $('#compte').textContent = $('#texte').value.length; };
+const MAX = $('#texte').maxLength;
+const compter = () => {
+  const trop = $('#texte').value.length - MAX;
+  $('#compte').textContent = $('#texte').value.length;
+  // `maxlength` n'arrête que le clavier : une dictée peut déborder.
+  $('#texte').setCustomValidity(trop > 0 ? `C’est trop long de ${trop} caractère${trop > 1 ? 's' : ''}. Raccourcis un peu.` : '');
+};
 $('#texte').addEventListener('input', compter);
+
+dictee = creerLaDictee({
+  max: MAX,
+  lire: () => $('#texte').value,
+  ecrire: (texte) => {
+    $('#texte').value = texte;
+    $('#texte').scrollTop = $('#texte').scrollHeight;
+    compter();
+  },
+  changer: (enCours) => {
+    // Le clavier et la voix écriraient l'un sur l'autre.
+    $('#texte').readOnly = enCours;
+    $('#dicter').textContent = enCours ? '⏹️ J’ai fini' : '🎙️ Dicter';
+    if (enCours) dire('Je t’écoute…');
+  },
+  finir: (message, entendu) => {
+    if (message) dire(message);
+    else if (entendu) dire($('#texte').validationMessage || 'C’est noté. Relis avant d’envoyer.');
+  },
+});
+$('#dicter').hidden = !dictee;
+$('#dicter-aide').hidden = !dictee;
+$('#dicter').addEventListener('click', () => (dictee.enCours ? dictee.arreter() : dictee.commencer()));
+// Le micro ne reste pas ouvert derrière une page qu'on ne regarde plus.
+document.addEventListener('visibilitychange', () => { if (document.hidden) dictee?.couper(); });
 
 $('#depot').addEventListener('submit', (evenement) => {
   evenement.preventDefault();
+  // Un champ figé échappe aux vérifications du navigateur : on rejoue l'envoi.
+  if (dictee?.enCours) {
+    dictee.couper();
+    setTimeout(() => $('#depot').requestSubmit());    // ignoré pendant l'envoi en cours
+    return;
+  }
   pendant($('#depot button[type=submit]'), async () => {
     const texte = $('#texte').value.trim();
     const sur = choisie();

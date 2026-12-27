@@ -12,7 +12,7 @@ import {
   recitDe, onDevineQui, estPrete,
 } from '/jouer/js/perso.js';
 import {
-  appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer,
+  appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer, invitation,
 } from './commun.js';
 
 const REPONSE_MAX = 90;
@@ -118,8 +118,15 @@ function champsAvecFausses(question, anecdote, nom) {
       el('fieldset', { class: 'fausses champ' }, [el('legend', { text: 'Trois fausses réponses' }), ...fausses]),
     ],
     lire: () => ({ texte: texte.saisie.value, bonne: bonne.saisie.value, fausses: fausses.map((f) => f.value) }),
+    remplir: (q) => {
+      texte.saisie.value = q.texte;
+      bonne.saisie.value = q.bonne;
+      fausses.forEach((f, i) => { f.value = q.fausses[i]; });
+    },
   };
 }
+
+const IDEE = '✨ Proposer avec l’IA';
 
 function creerLaFiche(anecdote) {
   const nom = quiz.personnes.find((p) => p.id === anecdote.sur).nom;
@@ -130,7 +137,10 @@ function creerLaFiche(anecdote) {
   const prete = el('p', { class: 'prete', text: '✔ Question prête' });
   const enregistrer = el('button', { class: 'bouton bouton-primaire', type: 'submit', text: 'Enregistrer' });
   const ecarter = el('button', { class: 'bouton bouton-second', type: 'button', text: 'Supprimer' });
+  const idee = el('button', { class: 'bouton bouton-second', type: 'button', text: IDEE });
+  idee.hidden = !(quiz.ia && champs.remplir);
   const formulaire = el('form', { class: 'champs' }, [
+    idee,
     ...champs.blocs,
     el('div', { class: 'actions' }, [enregistrer, ecarter]),
   ]);
@@ -160,6 +170,22 @@ function creerLaFiche(anecdote) {
       dire('Question enregistrée.');
     });
   });
+  idee.addEventListener('click', () => pendant(idee, async () => {
+    const dejaEcrit = enCours.has(anecdote.id) || !prete.hidden;
+    if (dejaEcrit && !confirm('Remplacer ce qui est écrit par une nouvelle proposition ?')) return;
+    // Figé le temps de la réponse : elle écraserait ce qu'on taperait entre-temps.
+    formulaire.inert = true;
+    idee.textContent = '✨ L’IA réfléchit…';
+    try {
+      champs.remplir((await gerer('proposer', { numero: anecdote.id })).question);
+      enCours.add(anecdote.id);
+      marquer(false);
+      dire('Relis, corrige si besoin, puis enregistre.');
+    } finally {
+      formulaire.inert = false;
+      idee.textContent = IDEE;
+    }
+  }));
   ecarter.addEventListener('click', () => pendant(ecarter, async () => {
     if (!confirm('Supprimer cette anecdote pour de bon ?')) return;
     await gerer('ecarter', { numero: anecdote.id });
@@ -239,6 +265,7 @@ function rendreLesTotaux() {
   const s = (n) => (n > 1 ? 's' : '');
   $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${(quiz.paye ? leJourEtLAn : leJour)(quiz.expire)}.`;
   $('#vide').hidden = total > 0;
+  $('#avec-ia').hidden = !quiz.ia;
   $('#cloturer').textContent = quiz.ouvert ? 'Fermer la récolte' : 'Rouvrir la récolte';
   $('#jouer').disabled = !pretes;
   $('#jouer').textContent = pretes ? `Jouer avec ${pretes} question${s(pretes)}` : 'Aucune question prête';
@@ -350,7 +377,7 @@ async function copier(texte, dit) {
     dire(dit);
   } catch {
     // Pas de presse-papiers sur une adresse non sécurisée : on montre le lien.
-    prompt('Copie ce lien :', texte);
+    prompt('À copier :', texte);
   }
 }
 
@@ -359,10 +386,11 @@ function brancherLaGestion() {
   $('#lien-depot').textContent = lienDepot;
 
   $('#partager').addEventListener('click', async () => {
-    if (!navigator.share) { await copier(lienDepot, 'Lien copié.'); return; }
-    await navigator.share({
-      title: 'Quiz entre amis', text: 'Tu as une anecdote à raconter ?', url: lienDepot,
-    }).catch(() => { /* partage annulé */ });
+    const message = invitation(quiz.personnes, lienDepot);
+    if (!navigator.share) { await copier(message, 'Message et lien copiés. Colle-les dans votre conversation.'); return; }
+    // Le lien est dans le texte, et non à part : « Copier », dans le menu de
+    // partage d'un téléphone, peut sinon n'emporter que l'adresse.
+    await navigator.share({ text: message }).catch(() => { /* partage annulé */ });
   });
   $('#copier-cle').addEventListener('click', () => copier(location.href, 'Lien privé copié. Garde-le pour toi.'));
 

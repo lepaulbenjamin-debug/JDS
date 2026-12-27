@@ -56,12 +56,15 @@
       <div class="champ">
         <label for="texte">Ton anecdote</label>
         <textarea id="texte" rows="5" minlength="10" maxlength="300" required></textarea>
+        <button id="dicter" class="bouton bouton-second" type="button" hidden>🎙️ Dicter</button>
         <p class="aide"><span id="compte">0</span> / 300. Une histoire vraie, courte, avec un détail précis.<span id="conseil"></span></p>
+        <p id="dicter-aide" class="aide" hidden>Dicter passe par la reconnaissance vocale de ton navigateur (Google ou Apple, le plus souvent). Nous ne recevons que le texte, quand tu l’envoies.</p>
       </div>
       <div class="champ">
-        <label for="auteur">Ton prénom</label>
-        <input id="auteur" type="text" maxlength="30" autocomplete="given-name" placeholder="Facultatif">
-        <p class="aide">Le même que dans le jeu, où il s’affichera. Sur tes propres histoires, tu marqueras la moyenne des autres : en raconter beaucoup n’avantage personne.</p>
+        <label for="auteur">Signé par (facultatif)</label>
+        <input id="auteur" type="text" maxlength="30" autocomplete="nickname" placeholder="Le pigeon du balcon">
+        <p class="aide">Ton prénom, ou un personnage inventé : « La voisine du dessus », « Ta conscience », « L’avocat du chien »… Le jeu l’affichera après la réponse. Évite juste le prénom d’un autre joueur.</p>
+        <p class="aide">Sur tes propres histoires, tu marqueras la moyenne des autres : en raconter beaucoup n’avantage personne. Avec un nom inventé, joue depuis ce même navigateur pour que le jeu te reconnaisse.</p>
       </div>
       <!-- Le pot de miel : invisible, et aucun humain ne le remplit. -->
       <div class="pot-de-miel" aria-hidden="true">
@@ -79,7 +82,7 @@
     <div id="regles" class="encadre" hidden>
       <h3>Avant d’envoyer</h3>
       <p>Reste bienveillant : rien d’intime, rien sur la santé, la religion, la politique ou la sexualité, rien qui puisse blesser.</p>
-      <p><span id="lecteur"></span> Tout est effacé du site <span id="fin"></span>. Une demande de retrait ? <a href="/contact">Écris-nous</a>.</p>
+      <p><span id="lecteur"></span> <span id="ia"></span> Tout est effacé du site <span id="fin"></span>. Une demande de retrait ? <a href="/contact">Écris-nous</a>.</p>
     </div>
 
     <p id="message" class="message" role="status" aria-live="polite"></p>

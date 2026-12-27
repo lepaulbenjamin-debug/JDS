@@ -41,6 +41,9 @@
     }
   ],
   "functions": {
+    "api/anecdotes.mjs": {
+      "maxDuration": 60
+    },
     "api/packs.mjs": {
       "includeFiles": "{packs/**,certs/**}"
     },

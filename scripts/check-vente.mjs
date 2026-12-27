@@ -143,6 +143,24 @@ test('non payé : cinq anecdotes, le compte des autres, et pas de voix', async (
   assert.equal(vers('elevenlabs').length, 0);
 });
 
+test('non payé : l’IA ne raconte pas les anecdotes verrouillées', async (t) => {
+  const { partis } = ouvrirLaVente(t);
+  process.env.ANTHROPIC_API_KEY = 'x';
+  t.after(() => { delete process.env.ANTHROPIC_API_KEY; });
+  const neuf = await reussi('creer', { personnes: ['Léa'], organisateur: 'Paul' });
+  const [{ id: sur }] = (await reussi('voir', { id: neuf.id })).personnes;
+  const numeros = [];
+  for (let n = 0; n < 7; n += 1) {
+    numeros.push((await reussi('deposer', { id: neuf.id, sur, texte: `Histoire secrète numéro ${n}.` })).numero);
+  }
+  const vues = (await reussi('gerer', cles(neuf))).anecdotes.map((a) => a.id);
+  const cachee = numeros.find((n) => !vues.includes(n));
+  const { status, body } = await appel('proposer', { ...cles(neuf), numero: cachee });
+  assert.equal(status, 403);
+  assert.match(body.error, /quiz complet/);
+  assert.equal(partis.length, 0);
+});
+
 test('jeter des anecdotes n’en découvre pas d’autres', async (t) => {
   ouvrirLaVente(t);
   const quiz = await creer(9);
@@ -182,6 +200,33 @@ test('la caisse : le prix d’ici, le bon quiz, et rien de privé chez Stripe', 
 
   // Et payer n'est pas revenir : la page de retour n'ouvre rien.
   assert.equal((await reussi('gerer', cles(quiz))).complet, false);
+});
+
+test('un code de réduction : saisi chez Stripe, et le vrai montant dans la confirmation', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const quiz = await creer(9);
+  await reussi('acheter', { ...cles(quiz), accord: true });
+  const envoye = new URLSearchParams(vers('checkout/sessions')[0].body);
+  assert.equal(envoye.get('allow_promotion_codes'), 'true');
+  assert.equal(await notifier(paye(quiz.id, 'pi_code', { amount_total: 499, currency: 'eur' })), 200);
+  assert.equal((await reussi('gerer', cles(quiz))).complet, true);
+  const lettre = JSON.parse(vers('resend')[0].body).text;
+  assert.match(lettre, /4,99 €/);
+  assert.doesNotMatch(lettre, /9,99/);
+});
+
+test('un code à 100 % ouvre le quiz sans paiement, et ne rembourse rien', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const quiz = await creer(9);
+  const offert = (id) => paye(quiz.id, null, { id, payment_status: 'no_payment_required', amount_total: 0, currency: 'eur' });
+  assert.equal(await notifier(offert('cs_1')), 200);
+  assert.equal((await reussi('gerer', cles(quiz))).complet, true);
+  assert.match(JSON.parse(vers('resend')[0].body).text, /0,00 €[^]*cs_1/);
+  // Répétée, ou en double depuis un autre onglet : ni second message, ni remboursement.
+  assert.equal(await notifier(offert('cs_1')), 200);
+  assert.equal(await notifier(offert('cs_2')), 200);
+  assert.equal(vers('resend').length, 1);
+  assert.equal(vers('refunds').length, 0);
 });
 
 test('payé : ce quiz s’ouvre, lui seul, avec la voix, pour six mois', async (t) => {
