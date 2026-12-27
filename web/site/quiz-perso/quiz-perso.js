@@ -2,9 +2,10 @@
 //
 // Sa clé est dans l'ancre de l'adresse (`#identifiant.clé`), que le navigateur
 // n'envoie jamais au serveur. Elle est aussi notée sur cet appareil, pour
-// retrouver ses quiz sans avoir gardé le lien. Rangé dans un compte, un quiz
-// s'ouvre aussi sans clé, depuis n'importe quel appareil connecté.
+// retrouver ses quiz sans avoir gardé le lien. On crée un quiz depuis un compte :
+// il s'ouvre donc aussi sans clé, depuis n'importe quel appareil connecté.
 
+import { demanderUnCode, ouvrirParCode } from '/jouer/js/compte.js';
 import { $, el, clear } from '/jouer/js/ui.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, nomDuQuiz, MANCHES_MAX,
@@ -27,9 +28,10 @@ const retour = new URLSearchParams(location.search).get('retour');
 const gerer = (action, donnees) => appeler(action, { id, cle, ...donnees }, jeton);
 // Le jeton que le jeu a rangé ici, sur le même site. La page de dépôt, elle, ne
 // l'envoie jamais : qui raconte une anecdote peut rester anonyme.
-const jeton = (() => {
+const lireLeJeton = () => {
   try { return localStorage.getItem('quizroom.jeton') ?? ''; } catch { return ''; }
-})();
+};
+let jeton = lireLeJeton();
 const nomPour = (noms) => `Quiz sur ${noms.join(', ')}`;
 
 let quiz = null;
@@ -59,24 +61,88 @@ async function rendreAccueil() {
     $('#tarif').textContent = `Gratuit jusqu’à ${offre.gratuites} questions. Le quiz complet, avec la voix de Troy : ${enEuros(offre.centimes)}, une seule fois. Tes invités ne paient jamais.`;
     $('#tarif').hidden = false;
   }).catch(() => { /* le prix se redira avant de payer */ });
-  let connecte = Boolean(jeton);
-  if (connecte) {
+  await rendreLeCompte();
+}
+
+async function rendreLeCompte() {
+  if (jeton) {
     try {
       rendreMesQuiz((await appeler('miens', {}, jeton)).quiz);
     } catch (erreur) {
-      if (erreur.status === 401) connecte = false;
+      if (erreur.status === 401) jeton = '';           // session fermée ou expirée
       else dire(erreur.message);
     }
   }
-  $('#compte-absent').hidden = connecte;
+  $('#compte-absent').hidden = Boolean(jeton);
+  $('#besoin-compte').hidden = Boolean(jeton);
 }
+
+/* --- Se connecter sans quitter la page -------------------------------------- */
+
+let aCreer = null;                         // le quiz rempli, qui attend un compte
+
+/** La connexion prend la place du formulaire, qui garde ce qu'on y a écrit. */
+function montrerLaConnexion(oui) {
+  $('#connexion').hidden = !oui;
+  $('#creation').hidden = oui;
+  $('#mes-quiz').hidden = oui || !$('#liste-quiz').children.length;
+  $('#compte-absent').hidden = oui || Boolean(jeton);
+}
+
+function demanderLeCompte(donnees = null) {
+  aCreer = donnees;
+  $('#connexion-titre').textContent = aCreer ? 'Il ne manque que ton compte' : 'Te connecter';
+  $('#valider').textContent = aCreer ? 'Créer mon quiz' : 'Me connecter';
+  $('#courriel').hidden = false;
+  $('#code').hidden = true;
+  montrerLaConnexion(true);
+  $('#email').focus();
+}
+
+async function creerLeQuiz(donnees) {
+  try {
+    const neuf = await appeler('creer', donnees, jeton);
+    location.hash = `${neuf.id}.${neuf.cle}`;
+  } catch (erreur) {
+    if (erreur.status !== 401) throw erreur;
+    jeton = '';
+    demanderLeCompte(donnees);
+  }
+}
+
+$('#me-connecter').addEventListener('click', () => demanderLeCompte());
+$('#renoncer').addEventListener('click', () => montrerLaConnexion(false));
+$('#autre-adresse').addEventListener('click', () => demanderLeCompte(aCreer));
+
+$('#courriel').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#courriel [type="submit"]'), async () => {
+    const email = $('#email').value.trim();
+    await demanderUnCode(email);
+    $('#code-adresse').textContent = email;
+    $('#chiffres').value = '';
+    $('#courriel').hidden = true;
+    $('#code').hidden = false;
+    $('#chiffres').focus();
+  });
+});
+
+$('#code').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#valider'), async () => {
+    await ouvrirParCode($('#email').value.trim(), $('#chiffres').value.trim());
+    jeton = lireLeJeton();
+    montrerLaConnexion(false);
+    if (aCreer) await creerLeQuiz(aCreer);
+    await rendreLeCompte();
+  });
+});
 
 $('#creation').addEventListener('submit', (evenement) => {
   evenement.preventDefault();
-  pendant($('#creation button'), async () => {
+  pendant($('#creation button'), () => {
     const noms = $('#noms').value.split(/[,;\n]/).map((n) => n.trim()).filter(Boolean);
-    const neuf = await appeler('creer', { personnes: noms, organisateur: $('#organisateur').value });
-    location.hash = `${neuf.id}.${neuf.cle}`;
+    return creerLeQuiz({ personnes: noms, organisateur: $('#organisateur').value });
   });
 });
 
@@ -450,7 +516,7 @@ async function demarrer() {
     mesQuiz.retirer((q) => q.id === id);
     mesQuiz.ajouter({ id, cle, nom: nomPour(quiz.personnes.map((p) => p.nom)), expire: quiz.expire });
   }
-  // Connecté : le quiz rejoint le compte tout seul, à sa création comme plus tard.
+  // Un quiz d'avant les comptes obligatoires rejoint le compte tout seul.
   let dansMonCompte = !cle;
   if (cle && jeton) {
     dansMonCompte = await gerer('ranger').then(() => true, () => false);

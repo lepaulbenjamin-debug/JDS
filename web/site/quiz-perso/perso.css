@@ -42,6 +42,7 @@
 .fiche .fausses { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .fiche .fausses legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 
+#connexion h2 { margin-top: 0; }
 .offre { margin: 40px 0 0; padding: 26px 28px 24px; border-radius: 26px; background: var(--soleil); }
 .offre h2 { margin-top: 0; }
 .offre ul { margin: 0 0 16px; padding-left: 1.2em; }

@@ -29,8 +29,21 @@ import {
 import { creerRegie, resoudreManche } from '../web/quiz/js/engine.js';
 
 const appel = (action, donnees = {}, ip = '') => handleAnecdotesRequest({
-  method: 'POST', body: { action, ...donnees }, headers: ip ? { 'x-forwarded-for': ip } : {},
+  method: 'POST',
+  body: { action, ...donnees },
+  headers: {
+    ...(ip ? { 'x-forwarded-for': ip } : {}),
+    ...(action === 'creer' ? { authorization: `Bearer ${paul.jeton}` } : {}),
+  },
 });
+
+// Il faut un compte pour créer un quiz, et pour ce seul geste ici.
+const ouvrirUnCompte = async (email) => {
+  let recu;
+  await demanderUnCode(email, async (_, code) => { recu = code; return {}; });
+  return { email, code: recu, jeton: (await ouvrirParCode(email, recu)).jeton };
+};
+const paul = await ouvrirUnCompte('paul@example.com');
 const reussi = async (...args) => {
   const { status, body } = await appel(...args);
   assert.equal(status, 200, body.error);
@@ -165,7 +178,7 @@ test('l’organisateur qui lit le dit, et lui seul peut le dire', async () => {
   assert.equal((await reussi('gerer', { id, cle })).lu, true);
 });
 
-test('un quiz rangé dans un compte s’ouvre sans son lien, et pour ce compte seul', async () => {
+test('un quiz naît dans un compte, s’ouvre sans son lien, et pour ce compte seul', async () => {
   const session = async (email) => {
     let code;
     await demanderUnCode(email, (_, c) => { code = c; return {}; });
@@ -175,14 +188,19 @@ test('un quiz rangé dans un compte s’ouvre sans son lien, et pour ce compte s
     method: 'POST', body: { action, ...donnees }, headers: jeton ? { authorization: `Bearer ${jeton}` } : {},
   });
   const [moi, telephone, autre] = [await session('a@example.com'), await session('a@example.com'), await session('b@example.com')];
-  const { id, cle } = await creer('Léa', 'Ana');
+  const demande = { personnes: ['Léa', 'Ana'], organisateur: 'Paul' };
 
-  // Connecté ne suffit pas : il faut d'abord la clé.
-  assert.equal((await avec(moi, 'gerer', { id })).status, 403);
+  // Sans compte, pas de quiz. Une faute dans les prénoms se dit avant la connexion.
+  assert.equal((await avec('', 'creer', demande)).status, 401);
+  assert.equal((await avec('faux', 'creer', demande)).status, 401);
+  assert.equal((await avec('', 'creer', { ...demande, session: moi })).status, 401);
+  assert.equal((await avec('', 'creer', { ...demande, personnes: [] })).status, 400);
+  assert.equal((await avec('', 'miens')).status, 401);
+  const { id, cle } = (await avec(moi, 'creer', demande)).body;
+
+  // La clé reste demandée pour ranger, et ranger deux fois ne change rien.
   assert.equal((await avec(moi, 'ranger', { id })).status, 403);
   assert.equal((await avec('', 'ranger', { id, cle })).status, 401);
-  assert.equal((await avec('', 'miens')).status, 401);
-  assert.equal((await avec(moi, 'ranger', { id, cle })).status, 200);
   assert.equal((await avec(moi, 'ranger', { id, cle })).status, 200);
 
   // Un autre appareil du même compte, sans la clé.
@@ -208,8 +226,8 @@ test('un quiz rangé dans un compte s’ouvre sans son lien, et pour ce compte s
   assert.deepEqual((await avec(moi, 'miens')).body.quiz, []);
 
   // Le compte parti, le lien privé marche encore, et peut rejoindre un compte neuf.
-  const second = await creer('Léa', 'Ana');
-  await avec(moi, 'ranger', { id: second.id, cle: second.cle });
+  // C'est aussi le cas des quiz créés avant que le compte soit obligatoire.
+  const second = (await avec(moi, 'creer', demande)).body;
   await handleCompteRequest({ method: 'POST', query: { action: 'supprimer' }, headers: { authorization: `Bearer ${moi}` } });
   assert.equal((await avec(moi, 'gerer', { id: second.id })).status, 403);
   await reussi('gerer', { id: second.id, cle: second.cle });
@@ -446,7 +464,9 @@ test('sur Redis : un champ par anecdote, la date de fin à chaque écriture, auc
   const { handleAnecdotesRequest: surRedis } = await import('../lib/anecdotes.js?redis');
   const faire = async (action, donnees) => {
     const { status, body } = await surRedis({
-      method: 'POST', body: { action, ...donnees }, headers: { 'x-forwarded-for': '1.2.3.4' },
+      method: 'POST',
+      body: { action, ...donnees },
+      headers: { 'x-forwarded-for': '1.2.3.4', authorization: `Bearer ${paul.jeton}` },
     });
     assert.equal(status, 200, body.error);
     return body;

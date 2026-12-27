@@ -60,15 +60,41 @@
           <p class="aide">Pour que tes proches sachent qui leur demande.</p>
         </div>
         <button class="bouton bouton-primaire" type="submit">Créer le lien</button>
+        <p id="besoin-compte" class="aide" hidden>Il te faut un compte : ton adresse et un code reçu par courriel, sans mot de passe. Tes invités, eux, n’en ont pas besoin.</p>
       </form>
+      <section id="connexion" hidden>
+        <h2 id="connexion-titre"></h2>
+        <form id="courriel" class="formulaire">
+          <p>Ton compte garde tes quiz et les rend sur tous tes appareils. Pas de mot de passe : un code suffit.</p>
+          <div class="champ">
+            <label for="email">Ton adresse</label>
+            <input id="email" type="email" required autocomplete="email" maxlength="160">
+          </div>
+          <div class="actions">
+            <button class="bouton bouton-primaire" type="submit">Recevoir un code</button>
+            <button id="renoncer" class="bouton bouton-second" type="button">Retour</button>
+          </div>
+        </form>
+        <form id="code" class="formulaire" hidden>
+          <p>Un code à six chiffres est parti vers <b id="code-adresse"></b>. Regarde aussi dans les indésirables.</p>
+          <div class="champ">
+            <label for="chiffres">Le code</label>
+            <input id="chiffres" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+          </div>
+          <div class="actions">
+            <button id="valider" class="bouton bouton-primaire" type="submit"></button>
+            <button id="autre-adresse" class="bouton bouton-second" type="button">Changer d’adresse</button>
+          </div>
+        </form>
+      </section>
       <section id="mes-quiz" class="bloc" hidden>
         <h2>Tes quiz</h2>
         <div id="liste-quiz" class="pile"></div>
       </section>
       <section id="compte-absent" class="bloc" hidden>
-        <h2>Sur tous tes appareils</h2>
-        <p>Connecte-toi : tes quiz te suivront sur ton téléphone et ton ordinateur, sans lien à garder.</p>
-        <a class="bouton bouton-second" href="/jouer/?compte">Me connecter</a>
+        <h2>Tu as déjà un quiz ?</h2>
+        <p>Connecte-toi pour le retrouver ici.</p>
+        <button id="me-connecter" class="bouton bouton-second" type="button">Me connecter</button>
       </section>
     </div>
 

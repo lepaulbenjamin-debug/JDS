@@ -25,8 +25,15 @@ const SECRET = 'whsec_essai';
 const JOUR = 24 * 3600 * 1000;
 const TROY = nodeFs.readFileSync('web/quiz/audio/troy/emcee/clasheur/podium/0.mp3');
 
+// Créer un quiz demande un compte. Le reste, ici, se fait la clé en main.
+let codeDePaul;
+await demanderUnCode('paul@example.com', (_, c) => { codeDePaul = c; return {}; });
+const paul = { authorization: `Bearer ${(await ouvrirParCode('paul@example.com', codeDePaul)).jeton}` };
+
 const appel = (action, donnees = {}, headers = {}) => handleAnecdotesRequest({
-  method: 'POST', body: { action, ...donnees }, headers: { host: 'www.quizentreamis.fr', ...headers },
+  method: 'POST',
+  body: { action, ...donnees },
+  headers: { host: 'www.quizentreamis.fr', ...(action === 'creer' ? paul : {}), ...headers },
 });
 const reussi = async (...args) => {
   const { status, body } = await appel(...args);

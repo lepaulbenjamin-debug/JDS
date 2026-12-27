@@ -163,7 +163,9 @@ test('les ventes : payées, remboursées, abandonnées, et rien des autres sites
 });
 
 test('rien ne sort qui désigne quelqu’un, ni un quiz personnalisé', async () => {
-  const perso = (action, donnees) => handleAnecdotesRequest({ method: 'POST', body: { action, ...donnees }, headers: {} });
+  const perso = (action, donnees) => handleAnecdotesRequest({
+    method: 'POST', body: { action, ...donnees }, headers: { authorization: `Bearer ${joueur}` },
+  });
   const { body: quiz } = await perso('creer', { personnes: ['Barnabé'], organisateur: 'Clotilde' });
   const { body: lu } = await perso('voir', { id: quiz.id });
   const depot = await perso('deposer', { id: quiz.id, sur: lu.personnes[0].id, texte: 'A mangé une bougie au réveillon.', auteur: 'Hippolyte' });
