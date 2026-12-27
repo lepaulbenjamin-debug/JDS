@@ -1863,6 +1863,9 @@ test('un pack acheté arrive avec ses clips, dans la voix demandée', async () =
   assert.equal(vol.body.audio, undefined);
 });
 
+// Celles dont l'énoncé a changé après l'enregistrement de coral et cedar.
+const REECRITES = (question) => question.type === 'ttmc' || question.id === 'noe-09';
+
 test('chaque question de pack a ses clips, dans toutes les voix', () => {
   // Le défaut qu'on vient de corriger : `generate-audio.mjs` ne parcourait que
   // la banque de base. Une question achetée passait donc à la synthèse pendant
@@ -1882,15 +1885,60 @@ test('chaque question de pack a ses clips, dans toutes les voix', () => {
       const manifeste = JSON.parse(readFileSync(join(racine, 'manifeste.json'), 'utf8'));
       for (const question of pack.questions) {
         const id = `question/${question.id}`;
-        // « Tu vises combien ? » a changé de nom : seule la voix par défaut le dit,
+        // Une question réécrite n'est réenregistrée que dans la voix par défaut,
         // et le serveur la prête aux autres (testé juste après).
-        if (question.type === 'ttmc' && v !== VOIX_DE_SECOURS) continue;
+        if (REECRITES(question) && v !== VOIX_DE_SECOURS) continue;
         assert.ok(manifeste.clips[id] != null, `clip absent du manifeste : ${v}/${id}`);
         assert.ok(existsSync(join(racine, `${id}.${manifeste.format}`)),
           `fichier absent : ${v}/${id}`);
       }
     }
   }
+});
+
+test('une question corrigée dans un pack arrive chez ceux qui l’ont déjà', async (t) => {
+  const { version } = (await handlePackRequest({ method: 'GET', query: {} })).body.packs.find((p) => p.id === 'noel');
+  assert.match(version, /^[0-9a-f]{12}$/);
+  await accorder('licence-version', 'noel');
+  const contenu = await handlePackRequest({ method: 'GET', query: { id: 'noel', licence: 'licence-version' } });
+  assert.equal(contenu.body.version, version);
+
+  // Sur l'appareil : un pack à jour ne se retélécharge pas, un pack corrigé si.
+  const { synchroniser } = await import('../web/quiz/js/packs.js');
+  const vrais = { fetch: globalThis.fetch, localStorage: globalThis.localStorage, location: globalThis.location };
+  const range = new Map();
+  let enLigne = 'v1';
+  let telecharges = 0;
+  Object.assign(globalThis, {
+    localStorage: {
+      getItem: (c) => range.get(c) ?? null, setItem: (c, v) => range.set(c, v), removeItem: (c) => range.delete(c),
+    },
+    location: { href: 'https://jeu.example/' },
+    fetch: async (url) => {
+      if (!new URL(url).searchParams.has('id')) {
+        return Response.json({ packs: [{ id: 'noel', possede: true, version: enLigne }] });
+      }
+      telecharges += 1;
+      return Response.json({ id: 'noel', version: enLigne, questions: [{ id: 'q', texte: enLigne }], audio: null });
+    },
+  });
+  t.after(() => {
+    for (const [nom, valeur] of Object.entries(vrais)) {
+      if (valeur === undefined) delete globalThis[nom]; else globalThis[nom] = valeur;
+    }
+  });
+  await synchroniser();
+  await synchroniser();
+  assert.equal(telecharges, 1);
+  enLigne = 'v2';
+  assert.equal(await synchroniser(), 1);
+  assert.match(range.get('quizroom.packs'), /"texte":"v2"/);
+
+  // Et elle remplace l'ancienne dans la partie, sans doublon.
+  ajouterQuestions([{ id: 'x-1', texte: 'avant' }]);
+  ajouterQuestions([{ id: 'x-1', texte: 'après' }]);
+  assert.deepEqual(toutesLesQuestions().filter((q) => q.id === 'x-1').map((q) => q.texte), ['après']);
+  oublierLesPacks();
 });
 
 test('un pack servi dans une voix incomplète est complété par la voix par défaut', async () => {

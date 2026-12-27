@@ -296,7 +296,10 @@ export async function synchroniser(voix) {
       // reprend. Sans ça, changer de voix laisserait les questions achetées
       // dans l'ancienne — la couture au milieu de la soirée, exactement.
       const bonneVoix = !voix || enCache[pack.id]?.audio?.voix === voix;
-      if (pack.installe && bonneVoix) continue;
+      // Une question corrigée depuis l'achat : sans quoi l'erreur resterait pour
+      // toujours chez ceux qui ont payé.
+      const aJour = !pack.version || enCache[pack.id]?.version === pack.version;
+      if (pack.installe && bonneVoix && aJour) continue;
       await installer(pack.id, voix);
       installes += 1;
     }

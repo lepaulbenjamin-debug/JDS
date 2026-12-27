@@ -110,14 +110,14 @@
       "id": "noe-09",
       "theme": "culture",
       "type": "ordre",
-      "texte": "Dans l’ordre du calendrier",
+      "texte": "Dans l’ordre, de décembre à janvier",
       "elements": [
         "La Saint-Nicolas",
         "Le réveillon de Noël",
         "Le Nouvel An",
         "L’Épiphanie"
       ],
-      "note": "6 décembre, 24 décembre, 31 décembre, 6 janvier. Un mois exactement entre la première et la dernière."
+      "note": "6 décembre, 24 décembre, 1er janvier, 6 janvier. Un mois exactement entre la première et la dernière."
     },
     {
       "id": "noe-10",

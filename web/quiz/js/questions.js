@@ -4938,8 +4938,12 @@ export function filRougeTrouve(fil, propose) {
 let supplement = [];
 
 export function ajouterQuestions(liste) {
-  const connus = new Set([...QUESTIONS, ...supplement].map((q) => q.id));
-  supplement = [...supplement, ...(liste ?? []).filter((q) => q?.id && !connus.has(q.id))];
+  const deBase = new Set(QUESTIONS.map((q) => q.id));
+  // Dans une `Map`, la dernière venue remplace la précédente sans changer de
+  // place : une question corrigée dans un pack prend la suite de l'ancienne.
+  const parId = new Map(supplement.map((q) => [q.id, q]));
+  for (const q of liste ?? []) if (q?.id && !deBase.has(q.id)) parId.set(q.id, q);
+  supplement = [...parId.values()];
   return supplement.length;
 }
 
