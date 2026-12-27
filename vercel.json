@@ -45,7 +45,8 @@
       "maxDuration": 60
     },
     "api/packs.mjs": {
-      "includeFiles": "{packs/**,certs/**}"
+      "includeFiles": "{packs/**,certs/**}",
+      "maxDuration": 60
     },
     "api/stripe.mjs": {
       "includeFiles": "packs/*.json"

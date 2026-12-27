@@ -171,14 +171,16 @@ export async function installer(id, voix) {
   const pack = await appel({ id, licence: licence(), voix });
   const { audio, ...contenu } = pack;
 
-  if (audio?.donnees) await rangerLesClips(id, voix, audio);
+  const ranges = audio?.donnees ? await rangerLesClips(id, voix, audio) : null;
 
   const cache = lireCache();
   cache[pack.id] = {
     ...contenu,
     // La voix des clips installés : sans elle, changer de voix laisserait les
     // packs dans l'ancienne sans que rien ne le signale.
-    audio: audio ? { voix, format: audio.format, clips: audio.clips } : null,
+    // Rien si un clip n'a pas pu être rangé : la voix sera redemandée au prochain
+    // lancement, au lieu d'être crue présente et de laisser l'animateur muet.
+    audio: ranges ? { voix, format: audio.format, clips: audio.clips } : null,
   };
   ecrireCache(cache);
   return contenu;
@@ -235,7 +237,7 @@ export const adresseDuClip = (packId, voix, clipId, format) => new URL(
 ).href;
 
 async function rangerLesClips(packId, voix, audio) {
-  if (!globalThis.caches) return;             // contexte non sécurisé : tant pis
+  if (!globalThis.caches) return false;       // contexte non sécurisé : tant pis
   try {
     const boite = await caches.open(CACHE_CLIPS);
     for (const [clipId, base64] of Object.entries(audio.donnees)) {
@@ -245,9 +247,11 @@ async function rangerLesClips(packId, voix, audio) {
         new Response(octets, { headers: { 'content-type': 'audio/mpeg' } }),
       );
     }
+    return true;
   } catch {
     // Quota, mode privé, stockage refusé : le pack reste jouable, l'animateur
     // lira simplement ces questions-là avec la voix de synthèse.
+    return false;
   }
 }
 
@@ -300,8 +304,15 @@ export async function synchroniser(voix) {
       // toujours chez ceux qui ont payé.
       const aJour = !pack.version || enCache[pack.id]?.version === pack.version;
       if (pack.installe && bonneVoix && aJour) continue;
-      await installer(pack.id, voix);
-      installes += 1;
+      // Chaque pack pour lui-même : l'échec de l'un ne prive pas des suivants. Et
+      // si ce sont les clips qui ne passent pas, on prend au moins les questions.
+      try {
+        await installer(pack.id, voix);
+        installes += 1;
+      } catch {
+        if (pack.installe || !voix) continue;
+        await installer(pack.id).then(() => { installes += 1; }, () => {});
+      }
     }
   } catch {
     // Hors-ligne au lancement : on garde ce qu'on a.

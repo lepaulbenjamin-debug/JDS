@@ -1941,6 +1941,76 @@ test('une question corrigée dans un pack arrive chez ceux qui l’ont déjà', 
   oublierLesPacks();
 });
 
+test('un pack et ses clips partent par morceaux, Vercel refusant un bloc de plus de 4,5 Mo', async (t) => {
+  if (!nodeFs.existsSync('packs/audio')) return;
+  const { createServer } = await import('node:http');
+  const { default: servir } = await import('../api/packs.mjs');
+  await accorder('licence-morceaux', 'noel');
+  const tailles = [];
+  const serveur = createServer((req, res) => {
+    const ecrire = res.write.bind(res);
+    res.write = (morceau) => { tailles.push(morceau.length); return ecrire(morceau); };
+    servir(req, res);
+  });
+  await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
+  t.after(() => serveur.close());
+  const res = await fetch(`http://127.0.0.1:${serveur.address().port}/api/packs?id=noel&licence=licence-morceaux&voix=troy`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-length'), null, 'envoyé d’un bloc');
+  const pack = await res.json();
+  assert.equal(pack.nom, 'Spécial Noël');
+  assert.equal(Object.keys(pack.audio.donnees).length, Object.keys(pack.audio.clips).length);
+  assert.ok(tailles.length > 20 && Math.max(...tailles) <= 256 * 1024);
+});
+
+test('sans la voix, un pack arrive quand même, et la voix est redemandée ensuite', async (t) => {
+  const { synchroniser } = await import('../web/quiz/js/packs.js');
+  const vrais = Object.fromEntries(['fetch', 'localStorage', 'location', 'caches'].map((n) => [n, globalThis[n]]));
+  const range = new Map();
+  const clips = new Map();
+  let voixEnPanne = true;
+  let place = false;
+  Object.assign(globalThis, {
+    localStorage: {
+      getItem: (c) => range.get(c) ?? null, setItem: (c, v) => range.set(c, v), removeItem: (c) => range.delete(c),
+    },
+    location: { href: 'https://jeu.example/' },
+    caches: {
+      open: async () => ({
+        put: async (adresse, reponse) => { if (!place) throw new Error('quota'); clips.set(adresse, reponse); },
+      }),
+    },
+    fetch: async (url) => {
+      const { searchParams } = new URL(url);
+      const id = searchParams.get('id');
+      if (!id) return Response.json({ packs: ['a', 'b'].map((p) => ({ id: p, possede: true, version: 'v' })) });
+      if (!searchParams.has('voix')) return Response.json({ id, version: 'v', questions: [], audio: null });
+      if (voixEnPanne) return new Response('trop gros', { status: 500 });
+      return Response.json({
+        id, version: 'v', questions: [],
+        audio: { format: 'mp3', clips: { 'question/q': 1 }, donnees: { 'question/q': 'AAAA' } },
+      });
+    },
+  });
+  t.after(() => {
+    for (const [nom, valeur] of Object.entries(vrais)) {
+      if (valeur === undefined) delete globalThis[nom]; else globalThis[nom] = valeur;
+    }
+  });
+  const enCache = () => Object.values(JSON.parse(range.get('quizroom.packs')));
+
+  assert.equal(await synchroniser('troy'), 2);
+  assert.ok(enCache().every((p) => p.audio === null));
+  voixEnPanne = false;                        // la voix arrive, mais le stockage la refuse
+  await synchroniser('troy');
+  assert.ok(enCache().every((p) => p.audio === null), 'une voix non rangée est crue présente');
+  place = true;
+  assert.equal(await synchroniser('troy'), 2);
+  assert.ok(enCache().every((p) => p.audio.voix === 'troy'));
+  assert.equal(clips.size, 2);
+  assert.equal(await synchroniser('troy'), 0);
+});
+
 test('un pack servi dans une voix incomplète est complété par la voix par défaut', async () => {
   const { existsSync, readFileSync } = nodeFs;
   if (!existsSync('packs/audio/coral')) return;
