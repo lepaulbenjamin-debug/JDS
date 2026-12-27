@@ -368,7 +368,6 @@ $('#ajout').addEventListener('submit', (evenement) => {
 function rendreLesTotaux() {
   const { total } = quiz;
   const pretes = quiz.anecdotes.filter((a) => estPrete(a, quiz.personnes)).length;
-  const s = (n) => (n > 1 ? 's' : '');
   $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${(quiz.paye ? leJourEtLAn : leJour)(quiz.expire)}.`;
   $('#vide').hidden = total > 0;
   $('#avec-ia').hidden = !quiz.ia;
@@ -377,6 +376,7 @@ function rendreLesTotaux() {
   $('#jouer').disabled = !pretes;
   $('#jouer').textContent = pretes ? `Jouer avec ${pretes} question${s(pretes)}` : 'Aucune question prête';
 
+  rendreLeTri();
   rendreLOffre();
   rendreLaVoix();
 
@@ -392,6 +392,95 @@ async function relever() {
   rendreLeCompteur();
   rendreLesAnecdotes();
   rendreLesTotaux();
+}
+
+/* --- La relecture par l'IA ------------------------------------------------- */
+
+const s = (n) => (n > 1 ? 's' : '');
+let trie = false;
+
+/** Ce que l'IA laisse à décider, du plus délicat au plus anodin. Jamais de qui il s'agit. */
+const A_DECIDER = [
+  ['sensible', (n) => `${n} anecdote${s(n)} qui peu${n > 1 ? 'vent' : 't'} blesser ou gêner`, 'Lue devant tout le monde, elle pourrait faire de la peine. En cas de doute, retire.'],
+  ['refus', (n) => `${n} anecdote${s(n)} que l’IA n’a pas voulu relire`, 'Souvent un sujet délicat. En cas de doute, retire.'],
+  ['flou', (n) => `${n} anecdote${s(n)} difficile${s(n)} à comprendre`, 'Il manque un bout de l’histoire, ou elle est confuse.'],
+  ['doublon', (n) => `${n} doublon${s(n)}`, 'La même histoire, déjà racontée par quelqu’un d’autre.'],
+];
+
+const mettreDeCote = async (anecdotes, hors) => {
+  await gerer('mettreDeCote', { numeros: anecdotes.map((a) => a.id), hors });
+  await relever();
+};
+
+function ligneADecider([avis, titre, aide]) {
+  const siennes = quiz.anecdotes.filter((a) => a.tri?.avis === avis);
+  if (!siennes.length) return null;
+  const hors = siennes.every((a) => a.tri.hors);
+  const changer = el('button', {
+    class: 'bouton bouton-second', type: 'button', text: hors ? 'Remettre dans le jeu' : 'Retirer du jeu',
+  });
+  changer.addEventListener('click', () => pendant(changer, () => mettreDeCote(siennes, !hors)));
+  const voir = el('button', { class: 'bouton bouton-second', type: 'button', text: 'Voir sans dire de qui' });
+  voir.addEventListener('click', () => {
+    if (!confirm(`Tu vas lire ${siennes.length > 1 ? `ces ${siennes.length} anecdotes` : 'cette anecdote'}, sans savoir de qui elle${s(siennes.length)} parle${siennes.length > 1 ? 'nt' : ''}. Continuer ?`)) return;
+    montrees.add(avis);
+    rendreLeTri();
+  });
+  voir.hidden = montrees.has(avis);
+  const textes = montrees.has(avis) ? siennes.map((a) => {
+    const bouton = el('button', { class: 'bouton bouton-second', type: 'button', text: a.tri.hors ? 'Remettre' : 'Retirer' });
+    bouton.addEventListener('click', () => pendant(bouton, () => mettreDeCote([a], !a.tri.hors)));
+    const { nom } = quiz.personnes.find((p) => p.id === a.sur);
+    return el('div', { class: 'compte-ligne' }, [el('span', { class: 'nom', text: recitDe(a, nom) }), bouton]);
+  }) : [];
+  return el('div', { class: 'fiche' }, [
+    el('p', { class: 'recit', text: titre(siennes.length) }),
+    el('p', { class: 'auteur', text: hors ? 'Hors du jeu.' : aide }),
+    ...textes,
+    el('div', { class: 'actions' }, [changer, voir]),
+  ]);
+}
+const montrees = new Set();                // les catégories qu'on a choisi de lire
+
+function rendreLeTri() {
+  $('#tri').hidden = !quiz.tri || !quiz.anecdotes.length;
+  if (trie || $('#tri').hidden) return;
+  const relues = quiz.anecdotes.filter((a) => a.tri);
+  const reste = quiz.anecdotes.length - relues.length;
+  const corrigees = relues.filter((a) => a.tri.change).length;
+  $('#trier').hidden = !reste;
+  $('#trier').textContent = relues.length ? `Relire ${reste > 1 ? `les ${reste} suivantes` : 'la suivante'}` : 'Laisser l’IA relire';
+  const lignes = A_DECIDER.map(ligneADecider).filter(Boolean);
+  $('#etat-tri').textContent = relues.length
+    ? `✔ ${relues.length} anecdote${s(relues.length)} relue${s(relues.length)}, ${corrigees} corrigée${s(corrigees)}. ${lignes.length ? 'À toi de décider pour celles-ci :' : 'Rien à signaler.'}` : '';
+  clear($('#a-decider')).append(...lignes);
+}
+
+/** Un lot par appel. Interrompue, la relecture reprend là où elle en était. */
+async function trier() {
+  const total = quiz.anecdotes.filter((a) => !a.tri).length;
+  const dejaLu = clipsDuQuiz(versLeJeu(quiz)).length > clipsAFaire(versLeJeu(quiz)).length;
+  if (!confirm(`Confier ${total > 1 ? `${total} anecdotes` : 'cette anecdote'} à l’IA ? Elles partent chez Anthropic avec les prénoms.${dejaLu ? ' Troy devra réenregistrer celles qu’elle corrige.' : ''}`)) return;
+  trie = true;
+  $('#trier').hidden = true;
+  const suivre = (faites) => { $('#etat-tri').textContent = `L’IA relit… ${faites} / ${total}. Garde cette page ouverte.`; };
+  suivre(0);
+  try {
+    for (let reste = total; reste > 0;) {
+      ({ reste } = await gerer('trier'));
+      suivre(Math.max(0, total - reste));
+    }
+  } finally {
+    trie = false;
+    // Les fiches ouvertes montrent l'ancien texte, sauf celle qu'on est en train d'écrire.
+    for (const [numero, noeud] of fiches) {
+      if (enCours.has(numero)) continue;
+      noeud.remove();
+      fiches.delete(numero);
+    }
+    await relever().catch(() => { /* au prochain tour */ });
+    rendreLeTri();
+  }
 }
 
 /* --- L'achat --------------------------------------------------------------- */
@@ -507,6 +596,7 @@ function brancherLaGestion() {
     await gerer('lire');
     await relever();
   }));
+  $('#trier').addEventListener('click', () => pendant($('#trier'), trier));
   $('#faire-la-voix').addEventListener('click', () => pendant($('#faire-la-voix'), faireLaVoix));
   $('#cloturer').addEventListener('click', () => pendant($('#cloturer'), async () => {
     quiz.ouvert = (await gerer('ouvrir', { ouvert: !quiz.ouvert })).ouvert;

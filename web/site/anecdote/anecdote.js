@@ -135,8 +135,9 @@ async function demarrer() {
   const vedette = seule();
   $('#titre').textContent = quiz.nom || (vedette ? `Raconte une anecdote sur ${vedette}` : 'Raconte des anecdotes sur les autres');
   $('#lecteur').textContent = `${organisateur} peut lire les anecdotes, les corriger et les faire lire par une voix de synthèse. Les joueurs les découvrent pendant la partie.`;
-  $('#ia').textContent = quiz.ia
-    ? 'Pour inventer les fausses réponses, l’anecdote et le prénom peuvent être envoyés à une IA (Claude, d’Anthropic).' : '';
+  $('#ia').textContent = !quiz.ia ? ''
+    : vedette ? 'Pour inventer les fausses réponses, l’anecdote et le prénom peuvent être envoyés à une IA (Claude, d’Anthropic).'
+      : `Pour ne pas se gâcher la surprise, ${organisateur} peut aussi les faire relire par une IA (Claude, d’Anthropic) : l’anecdote et le prénom lui sont alors envoyés.`;
   $('#fin').textContent = `le ${leJour(quiz.expire)} au plus tard`;
   $('#regles').hidden = false;
   rendreLesMiennes();

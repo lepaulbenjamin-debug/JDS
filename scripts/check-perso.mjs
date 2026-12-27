@@ -13,7 +13,7 @@ import { createServer } from 'node:http';
 
 import {
   handleAnecdotesRequest, ANECDOTES_MAX, ANECDOTE_MAX, PERSONNES_MAX, DUREE_JOURS, REPONSE_MAX, NOM_MAX,
-  PROPOSITIONS_PAR_HEURE, PROPOSITIONS_PAR_QUIZ, PROPOSITIONS_PAR_JOUR,
+  PROPOSITIONS_PAR_HEURE, PROPOSITIONS_PAR_QUIZ, PROPOSITIONS_PAR_JOUR, LOT, LOTS_PAR_QUIZ,
 } from '../lib/anecdotes.js';
 import { demanderUnCode, ouvrirParCode, handleCompteRequest } from '../lib/comptes.js';
 import { ajouterLeDit, creerLaDictee } from '../web/site/anecdote/dictee.js';
@@ -570,6 +570,119 @@ const PROPOSEE = {
   fausse1: 'Son chat', fausse2: 'Sa valise de déguisements', fausse3: 'Un trombone',
 };
 
+// Le client de l'IA garde l'adresse de son premier appel : un seul port pour tous.
+let portIA = 0;
+
+test('l’IA relit à la place de l’organisateur : elle corrige, il décide', async (t) => {
+  const { id, cle, personnes } = await creer('Léa', 'Hugo');
+  const [lea, hugo] = personnes;
+  const deposer = (sur, texte) => reussi('deposer', { id, sur: sur.id, texte, auteur: 'Gaspard' });
+  const envois = {
+    bon: await deposer(lea, 'Cette personne a dormi dans une baignoire.'),
+    corrige: await deposer(lea, 'Lea elle a perdu ses clef dans un volcan'),
+    double: await deposer(lea, 'Cette personne a passé la nuit dans une baignoire.'),
+    dur: await deposer(hugo, 'Une histoire délicate à raconter.'),
+    main: await deposer(hugo, 'Un texte que Paul a repris lui-même.'),
+    reprise: await deposer(hugo, 'Une histoire reprise par son auteur.'),
+  };
+  await reussi('preparer', { id, cle, numero: envois.main.numero, question: { texte: 'Le texte de Paul.' } });
+  assert.equal((await reussi('gerer', { id, cle })).tri, false, 'sans clé, pas de bouton');
+  await refuse(503, 'trier', { id, cle });
+
+  const recues = [];
+  let repondre = null;
+  const serveur = createServer(async (req, res) => {
+    let brut = '';
+    for await (const bout of req) brut += bout;
+    const contenu = JSON.parse(JSON.parse(brut).messages[0].content);
+    recues.push(contenu);
+    const { corps = {}, fin = 'end_turn' } = await repondre(contenu);
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', stop_reason: fin, content: [{ type: 'text', text: JSON.stringify(corps) }], usage: {} }));
+  });
+  await new Promise((ok) => { serveur.listen(portIA, '127.0.0.1', ok); });
+  portIA = serveur.address().port;
+  process.env.ANTHROPIC_API_KEY = 'cle-de-test';
+  process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${serveur.address().port}`;
+  t.after(() => {
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_BASE_URL;
+    serveur.closeAllConnections();
+    serveur.close();
+  });
+
+  await refuse(403, 'trier', { id });
+  await refuse(403, 'mettreDeCote', { id, numeros: [envois.bon.numero], hors: true });
+  assert.equal(recues.length, 0);
+
+  repondre = async ({ a_relire: liste }) => {
+    // Pendant que l'IA lit, un proche reprend la sienne.
+    await reussi('retirer', { id, ...envois.reprise });
+    const n = (bout) => liste.find((a) => a.texte.includes(bout)).n;
+    return { corps: { anecdotes: liste.map((a) => ({
+      n: a.n,
+      texte: a.texte.startsWith('Lea') ? 'Léa a perdu ses clés dans un volcan.' : `${a.texte}`,
+      avis: a.texte.includes('délicate') ? 'sensible' : 'ok',
+      // Les deux se désignent l'une l'autre : une seule doit partir.
+      doublon_de: a.texte.includes('nuit') ? n('dormi') : a.texte.includes('dormi') ? n('nuit') : 0,
+    })).map((l) => (l.n === n('repris lui') ? { ...l, texte: 'Réécrit par l’IA.' } : l)) } };
+  };
+  assert.deepEqual(await reussi('trier', { id, cle }), { relues: 5, reste: 1 });
+  assert.doesNotMatch(JSON.stringify(recues), /Gaspard|"Paul"/);
+
+  const etat = await reussi('gerer', { id, cle });
+  assert.equal(etat.anecdotes.length, 5, 'une anecdote reprise ne revient pas');
+  const de = (nom) => etat.anecdotes.find((a) => a.id === envois[nom].numero);
+  assert.equal(de('corrige').question.texte, 'cette personne a perdu ses clés dans un volcan.'.replace(/^c/, 'C'));
+  assert.equal(de('corrige').texte, 'Lea elle a perdu ses clef dans un volcan', 'l’original reste');
+  assert.equal(de('main').question.texte, 'Le texte de Paul.');
+  assert.equal(de('bon').question, null);
+  assert.equal(de('dur').tri.avis, 'sensible');
+  assert.equal([de('bon'), de('double')].filter((a) => a.tri.avis === 'doublon').length, 1);
+
+  // Rien ne sort du jeu sans l'organisateur, et tout peut y revenir.
+  assert.equal(versLeJeu(etat).questions.length, 5);
+  await reussi('mettreDeCote', { id, cle, numeros: [envois.dur.numero], hors: true });
+  assert.equal(versLeJeu(await reussi('gerer', { id, cle })).questions.length, 4);
+  await reussi('mettreDeCote', { id, cle, numeros: [envois.dur.numero], hors: false });
+  assert.equal(versLeJeu(await reussi('gerer', { id, cle })).questions.length, 5);
+  await refuse(404, 'mettreDeCote', { id, cle, numeros: ['inconnu'], hors: true });
+
+  // Tout est relu : plus d'appel payant. Une nouvelle arrive : elle seule part.
+  const avant = recues.length;
+  assert.deepEqual(await reussi('trier', { id, cle }), { relues: 0, reste: 0 });
+  assert.equal(recues.length, avant);
+
+  // Refusé en bloc, le lot est relu une par une, et rien n'est réécrit pour celle qui fâche.
+  const fache = await deposer(lea, 'Celle que l’IA refuse de lire.');
+  await deposer(lea, 'Celle que l’IA lit volontiers.');
+  repondre = ({ a_relire: liste }) => (JSON.stringify(liste).includes('refuse') ? { fin: 'refusal' }
+    : { corps: { anecdotes: liste.map((a) => ({ n: a.n, texte: a.texte, avis: 'ok', doublon_de: 0 })) } });
+  assert.deepEqual(await reussi('trier', { id, cle }), { relues: 2, reste: 0 });
+  assert.equal(recues.at(-1).deja_la.length, 3, 'les autres de la même personne, pour les doublons');
+  const refusee = (await reussi('gerer', { id, cle })).anecdotes.find((a) => a.id === fache.numero);
+  assert.equal(refusee.tri.avis, 'refus');
+  assert.equal(refusee.question, null);
+
+  // Effacer une anecdote emporte sa relecture ; une réponse vide ne marque rien.
+  await reussi('ecarter', { id, cle, numero: fache.numero });
+  const plein = await creer('Léa', 'Hugo');
+  for (let i = 0; i < LOT + 1; i += 1) await reussi('deposer', { id: plein.id, sur: plein.sur, texte: `Histoire numéro ${i} de la série.` });
+  repondre = () => ({ corps: { anecdotes: [] } });
+  await refuse(503, 'trier', { id: plein.id, cle: plein.cle });
+  repondre = ({ a_relire: liste }) => ({ corps: { anecdotes: liste.map((a) => ({ n: a.n, texte: a.texte, avis: 'ok', doublon_de: 99 })) } });
+  assert.deepEqual(await reussi('trier', { id: plein.id, cle: plein.cle }), { relues: LOT, reste: 1 });
+
+  // Un plafond par quiz, même si l'IA s'emmêle à chaque fois.
+  repondre = () => ({ corps: { anecdotes: [] } });
+  for (let i = 2; i < LOTS_PAR_QUIZ; i += 1) await refuse(503, 'trier', { id: plein.id, cle: plein.cle });
+  await refuse(429, 'trier', { id: plein.id, cle: plein.cle });
+
+  // Seule en jeu, c'est l'autre bouton.
+  const seule = await creer('Léa');
+  await refuse(409, 'trier', { id: seule.id, cle: seule.cle });
+});
+
 test('l’IA propose sans rien enregistrer, et n’apprend que le nécessaire', async (t) => {
   const { id, cle, sur } = await creer();
   const { numero } = await reussi('deposer', { id, sur, texte: HISTOIRE, auteur: 'Gaspard' });
@@ -591,7 +704,8 @@ test('l’IA propose sans rien enregistrer, et n’apprend que le nécessaire', 
       ? { id: 'm', type: 'message', role: 'assistant', stop_reason: fin, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: texte }], usage: {} }
       : { type: 'error', error: { type: 'x', message: HISTOIRE } }));
   });
-  await new Promise((ok) => { serveur.listen(0, '127.0.0.1', ok); });
+  await new Promise((ok) => { serveur.listen(portIA, '127.0.0.1', ok); });
+  portIA = serveur.address().port;
   process.env.ANTHROPIC_API_KEY = 'cle-de-test';
   process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${serveur.address().port}`;
   const journal = t.mock.method(console, 'error', () => {});
@@ -623,7 +737,7 @@ test('l’IA propose sans rien enregistrer, et n’apprend que le nécessaire', 
   // À plusieurs, rien à inventer : ni bouton, ni appel.
   const bande = await creer('Léa', 'Hugo');
   const sienne = await reussi('deposer', { id: bande.id, sur: bande.sur, texte: HISTOIRE });
-  assert.equal((await reussi('voir', { id: bande.id })).ia, false);
+  assert.equal((await reussi('gerer', { id: bande.id, cle: bande.cle })).ia, false);
   await refuse(409, 'proposer', { id: bande.id, cle: bande.cle, numero: sienne.numero });
   assert.equal(recues.length, 1);
 

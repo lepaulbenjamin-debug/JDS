@@ -83,9 +83,11 @@ export const onDevineQui = (personnes) => personnes.length > 1;
 
 /**
  * Cette anecdote peut-elle se jouer ? À plusieurs, toujours : l'organisateur joue
- * aussi, et n'a donc rien à relire. Sinon, il lui faut ses fausses réponses.
+ * aussi, et n'a donc rien à relire. Sinon, il lui faut ses fausses réponses. Mise
+ * de côté après la relecture de l'IA, elle ne se joue pas.
  */
-export const estPrete = (anecdote, personnes) => onDevineQui(personnes) || Boolean(anecdote.question?.fausses);
+export const estPrete = (anecdote, personnes) => !anecdote.tri?.hors
+  && (onDevineQui(personnes) || Boolean(anecdote.question?.fausses));
 
 /** Ce que les joueurs liront : la version corrigée s'il y en a une, sinon l'automatique. */
 export const recitDe = ({ question, texte }, nom) => (question && !question.fausses

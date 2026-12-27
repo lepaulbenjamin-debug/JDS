@@ -135,6 +135,14 @@
       <h2 id="titre-preparer"></h2>
       <p id="aide-preparer"></p>
       <p id="avec-ia" hidden>L’IA peut tout proposer, à toi de relire. L’anecdote et le prénom sont alors envoyés à Anthropic, qui fait l’IA Claude.</p>
+      <section id="tri" hidden>
+        <h3>Laisse l’IA relire à ta place</h3>
+        <p id="tri-aide">Elle corrige ce qui trahirait la réponse et repère les doublons, les textes confus et ceux qui pourraient blesser. Tu ne vois que des nombres : la surprise reste entière.</p>
+        <button id="trier" class="bouton bouton-second" type="button"></button>
+        <p id="etat-tri" role="status" aria-live="polite"></p>
+        <div id="a-decider" class="pile"></div>
+        <p class="aide">Les anecdotes et les prénoms sont alors envoyés à Anthropic, qui fait l’IA Claude. Rien n’est effacé : les textes d’origine sont gardés.</p>
+      </section>
       <button id="relire" class="bouton bouton-second" type="button" hidden>Lire et corriger quand même</button>
       <div id="anecdotes" class="pile"></div>
       <p id="vide">Aucune anecdote pour l’instant. Le compteur bougera tout seul.</p>
