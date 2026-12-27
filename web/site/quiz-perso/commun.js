@@ -77,13 +77,13 @@ const enumerer = (noms) => (noms.length > 1 ? `${noms.slice(0, -1).join(', ')} e
  * Le message qui part avec le lien. Il doit se suffire : celui qui le reçoit ne
  * connaît ni le site ni le jeu, et un lien nu dans une conversation n'invite pas.
  */
-export function invitation(personnes, lien) {
+export function invitation(personnes, lien, nom = '') {
   const noms = personnes.map((p) => p.nom);
   const seule = noms.length === 1;
   const qui = noms.length <= 6 ? enumerer(noms) : 'chacun de nous';
   const quoi = 'un souvenir drôle, une gaffe, un petit exploit…';
   return [
-    `🎉 Je prépare un quiz sur ${qui}, et j’ai besoin de toi !`,
+    `🎉 Je prépare un quiz${nom ? `, « ${nom} »` : ` sur ${qui}`}, et j’ai besoin de toi !`,
     seule
       ? `Raconte une ou plusieurs anecdotes vraies sur ${qui} : ${quoi} J’en ferai des questions, avec de fausses réponses au milieu. Ensuite, on joue tous ensemble : à chacun de trouver la vraie !`
       : `Raconte une ou plusieurs anecdotes vraies sur les autres : ${quoi} Ensuite, on joue tous ensemble : il faudra deviner de qui parle chaque histoire !`,

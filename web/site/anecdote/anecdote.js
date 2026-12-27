@@ -8,7 +8,7 @@ import {
   appeler, carnet, dire, pendant, leJour, pourEquilibrer,
 } from '/quiz-perso/commun.js';
 import { creerLaDictee } from './dictee.js';
-import { pioche } from './idees.js';
+import { pioche, mettreEnForme } from './idees.js';
 
 const id = location.hash.slice(1);
 const RELEVE_MS = 20000;
@@ -16,6 +16,9 @@ const envois = carnet('quizroom.anecdotes');
 let quiz = null;
 let dictee = null;
 
+const forme = () => $('#formes input:checked').value;
+const seule = () => (quiz?.personnes.length === 1 ? quiz.personnes[0].nom : null);
+const recit = () => mettreEnForme(forme(), $('#texte').value, seule() ?? undefined);
 const choisie = () => $('#personnes input:checked')?.value ?? null;
 
 /** Les personnes et leur compteur. Le choix en cours survit au rafraîchissement. */
@@ -40,11 +43,13 @@ const poignee = pioche(4);
 
 /** Des pistes pour se souvenir. Rien ne s'écrit à la place de l'auteur : elles ne font que demander. */
 function rendreLesIdees() {
-  const boutons = poignee().map(({ emoji, titre, aide }) => {
+  const boutons = poignee().map(({ emoji, titre, aide, forme: laForme }) => {
     const bouton = el('button', { class: 'idee', type: 'button', 'aria-pressed': 'false', text: `${emoji} ${titre}` });
     bouton.addEventListener('click', () => {
       for (const b of boutons) b.setAttribute('aria-pressed', String(b === bouton));
       $('#idee-aide').textContent = aide;
+      $(`#formes [value=${laForme}]`).checked = true;
+      rendreLaForme();
       $('#texte').focus();
     });
     return bouton;
@@ -55,6 +60,21 @@ function rendreLesIdees() {
     $('#idees .idee-autres').focus();
   });
   clear($('#idees')).append(...boutons, autres);
+}
+
+/** Ce qu'on demande d'écrire, selon que c'est une histoire, une phrase ou un surnom. */
+function rendreLaForme() {
+  const nom = seule();
+  const [titre, exemple, conseil] = {
+    histoire: ['Ton anecdote', nom ? `Le jour où ${nom}…` : 'Cette personne a…',
+      `Une histoire vraie, courte, avec un détail précis.${nom ? '' : ' Écris « cette personne » plutôt que son prénom, un surnom, « il » ou « elle ».'}`],
+    dit: ['Ce que dit cette personne', 'Du coup…', 'Juste ses mots, tels quels. Un seul suffit.'],
+    surnom: ['Son surnom', 'Crevette', nom ? 'Juste le surnom.' : 'Juste le surnom. Choisis-en un que les autres ont oublié : trop connu, il donne la réponse.'],
+  }[forme()];
+  $('#texte-titre').textContent = titre;
+  $('#texte').placeholder = exemple;
+  $('#conseil').textContent = conseil;
+  compter();
 }
 
 async function relever() {
@@ -94,7 +114,15 @@ function fermer(texte) {
   $('#chapo').textContent = texte;
 }
 
+/** L'organisateur raconte aussi : son appareil a noté sa clé, on le ramène chez lui. */
+function rendreLeRetour() {
+  const mien = carnet('quizroom.perso.mes-quiz').lire().find((q) => q.id === id);
+  $('#retour').hidden = !mien;
+  if (mien) $('#retour a').href = `/quiz-perso/#${id}.${mien.cle}`;
+}
+
 async function demarrer() {
+  rendreLeRetour();
   try {
     quiz = await appeler('voir', { id });
   } catch (erreur) {
@@ -104,11 +132,12 @@ async function demarrer() {
     return;
   }
   const { personnes, organisateur } = quiz;
-  const seule = personnes.length === 1 ? personnes[0].nom : null;
-  $('#titre').textContent = seule ? `Raconte une anecdote sur ${seule}` : 'Raconte des anecdotes sur les autres';
+  const vedette = seule();
+  $('#titre').textContent = quiz.nom || (vedette ? `Raconte une anecdote sur ${vedette}` : 'Raconte des anecdotes sur les autres');
   $('#lecteur').textContent = `${organisateur} peut lire les anecdotes, les corriger et les faire lire par une voix de synthèse. Les joueurs les découvrent pendant la partie.`;
-  $('#ia').textContent = quiz.ia
-    ? 'Pour inventer les fausses réponses, l’anecdote et le prénom peuvent être envoyés à une IA (Claude, d’Anthropic).' : '';
+  $('#ia').textContent = !quiz.ia ? ''
+    : vedette ? 'Pour inventer les fausses réponses, l’anecdote et le prénom peuvent être envoyés à une IA (Claude, d’Anthropic).'
+      : `Pour ne pas se gâcher la surprise, ${organisateur} peut aussi les faire relire par une IA (Claude, d’Anthropic) : l’anecdote et le prénom lui sont alors envoyés.`;
   $('#fin').textContent = `le ${leJour(quiz.expire)} au plus tard`;
   $('#regles').hidden = false;
   rendreLesMiennes();
@@ -116,25 +145,35 @@ async function demarrer() {
     fermer(`La récolte est terminée. ${organisateur} prépare le quiz !`);
     return;
   }
-  $('#chapo').textContent = seule
-    ? `${organisateur} prépare un quiz sur ${seule}. Raconte une histoire vraie, elle deviendra une question. Tu peux en envoyer plusieurs. N’en parle pas à ${seule} : c’est peut-être une surprise.`
-    : `${organisateur} prépare un quiz sur vous tous. Raconte des histoires vraies : il faudra deviner de qui elles parlent. Personne d’autre que ${organisateur} ne peut les lire avant la partie.`;
-  $('#texte').placeholder = seule ? `Le jour où ${seule}…` : 'Cette personne a…';
-  $('#conseil').textContent = seule ? '' : ' Écris « cette personne » plutôt que son prénom, un surnom, « il » ou « elle ».';
+  $('#chapo').textContent = vedette
+    ? `${organisateur} prépare un quiz sur ${vedette}. Raconte une histoire vraie, ou juste un mot, une phrase que ${vedette} dit tout le temps : ça deviendra une question. Tu peux en envoyer plusieurs. N’en parle pas à ${vedette} : c’est peut-être une surprise.`
+    : `${organisateur} prépare un quiz sur vous tous. Raconte des histoires vraies, ou juste un mot, une phrase que quelqu’un dit tout le temps : il faudra deviner de qui il s’agit. Personne d’autre que ${organisateur} ne peut les lire avant la partie.`;
   rendreLesPersonnes();
   rendreLesIdees();
+  rendreLaForme();
   $('#depot').hidden = false;
   // Le compteur bouge pendant qu'on écrit : les autres racontent aussi.
   setInterval(() => { if (!document.hidden && quiz.ouvert) relever().catch(() => {}); }, RELEVE_MS);
 }
 
 const MAX = $('#texte').maxLength;
-const compter = () => {
-  const trop = $('#texte').value.length - MAX;
-  $('#compte').textContent = $('#texte').value.length;
+const MIN = 10;
+function compter() {
+  const ecrit = Boolean($('#texte').value.trim());
+  const pret = recit();
+  const longueur = forme() === 'histoire' ? $('#texte').value.length : pret.length;
+  const trop = longueur - MAX;
+  $('#compte').textContent = longueur;
+  $('#apercu').hidden = forme() === 'histoire' || !pret;
+  $('#apercu').textContent = `Ce qui sera envoyé : « ${pret} »`;
   // `maxlength` n'arrête que le clavier : une dictée peut déborder.
-  $('#texte').setCustomValidity(trop > 0 ? `C’est trop long de ${trop} caractère${trop > 1 ? 's' : ''}. Raccourcis un peu.` : '');
-};
+  $('#texte').setCustomValidity(
+    trop > 0 ? `C’est trop long de ${trop} caractère${trop > 1 ? 's' : ''}. Raccourcis un peu.`
+      : ecrit && !pret ? 'Il manque les mots.'
+        : ecrit && pret.length < MIN ? 'C’est court pour une histoire. Si c’est un mot ou un surnom, choisis-le juste au-dessus.' : '',
+  );
+}
+$('#formes').addEventListener('change', rendreLaForme);
 $('#texte').addEventListener('input', compter);
 
 dictee = creerLaDictee({
@@ -171,7 +210,7 @@ $('#depot').addEventListener('submit', (evenement) => {
     return;
   }
   pendant($('#depot button[type=submit]'), async () => {
-    const texte = $('#texte').value.trim();
+    const texte = recit();
     const sur = choisie();
     try {
       const { numero, retrait } = await appeler('deposer', {

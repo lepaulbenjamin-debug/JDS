@@ -42,6 +42,19 @@ if (/\/jouer$/.test(location.pathname)) location.replace(location.pathname + '/'
 
 <main id="app">
 
+  <!-- L'arrivée par un lien : la salle s'ouvre, il ne manque que le prénom -->
+  <section class="screen" data-screen="invitation" hidden>
+    <h2 id="invitation-titre" class="screen-title">On ouvre la salle…</h2>
+    <form id="invitation" hidden>
+      <p id="invitation-qui" class="muted"></p>
+      <div class="field">
+        <label for="invitation-prenom">Ton prénom</label>
+        <input id="invitation-prenom" type="text" autocomplete="given-name" maxlength="18" placeholder="Prénom" enterkeyhint="go" required>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">Entrer dans la salle</button>
+    </form>
+  </section>
+
   <!-- Accueil : créer ou rejoindre -->
   <section class="screen" data-screen="accueil">
     <div class="hero">
@@ -162,7 +175,7 @@ if (/\/jouer$/.test(location.pathname)) location.replace(location.pathname + '/'
   <section class="screen" data-screen="lobby" hidden>
     <p class="muted small centre">Code du salon</p>
     <p id="code-affiche" class="code-affiche"></p>
-    <p class="muted small centre">Les autres ouvrent cette page et tapent ce code.</p>
+    <p class="muted small centre">Envoie le lien : il ouvre directement la salle. Ou dicte ce code.</p>
 
     <div id="qr-lien" class="lien-partage"></div>
 

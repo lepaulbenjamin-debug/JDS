@@ -136,7 +136,9 @@ test('les ventes : payées, remboursées, abandonnées, et rien des autres sites
   const pack = { produit: PRODUIT_PACK, compte: 'secret-du-compte', article: 'noel' };
   const pages = [
     [caisse('a', pack), caisse('b', pack, { rendu: 399 }), caisse('c', pack, { paye: false, status: 'expired' })],
-    [caisse('d', { produit: PRODUIT, quiz: 'secret-du-quiz' }, { prix: 999 }), caisse('e', { produit: 'autre-site' })],
+    [caisse('d', { produit: PRODUIT, quiz: 'secret-du-quiz' }, { prix: 999 }), caisse('e', { produit: 'autre-site' }),
+      // Un code à 100 % : rien d'encaissé, mais pas un abandon.
+      { ...caisse('f', { produit: PRODUIT, quiz: 'secret-du-quiz' }, { paye: false, prix: 0 }), payment_status: 'no_payment_required' }],
   ];
   const demandes = [];
   stripe = (url) => {
@@ -148,7 +150,7 @@ test('les ventes : payées, remboursées, abandonnées, et rien des autres sites
   assert.equal(demandes.length, 2);
   assert.equal(boutique.incomplet, false);
   assert.deepEqual(boutique.liste.map((v) => [v.etat, v.centimes, v.net]), [
-    ['payee', 399, 368], ['remboursee', 399, -31], ['abandonnee', 0, 0], ['payee', 999, 968],
+    ['payee', 399, 368], ['remboursee', 399, -31], ['abandonnee', 0, 0], ['payee', 999, 968], ['payee', 0, 0],
   ]);
   assert.equal(boutique.liste.at(-1).nom, 'Quiz personnalisé');
 
@@ -161,7 +163,9 @@ test('les ventes : payées, remboursées, abandonnées, et rien des autres sites
 });
 
 test('rien ne sort qui désigne quelqu’un, ni un quiz personnalisé', async () => {
-  const perso = (action, donnees) => handleAnecdotesRequest({ method: 'POST', body: { action, ...donnees }, headers: {} });
+  const perso = (action, donnees) => handleAnecdotesRequest({
+    method: 'POST', body: { action, ...donnees }, headers: { authorization: `Bearer ${joueur}` },
+  });
   const { body: quiz } = await perso('creer', { personnes: ['Barnabé'], organisateur: 'Clotilde' });
   const { body: lu } = await perso('voir', { id: quiz.id });
   const depot = await perso('deposer', { id: quiz.id, sur: lu.personnes[0].id, texte: 'A mangé une bougie au réveillon.', auteur: 'Hippolyte' });

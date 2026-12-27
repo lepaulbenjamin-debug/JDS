@@ -2,9 +2,10 @@
 //
 // Sa clé est dans l'ancre de l'adresse (`#identifiant.clé`), que le navigateur
 // n'envoie jamais au serveur. Elle est aussi notée sur cet appareil, pour
-// retrouver ses quiz sans avoir gardé le lien. Rangé dans un compte, un quiz
-// s'ouvre aussi sans clé, depuis n'importe quel appareil connecté.
+// retrouver ses quiz sans avoir gardé le lien. On crée un quiz depuis un compte :
+// il s'ouvre donc aussi sans clé, depuis n'importe quel appareil connecté.
 
+import { demanderUnCode, ouvrirParCode } from '/jouer/js/compte.js';
 import { $, el, clear } from '/jouer/js/ui.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, nomDuQuiz, MANCHES_MAX,
@@ -14,6 +15,7 @@ import {
 import {
   appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer, invitation,
 } from './commun.js';
+import { questionToutePrete } from '/anecdote/idees.js';
 
 const REPONSE_MAX = 90;
 const RECIT_MAX = 400;
@@ -27,10 +29,11 @@ const retour = new URLSearchParams(location.search).get('retour');
 const gerer = (action, donnees) => appeler(action, { id, cle, ...donnees }, jeton);
 // Le jeton que le jeu a rangé ici, sur le même site. La page de dépôt, elle, ne
 // l'envoie jamais : qui raconte une anecdote peut rester anonyme.
-const jeton = (() => {
+const lireLeJeton = () => {
   try { return localStorage.getItem('quizroom.jeton') ?? ''; } catch { return ''; }
-})();
-const nomPour = (noms) => `Quiz sur ${noms.join(', ')}`;
+};
+let jeton = lireLeJeton();
+const nomPour = (noms, nom = '') => nom || `Quiz sur ${noms.join(', ')}`;
 
 let quiz = null;
 let aDeviner = null;                       // la façon de jouer des fiches affichées
@@ -41,9 +44,10 @@ const enCours = new Set();                 // celles qu'on a commencé à rempli
 /* --- L'accueil ------------------------------------------------------------- */
 
 function rendreMesQuiz(duCompte = []) {
-  const ici = mesQuiz.lire();
-  const ailleurs = duCompte.filter((q) => !ici.some((i) => i.id === q.id))
-    .map((q) => ({ id: q.id, nom: nomPour(q.personnes) }));
+  // Renommé depuis un autre appareil, un quiz d'ici suit le compte.
+  const aJour = duCompte.map((q) => ({ id: q.id, nom: nomPour(q.personnes, q.nom) }));
+  const ici = mesQuiz.lire().map((q) => ({ ...q, ...aJour.find((c) => c.id === q.id) }));
+  const ailleurs = aJour.filter((q) => !ici.some((i) => i.id === q.id));
   const connus = [...ici, ...ailleurs];
   $('#mes-quiz').hidden = !connus.length;
   clear($('#liste-quiz')).append(...connus.map((q) => el('a', {
@@ -59,24 +63,88 @@ async function rendreAccueil() {
     $('#tarif').textContent = `Gratuit jusqu’à ${offre.gratuites} questions. Le quiz complet, avec la voix de Troy : ${enEuros(offre.centimes)}, une seule fois. Tes invités ne paient jamais.`;
     $('#tarif').hidden = false;
   }).catch(() => { /* le prix se redira avant de payer */ });
-  let connecte = Boolean(jeton);
-  if (connecte) {
+  await rendreLeCompte();
+}
+
+async function rendreLeCompte() {
+  if (jeton) {
     try {
       rendreMesQuiz((await appeler('miens', {}, jeton)).quiz);
     } catch (erreur) {
-      if (erreur.status === 401) connecte = false;
+      if (erreur.status === 401) jeton = '';           // session fermée ou expirée
       else dire(erreur.message);
     }
   }
-  $('#compte-absent').hidden = connecte;
+  $('#compte-absent').hidden = Boolean(jeton);
+  $('#besoin-compte').hidden = Boolean(jeton);
 }
+
+/* --- Se connecter sans quitter la page -------------------------------------- */
+
+let aCreer = null;                         // le quiz rempli, qui attend un compte
+
+/** La connexion prend la place du formulaire, qui garde ce qu'on y a écrit. */
+function montrerLaConnexion(oui) {
+  $('#connexion').hidden = !oui;
+  $('#creation').hidden = oui;
+  $('#mes-quiz').hidden = oui || !$('#liste-quiz').children.length;
+  $('#compte-absent').hidden = oui || Boolean(jeton);
+}
+
+function demanderLeCompte(donnees = null) {
+  aCreer = donnees;
+  $('#connexion-titre').textContent = aCreer ? 'Il ne manque que ton compte' : 'Te connecter';
+  $('#valider').textContent = aCreer ? 'Créer mon quiz' : 'Me connecter';
+  $('#courriel').hidden = false;
+  $('#code').hidden = true;
+  montrerLaConnexion(true);
+  $('#email').focus();
+}
+
+async function creerLeQuiz(donnees) {
+  try {
+    const neuf = await appeler('creer', donnees, jeton);
+    location.hash = `${neuf.id}.${neuf.cle}`;
+  } catch (erreur) {
+    if (erreur.status !== 401) throw erreur;
+    jeton = '';
+    demanderLeCompte(donnees);
+  }
+}
+
+$('#me-connecter').addEventListener('click', () => demanderLeCompte());
+$('#renoncer').addEventListener('click', () => montrerLaConnexion(false));
+$('#autre-adresse').addEventListener('click', () => demanderLeCompte(aCreer));
+
+$('#courriel').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#courriel [type="submit"]'), async () => {
+    const email = $('#email').value.trim();
+    await demanderUnCode(email);
+    $('#code-adresse').textContent = email;
+    $('#chiffres').value = '';
+    $('#courriel').hidden = true;
+    $('#code').hidden = false;
+    $('#chiffres').focus();
+  });
+});
+
+$('#code').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#valider'), async () => {
+    await ouvrirParCode($('#email').value.trim(), $('#chiffres').value.trim());
+    jeton = lireLeJeton();
+    montrerLaConnexion(false);
+    if (aCreer) await creerLeQuiz(aCreer);
+    await rendreLeCompte();
+  });
+});
 
 $('#creation').addEventListener('submit', (evenement) => {
   evenement.preventDefault();
-  pendant($('#creation button'), async () => {
+  pendant($('#creation button'), () => {
     const noms = $('#noms').value.split(/[,;\n]/).map((n) => n.trim()).filter(Boolean);
-    const neuf = await appeler('creer', { personnes: noms, organisateur: $('#organisateur').value });
-    location.hash = `${neuf.id}.${neuf.cle}`;
+    return creerLeQuiz({ personnes: noms, organisateur: $('#organisateur').value, nom: $('#nom').value });
   });
 });
 
@@ -102,12 +170,14 @@ function champsPourDeviner(_, anecdote, nom) {
 
 /** Une seule personne : trois fausses histoires à inventer. */
 function champsAvecFausses(question, anecdote, nom) {
+  const prete = questionToutePrete(anecdote.texte, nom);
+  const histoire = prete?.bonne ?? anecdote.texte;
   const texte = champ('La question',
-    question?.texte ?? `Laquelle de ces histoires est vraiment arrivée à ${nom} ?`, 160);
+    question?.texte ?? prete?.texte ?? `Laquelle de ces histoires est vraiment arrivée à ${nom} ?`, 160);
   // L'anecdote est la bonne réponse quand elle tient sur un bouton ; sinon, à
   // l'organisateur de la résumer : la couper à sa place lui ôterait sa chute.
   const bonne = champ('La bonne réponse',
-    question?.bonne ?? (anecdote.texte.length <= REPONSE_MAX ? anecdote.texte : ''), REPONSE_MAX,
+    question?.bonne ?? (histoire.length <= REPONSE_MAX ? histoire : ''), REPONSE_MAX,
     { placeholder: 'L’anecdote, en quelques mots' });
   const fausses = [0, 1, 2].map((i) => zone(question?.fausses[i] ?? '', REPONSE_MAX, {
     placeholder: `Fausse réponse ${i + 1}`, 'aria-label': `Fausse réponse ${i + 1}`,
@@ -228,6 +298,42 @@ function rendreLesAnecdotes() {
   }
 }
 
+function rendreLeNom() {
+  $('#titre').textContent = nomDuQuiz(quiz.personnes, quiz.nom);
+  $('#renommer').textContent = quiz.nom ? 'Renommer' : 'Donner un nom';
+}
+
+/** Noté sur cet appareil avec sa clé, pour le retrouver sans le lien. */
+function noterIci() {
+  if (!cle) return;
+  mesQuiz.retirer((q) => q.id === id);
+  mesQuiz.ajouter({ id, cle, nom: nomPour(quiz.personnes.map((p) => p.nom), quiz.nom), expire: quiz.expire });
+}
+
+function montrerLeNommage(oui) {
+  $('#nommage').hidden = !oui;
+  $('#renommer').hidden = oui;
+}
+
+$('#renommer').addEventListener('click', () => {
+  $('#nouveau-nom').value = quiz.nom;
+  montrerLeNommage(true);
+  $('#nouveau-nom').focus();
+});
+
+$('#nommage').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#nommage [type="submit"]'), async () => {
+    quiz.nom = (await gerer('nommer', { nom: $('#nouveau-nom').value })).nom;
+    rendreLeNom();
+    rendreLesTotaux();                     // la copie déjà dans le jeu change de nom aussi
+    noterIci();
+    montrerLeNommage(false);
+    $('#renommer').focus();
+    dire(quiz.nom ? 'C’est noté.' : 'Le quiz reprend les prénoms pour titre.');
+  });
+});
+
 function rendreLeCompteur() {
   const { personnes } = quiz;
   const lignes = personnes.map((p) => {
@@ -246,7 +352,7 @@ function rendreLeCompteur() {
   });
   const conseil = pourEquilibrer(personnes);
   clear($('#compteur')).append(...lignes, ...(conseil ? [el('p', { class: 'auteur', text: conseil })] : []));
-  $('#titre').textContent = nomDuQuiz(personnes);
+  rendreLeNom();
   $('#surprise').textContent = personnes.length === 1 ? `Pas à ${personnes[0].nom}, si c’est une surprise.` : '';
 }
 
@@ -262,14 +368,15 @@ $('#ajout').addEventListener('submit', (evenement) => {
 function rendreLesTotaux() {
   const { total } = quiz;
   const pretes = quiz.anecdotes.filter((a) => estPrete(a, quiz.personnes)).length;
-  const s = (n) => (n > 1 ? 's' : '');
   $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${(quiz.paye ? leJourEtLAn : leJour)(quiz.expire)}.`;
   $('#vide').hidden = total > 0;
   $('#avec-ia').hidden = !quiz.ia;
+  $('#raconter').hidden = !quiz.ouvert;
   $('#cloturer').textContent = quiz.ouvert ? 'Fermer la récolte' : 'Rouvrir la récolte';
   $('#jouer').disabled = !pretes;
   $('#jouer').textContent = pretes ? `Jouer avec ${pretes} question${s(pretes)}` : 'Aucune question prête';
 
+  rendreLeTri();
   rendreLOffre();
   rendreLaVoix();
 
@@ -285,6 +392,95 @@ async function relever() {
   rendreLeCompteur();
   rendreLesAnecdotes();
   rendreLesTotaux();
+}
+
+/* --- La relecture par l'IA ------------------------------------------------- */
+
+const s = (n) => (n > 1 ? 's' : '');
+let trie = false;
+
+/** Ce que l'IA laisse à décider, du plus délicat au plus anodin. Jamais de qui il s'agit. */
+const A_DECIDER = [
+  ['sensible', (n) => `${n} anecdote${s(n)} qui peu${n > 1 ? 'vent' : 't'} blesser ou gêner`, 'Lue devant tout le monde, elle pourrait faire de la peine. En cas de doute, retire.'],
+  ['refus', (n) => `${n} anecdote${s(n)} que l’IA n’a pas voulu relire`, 'Souvent un sujet délicat. En cas de doute, retire.'],
+  ['flou', (n) => `${n} anecdote${s(n)} difficile${s(n)} à comprendre`, 'Il manque un bout de l’histoire, ou elle est confuse.'],
+  ['doublon', (n) => `${n} doublon${s(n)}`, 'La même histoire, déjà racontée par quelqu’un d’autre.'],
+];
+
+const mettreDeCote = async (anecdotes, hors) => {
+  await gerer('mettreDeCote', { numeros: anecdotes.map((a) => a.id), hors });
+  await relever();
+};
+
+function ligneADecider([avis, titre, aide]) {
+  const siennes = quiz.anecdotes.filter((a) => a.tri?.avis === avis);
+  if (!siennes.length) return null;
+  const hors = siennes.every((a) => a.tri.hors);
+  const changer = el('button', {
+    class: 'bouton bouton-second', type: 'button', text: hors ? 'Remettre dans le jeu' : 'Retirer du jeu',
+  });
+  changer.addEventListener('click', () => pendant(changer, () => mettreDeCote(siennes, !hors)));
+  const voir = el('button', { class: 'bouton bouton-second', type: 'button', text: 'Voir sans dire de qui' });
+  voir.addEventListener('click', () => {
+    if (!confirm(`Tu vas lire ${siennes.length > 1 ? `ces ${siennes.length} anecdotes` : 'cette anecdote'}, sans savoir de qui elle${s(siennes.length)} parle${siennes.length > 1 ? 'nt' : ''}. Continuer ?`)) return;
+    montrees.add(avis);
+    rendreLeTri();
+  });
+  voir.hidden = montrees.has(avis);
+  const textes = montrees.has(avis) ? siennes.map((a) => {
+    const bouton = el('button', { class: 'bouton bouton-second', type: 'button', text: a.tri.hors ? 'Remettre' : 'Retirer' });
+    bouton.addEventListener('click', () => pendant(bouton, () => mettreDeCote([a], !a.tri.hors)));
+    const { nom } = quiz.personnes.find((p) => p.id === a.sur);
+    return el('div', { class: 'compte-ligne' }, [el('span', { class: 'nom', text: recitDe(a, nom) }), bouton]);
+  }) : [];
+  return el('div', { class: 'fiche' }, [
+    el('p', { class: 'recit', text: titre(siennes.length) }),
+    el('p', { class: 'auteur', text: hors ? 'Hors du jeu.' : aide }),
+    ...textes,
+    el('div', { class: 'actions' }, [changer, voir]),
+  ]);
+}
+const montrees = new Set();                // les catégories qu'on a choisi de lire
+
+function rendreLeTri() {
+  $('#tri').hidden = !quiz.tri || !quiz.anecdotes.length;
+  if (trie || $('#tri').hidden) return;
+  const relues = quiz.anecdotes.filter((a) => a.tri);
+  const reste = quiz.anecdotes.length - relues.length;
+  const corrigees = relues.filter((a) => a.tri.change).length;
+  $('#trier').hidden = !reste;
+  $('#trier').textContent = relues.length ? `Relire ${reste > 1 ? `les ${reste} suivantes` : 'la suivante'}` : 'Laisser l’IA relire';
+  const lignes = A_DECIDER.map(ligneADecider).filter(Boolean);
+  $('#etat-tri').textContent = relues.length
+    ? `✔ ${relues.length} anecdote${s(relues.length)} relue${s(relues.length)}, ${corrigees} corrigée${s(corrigees)}. ${lignes.length ? 'À toi de décider pour celles-ci :' : 'Rien à signaler.'}` : '';
+  clear($('#a-decider')).append(...lignes);
+}
+
+/** Un lot par appel. Interrompue, la relecture reprend là où elle en était. */
+async function trier() {
+  const total = quiz.anecdotes.filter((a) => !a.tri).length;
+  const dejaLu = clipsDuQuiz(versLeJeu(quiz)).length > clipsAFaire(versLeJeu(quiz)).length;
+  if (!confirm(`Confier ${total > 1 ? `${total} anecdotes` : 'cette anecdote'} à l’IA ? Elles partent chez Anthropic avec les prénoms.${dejaLu ? ' Troy devra réenregistrer celles qu’elle corrige.' : ''}`)) return;
+  trie = true;
+  $('#trier').hidden = true;
+  const suivre = (faites) => { $('#etat-tri').textContent = `L’IA relit… ${faites} / ${total}. Garde cette page ouverte.`; };
+  suivre(0);
+  try {
+    for (let reste = total; reste > 0;) {
+      ({ reste } = await gerer('trier'));
+      suivre(Math.max(0, total - reste));
+    }
+  } finally {
+    trie = false;
+    // Les fiches ouvertes montrent l'ancien texte, sauf celle qu'on est en train d'écrire.
+    for (const [numero, noeud] of fiches) {
+      if (enCours.has(numero)) continue;
+      noeud.remove();
+      fiches.delete(numero);
+    }
+    await relever().catch(() => { /* au prochain tour */ });
+    rendreLeTri();
+  }
 }
 
 /* --- L'achat --------------------------------------------------------------- */
@@ -384,9 +580,10 @@ async function copier(texte, dit) {
 function brancherLaGestion() {
   const lienDepot = `${location.origin}/anecdote/#${id}`;
   $('#lien-depot').textContent = lienDepot;
+  $('#raconter').href = lienDepot;
 
   $('#partager').addEventListener('click', async () => {
-    const message = invitation(quiz.personnes, lienDepot);
+    const message = invitation(quiz.personnes, lienDepot, quiz.nom);
     if (!navigator.share) { await copier(message, 'Message et lien copiés. Colle-les dans votre conversation.'); return; }
     // Le lien est dans le texte, et non à part : « Copier », dans le menu de
     // partage d'un téléphone, peut sinon n'emporter que l'adresse.
@@ -399,6 +596,7 @@ function brancherLaGestion() {
     await gerer('lire');
     await relever();
   }));
+  $('#trier').addEventListener('click', () => pendant($('#trier'), trier));
   $('#faire-la-voix').addEventListener('click', () => pendant($('#faire-la-voix'), faireLaVoix));
   $('#cloturer').addEventListener('click', () => pendant($('#cloturer'), async () => {
     quiz.ouvert = (await gerer('ouvrir', { ouvert: !quiz.ouvert })).ouvert;
@@ -446,11 +644,8 @@ async function demarrer() {
     dire(erreur.status === 403 && !cle ? 'Connecte-toi au compte qui a ce quiz, ou ouvre ton lien privé.' : erreur.message);
     return;
   }
-  if (cle) {
-    mesQuiz.retirer((q) => q.id === id);
-    mesQuiz.ajouter({ id, cle, nom: nomPour(quiz.personnes.map((p) => p.nom)), expire: quiz.expire });
-  }
-  // Connecté : le quiz rejoint le compte tout seul, à sa création comme plus tard.
+  noterIci();
+  // Un quiz d'avant les comptes obligatoires rejoint le compte tout seul.
   let dansMonCompte = !cle;
   if (cle && jeton) {
     dansMonCompte = await gerer('ranger').then(() => true, () => false);

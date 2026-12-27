@@ -25,8 +25,15 @@ const SECRET = 'whsec_essai';
 const JOUR = 24 * 3600 * 1000;
 const TROY = nodeFs.readFileSync('web/quiz/audio/troy/emcee/clasheur/podium/0.mp3');
 
+// Créer un quiz demande un compte. Le reste, ici, se fait la clé en main.
+let codeDePaul;
+await demanderUnCode('paul@example.com', (_, c) => { codeDePaul = c; return {}; });
+const paul = { authorization: `Bearer ${(await ouvrirParCode('paul@example.com', codeDePaul)).jeton}` };
+
 const appel = (action, donnees = {}, headers = {}) => handleAnecdotesRequest({
-  method: 'POST', body: { action, ...donnees }, headers: { host: 'www.quizentreamis.fr', ...headers },
+  method: 'POST',
+  body: { action, ...donnees },
+  headers: { host: 'www.quizentreamis.fr', ...(action === 'creer' ? paul : {}), ...headers },
 });
 const reussi = async (...args) => {
   const { status, body } = await appel(...args);
@@ -200,6 +207,45 @@ test('la caisse : le prix d’ici, le bon quiz, et rien de privé chez Stripe', 
 
   // Et payer n'est pas revenir : la page de retour n'ouvre rien.
   assert.equal((await reussi('gerer', cles(quiz))).complet, false);
+});
+
+test('un code de réduction : saisi chez Stripe, et le vrai montant dans la confirmation', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const quiz = await creer(9);
+  await reussi('acheter', { ...cles(quiz), accord: true });
+  const envoye = new URLSearchParams(vers('checkout/sessions')[0].body);
+  assert.equal(envoye.get('allow_promotion_codes'), 'true');
+  assert.equal(await notifier(paye(quiz.id, 'pi_code', { amount_total: 499, currency: 'eur' })), 200);
+  assert.equal((await reussi('gerer', cles(quiz))).complet, true);
+  const lettre = JSON.parse(vers('resend')[0].body).text;
+  assert.match(lettre, /4,99 €/);
+  assert.doesNotMatch(lettre, /9,99/);
+});
+
+test('renommer un quiz payé ne change ni l’achat ni sa date', async (t) => {
+  ouvrirLaVente(t);
+  const quiz = await creer(9);
+  await notifier(paye(quiz.id, 'pi_nom'));
+  const avant = await reussi('gerer', cles(quiz));
+  assert.equal(avant.paye, true);
+  await reussi('nommer', { ...cles(quiz), nom: 'Réveillon' });
+  assert.deepEqual(await reussi('gerer', cles(quiz)), { ...avant, nom: 'Réveillon' });
+  await reussi('nommer', { ...cles(quiz), nom: '' });
+  assert.deepEqual(await reussi('gerer', cles(quiz)), avant);
+});
+
+test('un code à 100 % ouvre le quiz sans paiement, et ne rembourse rien', async (t) => {
+  const { vers } = ouvrirLaVente(t);
+  const quiz = await creer(9);
+  const offert = (id) => paye(quiz.id, null, { id, payment_status: 'no_payment_required', amount_total: 0, currency: 'eur' });
+  assert.equal(await notifier(offert('cs_1')), 200);
+  assert.equal((await reussi('gerer', cles(quiz))).complet, true);
+  assert.match(JSON.parse(vers('resend')[0].body).text, /0,00 €[^]*cs_1/);
+  // Répétée, ou en double depuis un autre onglet : ni second message, ni remboursement.
+  assert.equal(await notifier(offert('cs_1')), 200);
+  assert.equal(await notifier(offert('cs_2')), 200);
+  assert.equal(vers('resend').length, 1);
+  assert.equal(vers('refunds').length, 0);
 });
 
 test('payé : ce quiz s’ouvre, lui seul, avec la voix, pour six mois', async (t) => {

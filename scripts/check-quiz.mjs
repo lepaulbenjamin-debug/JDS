@@ -4532,6 +4532,8 @@ test('le site généré : chiffres justes, liens qui mènent quelque part, sitem
     }
 
     const accueil = await lire(join(sortie, 'index.html'), 'utf8');
+    assert.match(accueil, /href="\/jouer\/\?compte"/, 'pas d’accès au compte depuis l’accueil');
+    assert.ok(nodeFs.existsSync(join(sortie, 'compte.svg')));
     const liste = accueil.match(/<ul class="themes" data-liste="themes">([\s\S]*?)<\/ul>/)[1];
     assert.equal([...liste.matchAll(/<li><a href=/g)].length, themes);
 
@@ -4548,6 +4550,7 @@ test('le site généré : chiffres justes, liens qui mènent quelque part, sitem
       assert.ok(urls.includes(`https://www.quizentreamis.fr/${page.adresse}/`));
       const html = await lire(join(sortie, page.adresse, 'index.html'), 'utf8');
       assert.match(html, new RegExp(`<link rel="canonical" href="https://www.quizentreamis.fr/${page.adresse}/">`));
+      if (!page.surMesure) assert.match(html, /href="\/jouer\/\?compte"/, `pas d’accès au compte : ${page.adresse}`);
       const titre = html.match(/<title>([^<]*)<\/title>/)[1];
       assert.ok(titre.length <= 80, `titre trop long (${titre.length}) : ${titre}`);
     }

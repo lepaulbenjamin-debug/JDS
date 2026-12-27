@@ -32,7 +32,10 @@
 <header class="entete">
   <div class="enveloppe">
     <a class="marque" href="/"><img src="/jouer/logo.svg" alt="Quiz entre amis" width="129" height="64"></a>
-    <nav><a class="bouton bouton-primaire bouton-petit" href="/quiz-perso/">Mes quiz</a></nav>
+    <nav>
+      <a class="lien-compte" href="/jouer/?compte" title="Mon compte"><img src="/compte.svg" alt="Mon compte" width="28" height="28"></a>
+      <a class="bouton bouton-primaire bouton-petit" href="/quiz-perso/">Mes quiz</a>
+    </nav>
   </div>
 </header>
 
@@ -56,28 +59,69 @@
           <input id="organisateur" type="text" maxlength="30" required autocomplete="given-name">
           <p class="aide">Pour que tes proches sachent qui leur demande.</p>
         </div>
+        <div class="champ">
+          <label for="nom">Nom du quiz (facultatif)</label>
+          <input id="nom" type="text" maxlength="40" autocomplete="off" placeholder="Réveillon 2026">
+          <p class="aide">Tes proches le verront. Sans nom, on affiche les prénoms.</p>
+        </div>
         <button class="bouton bouton-primaire" type="submit">Créer le lien</button>
+        <p id="besoin-compte" class="aide" hidden>Il te faut un compte : ton adresse et un code reçu par courriel, sans mot de passe. Tes invités, eux, n’en ont pas besoin.</p>
       </form>
+      <section id="connexion" hidden>
+        <h2 id="connexion-titre"></h2>
+        <form id="courriel" class="formulaire">
+          <p>Ton compte garde tes quiz et les rend sur tous tes appareils. Pas de mot de passe : un code suffit.</p>
+          <div class="champ">
+            <label for="email">Ton adresse</label>
+            <input id="email" type="email" required autocomplete="email" maxlength="160">
+          </div>
+          <div class="actions">
+            <button class="bouton bouton-primaire" type="submit">Recevoir un code</button>
+            <button id="renoncer" class="bouton bouton-second" type="button">Retour</button>
+          </div>
+        </form>
+        <form id="code" class="formulaire" hidden>
+          <p>Un code à six chiffres est parti vers <b id="code-adresse"></b>. Regarde aussi dans les indésirables.</p>
+          <div class="champ">
+            <label for="chiffres">Le code</label>
+            <input id="chiffres" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+          </div>
+          <div class="actions">
+            <button id="valider" class="bouton bouton-primaire" type="submit"></button>
+            <button id="autre-adresse" class="bouton bouton-second" type="button">Changer d’adresse</button>
+          </div>
+        </form>
+      </section>
       <section id="mes-quiz" class="bloc" hidden>
         <h2>Tes quiz</h2>
         <div id="liste-quiz" class="pile"></div>
       </section>
       <section id="compte-absent" class="bloc" hidden>
-        <h2>Sur tous tes appareils</h2>
-        <p>Connecte-toi : tes quiz te suivront sur ton téléphone et ton ordinateur, sans lien à garder.</p>
-        <a class="bouton bouton-second" href="/jouer/?compte">Me connecter</a>
+        <h2>Tu as déjà un quiz ?</h2>
+        <p>Connecte-toi pour le retrouver ici.</p>
+        <button id="me-connecter" class="bouton bouton-second" type="button">Me connecter</button>
       </section>
     </div>
 
     <div id="gestion" hidden>
+      <p class="retour"><a href="/quiz-perso/">← Tous mes quiz</a></p>
       <h1 id="titre"></h1>
       <p id="etat" class="date"></p>
+      <button id="renommer" class="bouton bouton-second" type="button"></button>
+      <form id="nommage" hidden>
+        <div class="ligne">
+          <input id="nouveau-nom" type="text" maxlength="40" autocomplete="off" placeholder="Réveillon 2026" aria-label="Nom du quiz">
+          <button class="bouton bouton-second" type="submit">Enregistrer</button>
+        </div>
+        <p class="auteur">Tes proches le verront. Laisse vide pour afficher les prénoms.</p>
+      </form>
 
       <h2>1. Récolte les anecdotes</h2>
       <p>Envoie ce lien au groupe. Chacun voit le compteur, jamais les anecdotes des autres. <strong id="surprise"></strong></p>
       <p id="lien-depot" class="lien"></p>
       <div class="actions">
         <button id="partager" class="bouton bouton-primaire" type="button">Envoyer le lien</button>
+        <a id="raconter" class="bouton bouton-second">Ajouter une anecdote</a>
         <button id="cloturer" class="bouton bouton-second" type="button"></button>
       </div>
 
@@ -91,6 +135,14 @@
       <h2 id="titre-preparer"></h2>
       <p id="aide-preparer"></p>
       <p id="avec-ia" hidden>L’IA peut tout proposer, à toi de relire. L’anecdote et le prénom sont alors envoyés à Anthropic, qui fait l’IA Claude.</p>
+      <section id="tri" hidden>
+        <h3>Laisse l’IA relire à ta place</h3>
+        <p id="tri-aide">Elle corrige ce qui trahirait la réponse et repère les doublons, les textes confus et ceux qui pourraient blesser. Tu ne vois que des nombres : la surprise reste entière.</p>
+        <button id="trier" class="bouton bouton-second" type="button"></button>
+        <p id="etat-tri" role="status" aria-live="polite"></p>
+        <div id="a-decider" class="pile"></div>
+        <p class="aide">Les anecdotes et les prénoms sont alors envoyés à Anthropic, qui fait l’IA Claude. Rien n’est effacé : les textes d’origine sont gardés.</p>
+      </section>
       <button id="relire" class="bouton bouton-second" type="button" hidden>Lire et corriger quand même</button>
       <div id="anecdotes" class="pile"></div>
       <p id="vide">Aucune anecdote pour l’instant. Le compteur bougera tout seul.</p>
@@ -113,6 +165,7 @@
         <p>Un seul paiement, sans abonnement. Tes invités ne paient rien.</p>
         <form id="achat">
           <label class="accord"><input id="accord" type="checkbox" required> <span>Je veux mon quiz complet tout de suite, et je renonce à mon droit de rétractation de 14 jours. J’accepte les <a href="/conditions-de-vente" target="_blank" rel="noopener">conditions de vente</a>.</span></label>
+          <p class="aide"><strong>Un code de réduction ?</strong> Tu le saisis à l’étape suivante, sur la page de paiement. Le nouveau prix s’affiche avant de payer.</p>
           <button id="payer" class="bouton bouton-primaire" type="submit"></button>
         </form>
         <p class="aide">Paiement par Stripe : ta carte ne passe pas par ce site.</p>

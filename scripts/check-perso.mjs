@@ -12,8 +12,8 @@ import * as nodeFs from 'node:fs';
 import { createServer } from 'node:http';
 
 import {
-  handleAnecdotesRequest, ANECDOTES_MAX, ANECDOTE_MAX, PERSONNES_MAX, DUREE_JOURS, REPONSE_MAX,
-  PROPOSITIONS_PAR_HEURE, PROPOSITIONS_PAR_QUIZ, PROPOSITIONS_PAR_JOUR,
+  handleAnecdotesRequest, ANECDOTES_MAX, ANECDOTE_MAX, PERSONNES_MAX, DUREE_JOURS, REPONSE_MAX, NOM_MAX,
+  PROPOSITIONS_PAR_HEURE, PROPOSITIONS_PAR_QUIZ, PROPOSITIONS_PAR_JOUR, LOT, LOTS_PAR_QUIZ,
 } from '../lib/anecdotes.js';
 import { demanderUnCode, ouvrirParCode, handleCompteRequest } from '../lib/comptes.js';
 import { ajouterLeDit, creerLaDictee } from '../web/site/anecdote/dictee.js';
@@ -21,7 +21,7 @@ import { clipsDicibles } from '../web/quiz/js/emcee.js';
 import { AVANT, APRES, texteDit } from '../lib/voix-perso.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
-  sansLePrenom, estPrete, dejaLue, prenomsDe, piquesDeRetard, clipsPerso, clipsAFaire, rangerUnClip,
+  sansLePrenom, estPrete, dejaLue, prenomsDe, piquesDeRetard, clipsPerso, clipsAFaire, clipsDuQuiz, rangerUnClip,
 } from '../web/quiz/js/perso.js';
 import {
   ajouterQuestions, oublierLesPacks, tirerQuestions, themesDisponibles, nomDuTheme, QUESTIONS,
@@ -29,8 +29,21 @@ import {
 import { creerRegie, resoudreManche } from '../web/quiz/js/engine.js';
 
 const appel = (action, donnees = {}, ip = '') => handleAnecdotesRequest({
-  method: 'POST', body: { action, ...donnees }, headers: ip ? { 'x-forwarded-for': ip } : {},
+  method: 'POST',
+  body: { action, ...donnees },
+  headers: {
+    ...(ip ? { 'x-forwarded-for': ip } : {}),
+    ...(action === 'creer' ? { authorization: `Bearer ${paul.jeton}` } : {}),
+  },
 });
+
+// Il faut un compte pour créer un quiz, et pour ce seul geste ici.
+const ouvrirUnCompte = async (email) => {
+  let recu;
+  await demanderUnCode(email, async (_, code) => { recu = code; return {}; });
+  return { email, code: recu, jeton: (await ouvrirParCode(email, recu)).jeton };
+};
+const paul = await ouvrirUnCompte('paul@example.com');
 const reussi = async (...args) => {
   const { status, body } = await appel(...args);
   assert.equal(status, 200, body.error);
@@ -77,7 +90,7 @@ test('un proche ne voit ni les anecdotes ni les secrets', async () => {
   const { id, cle, sur } = await creer();
   await reussi('deposer', { id, sur, texte: HISTOIRE });
   const vu = await reussi('voir', { id });
-  assert.deepEqual(Object.keys(vu).sort(), ['expire', 'ia', 'organisateur', 'ouvert', 'personnes']);
+  assert.deepEqual(Object.keys(vu).sort(), ['expire', 'ia', 'nom', 'organisateur', 'ouvert', 'personnes']);
 
   for (const action of ['gerer', 'preparer', 'ecarter', 'ajouter', 'enlever', 'ouvrir', 'supprimer']) {
     await refuse(403, action, { id });
@@ -125,6 +138,48 @@ test('le mot pour équilibrer désigne ceux qu’on oublie', async () => {
   assert.equal(pourEquilibrer([p('Léa', 4)]), '');
 });
 
+test('le nom du quiz : facultatif, modifiable, et pour l’organisateur seul', async () => {
+  const demande = { personnes: ['Léa', 'Ana'], organisateur: 'Paul' };
+  const { id, cle } = await reussi('creer', { ...demande, nom: '  Réveillon \n 2026 ' });
+  assert.equal((await reussi('voir', { id })).nom, 'Réveillon 2026');
+  assert.equal((await reussi('gerer', { id, cle })).nom, 'Réveillon 2026');
+  await refuse(400, 'creer', { ...demande, nom: 'x'.repeat(NOM_MAX + 1) });
+
+  // Renommer ne touche à rien d'autre, même pendant qu'on ferme la récolte.
+  const { personnes } = await reussi('voir', { id });
+  const { numero } = await reussi('deposer', { id, sur: personnes[0].id, texte: HISTOIRE });
+  const avant = await reussi('gerer', { id, cle });
+  await Promise.all([
+    reussi('nommer', { id, cle, nom: '<b>Noël</b>' }), reussi('ouvrir', { id, cle, ouvert: false }),
+  ]);
+  const apres = await reussi('gerer', { id, cle });
+  assert.deepEqual({ ...apres, nom: '', ouvert: true }, { ...avant, nom: '' });
+  assert.equal(apres.nom, '<b>Noël</b>');
+  assert.equal(apres.ouvert, false);
+  assert.equal(apres.anecdotes[0].id, numero);
+
+  await refuse(403, 'nommer', { id, nom: 'Volé' });
+  await refuse(403, 'nommer', { id, cle: 'fausse', nom: 'Volé' });
+  await refuse(400, 'nommer', { id, cle, nom: 'x'.repeat(NOM_MAX + 1) });
+  assert.equal((await reussi('voir', { id })).nom, '<b>Noël</b>');
+
+  // Vidé, ou jamais donné comme aux quiz d'avant : les prénoms reprennent leur place.
+  assert.equal((await reussi('nommer', { id, cle, nom: ' ' })).nom, '');
+  const sans = await reussi('gerer', { id, cle });
+  assert.equal(sans.nom, '');
+  assert.equal(versLeJeu(sans).nom, 'Quiz sur Léa et Ana');
+  assert.equal((await reussi('nommer', { id, cle, nom: 'Nouvel An' })).nom, 'Nouvel An');
+
+  // Dans le jeu, le titre change ; les prénoms à choisir et ce que Troy dit, non.
+  const nomme = versLeJeu({ ...sans, nom: 'Nouvel An' });
+  assert.equal(nomme.nom, 'Nouvel An');
+  assert.deepEqual(nomme.prenoms, ['Léa', 'Ana']);
+  const voix = (jeu) => clipsDuQuiz(jeu).map((c) => `${c.clip}|${c.dit}`);
+  assert.deepEqual(voix(nomme), voix(versLeJeu(sans)));
+  const { invitation } = await import('../web/site/quiz-perso/commun.js');
+  assert.match(invitation(personnes, 'https://x.test', 'Nouvel An'), /un quiz, « Nouvel An », et/);
+});
+
 test('les idées : toutes vues avant de revenir, et sans deviner le genre', async () => {
   const { IDEES, pioche } = await import('../web/site/anecdote/idees.js');
   const tirer = pioche(4);
@@ -132,6 +187,35 @@ test('les idées : toutes vues avant de revenir, et sans deviner le genre', asyn
   assert.equal(new Set(vues.map((i) => i.titre)).size, IDEES.length);
   assert.equal(tirer().length, 4);
   for (const { titre, aide } of IDEES) assert.doesNotMatch(`${titre} ${aide}`, /(^|[ ’])(il|elle|lui)([ ,.?]|$)/i);
+});
+
+test('un mot, une phrase ou un surnom : assez pour une question, sans dire de qui', async () => {
+  const { IDEES, FORMES, mettreEnForme, questionToutePrete } = await import('../web/site/anecdote/idees.js');
+  for (const { forme } of IDEES) assert.ok(forme in FORMES, forme);
+  assert.equal(mettreEnForme('dit', ' « Du coup » '), 'Cette personne dit tout le temps : “Du coup”');
+  assert.equal(mettreEnForme('surnom', 'Crevette', 'Léa'), 'Léa s’est longtemps fait appeler “Crevette”');
+  assert.equal(mettreEnForme('histoire', ' « Oui » dit-il. '), '« Oui » dit-il.');
+  assert.equal(mettreEnForme('dit', ' « … » '), '', 'rien à dire');
+
+  // Le mot seul est trop court pour le serveur ; mis en forme, il fait une question.
+  const { id, cle, personnes } = await creer('Léa', 'Ana', 'Hugo');
+  await refuse(400, 'deposer', { id, sur: personnes[0].id, texte: 'Du coup' });
+  for (const [forme, mots] of [['dit', 'Ok'], ['dit', 'Léa arrive !'], ['surnom', 'Bob']]) {
+    await reussi('deposer', { id, sur: personnes[0].id, texte: mettreEnForme(forme, mots) });
+  }
+  const textes = versLeJeu(await reussi('gerer', { id, cle })).questions.map((q) => q.texte);
+  assert.deepEqual(textes.sort(), [
+    'De qui parle cette anecdote ? « Cette personne dit tout le temps : “cette personne arrive !” »',
+    'De qui parle cette anecdote ? « Cette personne dit tout le temps : “Ok” »',
+    'De qui parle cette anecdote ? « Cette personne s’est longtemps fait appeler “Bob” »',
+  ].sort());
+
+  assert.deepEqual(questionToutePrete(mettreEnForme('dit', 'Ok', 'Léa'), 'Léa'), { texte: 'Que dit Léa tout le temps ?', bonne: 'Ok' });
+  assert.deepEqual(questionToutePrete(mettreEnForme('surnom', 'Bob', 'Léa'), 'Léa'), { texte: 'Quel surnom Léa a longtemps porté ?', bonne: 'Bob' });
+  assert.equal(questionToutePrete(HISTOIRE, 'Léa'), null);
+
+  // Seule en jeu, le prénom y est ; si d'autres la rejoignent, il s'efface.
+  assert.equal(sansLePrenom(mettreEnForme('dit', 'Ok', 'Léa'), 'Léa'), 'Cette personne dit tout le temps : “Ok”');
 });
 
 test('l’invitation dit ce qu’on propose, et porte le lien', async () => {
@@ -165,7 +249,7 @@ test('l’organisateur qui lit le dit, et lui seul peut le dire', async () => {
   assert.equal((await reussi('gerer', { id, cle })).lu, true);
 });
 
-test('un quiz rangé dans un compte s’ouvre sans son lien, et pour ce compte seul', async () => {
+test('un quiz naît dans un compte, s’ouvre sans son lien, et pour ce compte seul', async () => {
   const session = async (email) => {
     let code;
     await demanderUnCode(email, (_, c) => { code = c; return {}; });
@@ -175,18 +259,26 @@ test('un quiz rangé dans un compte s’ouvre sans son lien, et pour ce compte s
     method: 'POST', body: { action, ...donnees }, headers: jeton ? { authorization: `Bearer ${jeton}` } : {},
   });
   const [moi, telephone, autre] = [await session('a@example.com'), await session('a@example.com'), await session('b@example.com')];
-  const { id, cle } = await creer('Léa', 'Ana');
+  const demande = { personnes: ['Léa', 'Ana'], organisateur: 'Paul' };
 
-  // Connecté ne suffit pas : il faut d'abord la clé.
-  assert.equal((await avec(moi, 'gerer', { id })).status, 403);
+  // Sans compte, pas de quiz. Une faute dans les prénoms se dit avant la connexion.
+  assert.equal((await avec('', 'creer', demande)).status, 401);
+  assert.equal((await avec('faux', 'creer', demande)).status, 401);
+  assert.equal((await avec('', 'creer', { ...demande, session: moi })).status, 401);
+  assert.equal((await avec('', 'creer', { ...demande, personnes: [] })).status, 400);
+  assert.equal((await avec('', 'miens')).status, 401);
+  const { id, cle } = (await avec(moi, 'creer', demande)).body;
+
+  // La clé reste demandée pour ranger, et ranger deux fois ne change rien.
   assert.equal((await avec(moi, 'ranger', { id })).status, 403);
   assert.equal((await avec('', 'ranger', { id, cle })).status, 401);
-  assert.equal((await avec('', 'miens')).status, 401);
-  assert.equal((await avec(moi, 'ranger', { id, cle })).status, 200);
   assert.equal((await avec(moi, 'ranger', { id, cle })).status, 200);
 
   // Un autre appareil du même compte, sans la clé.
   assert.deepEqual((await avec(telephone, 'miens')).body.quiz.map((q) => [q.id, q.personnes]), [[id, ['Léa', 'Ana']]]);
+  await avec(telephone, 'nommer', { id, nom: 'Réveillon' });
+  assert.equal((await avec(moi, 'miens')).body.quiz[0].nom, 'Réveillon');
+  assert.equal((await avec(autre, 'nommer', { id, nom: 'Volé' })).status, 403);
   const vu = await avec(telephone, 'gerer', { id });
   assert.equal(vu.status, 200);
   assert.equal(vu.body.range, true);
@@ -208,8 +300,8 @@ test('un quiz rangé dans un compte s’ouvre sans son lien, et pour ce compte s
   assert.deepEqual((await avec(moi, 'miens')).body.quiz, []);
 
   // Le compte parti, le lien privé marche encore, et peut rejoindre un compte neuf.
-  const second = await creer('Léa', 'Ana');
-  await avec(moi, 'ranger', { id: second.id, cle: second.cle });
+  // C'est aussi le cas des quiz créés avant que le compte soit obligatoire.
+  const second = (await avec(moi, 'creer', demande)).body;
   await handleCompteRequest({ method: 'POST', query: { action: 'supprimer' }, headers: { authorization: `Bearer ${moi}` } });
   assert.equal((await avec(moi, 'gerer', { id: second.id })).status, 403);
   await reussi('gerer', { id: second.id, cle: second.cle });
@@ -446,7 +538,9 @@ test('sur Redis : un champ par anecdote, la date de fin à chaque écriture, auc
   const { handleAnecdotesRequest: surRedis } = await import('../lib/anecdotes.js?redis');
   const faire = async (action, donnees) => {
     const { status, body } = await surRedis({
-      method: 'POST', body: { action, ...donnees }, headers: { 'x-forwarded-for': '1.2.3.4' },
+      method: 'POST',
+      body: { action, ...donnees },
+      headers: { 'x-forwarded-for': '1.2.3.4', authorization: `Bearer ${paul.jeton}` },
     });
     assert.equal(status, 200, body.error);
     return body;
@@ -476,6 +570,119 @@ const PROPOSEE = {
   fausse1: 'Son chat', fausse2: 'Sa valise de déguisements', fausse3: 'Un trombone',
 };
 
+// Le client de l'IA garde l'adresse de son premier appel : un seul port pour tous.
+let portIA = 0;
+
+test('l’IA relit à la place de l’organisateur : elle corrige, il décide', async (t) => {
+  const { id, cle, personnes } = await creer('Léa', 'Hugo');
+  const [lea, hugo] = personnes;
+  const deposer = (sur, texte) => reussi('deposer', { id, sur: sur.id, texte, auteur: 'Gaspard' });
+  const envois = {
+    bon: await deposer(lea, 'Cette personne a dormi dans une baignoire.'),
+    corrige: await deposer(lea, 'Lea elle a perdu ses clef dans un volcan'),
+    double: await deposer(lea, 'Cette personne a passé la nuit dans une baignoire.'),
+    dur: await deposer(hugo, 'Une histoire délicate à raconter.'),
+    main: await deposer(hugo, 'Un texte que Paul a repris lui-même.'),
+    reprise: await deposer(hugo, 'Une histoire reprise par son auteur.'),
+  };
+  await reussi('preparer', { id, cle, numero: envois.main.numero, question: { texte: 'Le texte de Paul.' } });
+  assert.equal((await reussi('gerer', { id, cle })).tri, false, 'sans clé, pas de bouton');
+  await refuse(503, 'trier', { id, cle });
+
+  const recues = [];
+  let repondre = null;
+  const serveur = createServer(async (req, res) => {
+    let brut = '';
+    for await (const bout of req) brut += bout;
+    const contenu = JSON.parse(JSON.parse(brut).messages[0].content);
+    recues.push(contenu);
+    const { corps = {}, fin = 'end_turn' } = await repondre(contenu);
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ id: 'm', type: 'message', role: 'assistant', stop_reason: fin, content: [{ type: 'text', text: JSON.stringify(corps) }], usage: {} }));
+  });
+  await new Promise((ok) => { serveur.listen(portIA, '127.0.0.1', ok); });
+  portIA = serveur.address().port;
+  process.env.ANTHROPIC_API_KEY = 'cle-de-test';
+  process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${serveur.address().port}`;
+  t.after(() => {
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_BASE_URL;
+    serveur.closeAllConnections();
+    serveur.close();
+  });
+
+  await refuse(403, 'trier', { id });
+  await refuse(403, 'mettreDeCote', { id, numeros: [envois.bon.numero], hors: true });
+  assert.equal(recues.length, 0);
+
+  repondre = async ({ a_relire: liste }) => {
+    // Pendant que l'IA lit, un proche reprend la sienne.
+    await reussi('retirer', { id, ...envois.reprise });
+    const n = (bout) => liste.find((a) => a.texte.includes(bout)).n;
+    return { corps: { anecdotes: liste.map((a) => ({
+      n: a.n,
+      texte: a.texte.startsWith('Lea') ? 'Léa a perdu ses clés dans un volcan.' : `${a.texte}`,
+      avis: a.texte.includes('délicate') ? 'sensible' : 'ok',
+      // Les deux se désignent l'une l'autre : une seule doit partir.
+      doublon_de: a.texte.includes('nuit') ? n('dormi') : a.texte.includes('dormi') ? n('nuit') : 0,
+    })).map((l) => (l.n === n('repris lui') ? { ...l, texte: 'Réécrit par l’IA.' } : l)) } };
+  };
+  assert.deepEqual(await reussi('trier', { id, cle }), { relues: 5, reste: 1 });
+  assert.doesNotMatch(JSON.stringify(recues), /Gaspard|"Paul"/);
+
+  const etat = await reussi('gerer', { id, cle });
+  assert.equal(etat.anecdotes.length, 5, 'une anecdote reprise ne revient pas');
+  const de = (nom) => etat.anecdotes.find((a) => a.id === envois[nom].numero);
+  assert.equal(de('corrige').question.texte, 'cette personne a perdu ses clés dans un volcan.'.replace(/^c/, 'C'));
+  assert.equal(de('corrige').texte, 'Lea elle a perdu ses clef dans un volcan', 'l’original reste');
+  assert.equal(de('main').question.texte, 'Le texte de Paul.');
+  assert.equal(de('bon').question, null);
+  assert.equal(de('dur').tri.avis, 'sensible');
+  assert.equal([de('bon'), de('double')].filter((a) => a.tri.avis === 'doublon').length, 1);
+
+  // Rien ne sort du jeu sans l'organisateur, et tout peut y revenir.
+  assert.equal(versLeJeu(etat).questions.length, 5);
+  await reussi('mettreDeCote', { id, cle, numeros: [envois.dur.numero], hors: true });
+  assert.equal(versLeJeu(await reussi('gerer', { id, cle })).questions.length, 4);
+  await reussi('mettreDeCote', { id, cle, numeros: [envois.dur.numero], hors: false });
+  assert.equal(versLeJeu(await reussi('gerer', { id, cle })).questions.length, 5);
+  await refuse(404, 'mettreDeCote', { id, cle, numeros: ['inconnu'], hors: true });
+
+  // Tout est relu : plus d'appel payant. Une nouvelle arrive : elle seule part.
+  const avant = recues.length;
+  assert.deepEqual(await reussi('trier', { id, cle }), { relues: 0, reste: 0 });
+  assert.equal(recues.length, avant);
+
+  // Refusé en bloc, le lot est relu une par une, et rien n'est réécrit pour celle qui fâche.
+  const fache = await deposer(lea, 'Celle que l’IA refuse de lire.');
+  await deposer(lea, 'Celle que l’IA lit volontiers.');
+  repondre = ({ a_relire: liste }) => (JSON.stringify(liste).includes('refuse') ? { fin: 'refusal' }
+    : { corps: { anecdotes: liste.map((a) => ({ n: a.n, texte: a.texte, avis: 'ok', doublon_de: 0 })) } });
+  assert.deepEqual(await reussi('trier', { id, cle }), { relues: 2, reste: 0 });
+  assert.equal(recues.at(-1).deja_la.length, 3, 'les autres de la même personne, pour les doublons');
+  const refusee = (await reussi('gerer', { id, cle })).anecdotes.find((a) => a.id === fache.numero);
+  assert.equal(refusee.tri.avis, 'refus');
+  assert.equal(refusee.question, null);
+
+  // Effacer une anecdote emporte sa relecture ; une réponse vide ne marque rien.
+  await reussi('ecarter', { id, cle, numero: fache.numero });
+  const plein = await creer('Léa', 'Hugo');
+  for (let i = 0; i < LOT + 1; i += 1) await reussi('deposer', { id: plein.id, sur: plein.sur, texte: `Histoire numéro ${i} de la série.` });
+  repondre = () => ({ corps: { anecdotes: [] } });
+  await refuse(503, 'trier', { id: plein.id, cle: plein.cle });
+  repondre = ({ a_relire: liste }) => ({ corps: { anecdotes: liste.map((a) => ({ n: a.n, texte: a.texte, avis: 'ok', doublon_de: 99 })) } });
+  assert.deepEqual(await reussi('trier', { id: plein.id, cle: plein.cle }), { relues: LOT, reste: 1 });
+
+  // Un plafond par quiz, même si l'IA s'emmêle à chaque fois.
+  repondre = () => ({ corps: { anecdotes: [] } });
+  for (let i = 2; i < LOTS_PAR_QUIZ; i += 1) await refuse(503, 'trier', { id: plein.id, cle: plein.cle });
+  await refuse(429, 'trier', { id: plein.id, cle: plein.cle });
+
+  // Seule en jeu, c'est l'autre bouton.
+  const seule = await creer('Léa');
+  await refuse(409, 'trier', { id: seule.id, cle: seule.cle });
+});
+
 test('l’IA propose sans rien enregistrer, et n’apprend que le nécessaire', async (t) => {
   const { id, cle, sur } = await creer();
   const { numero } = await reussi('deposer', { id, sur, texte: HISTOIRE, auteur: 'Gaspard' });
@@ -497,7 +704,8 @@ test('l’IA propose sans rien enregistrer, et n’apprend que le nécessaire', 
       ? { id: 'm', type: 'message', role: 'assistant', stop_reason: fin, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: texte }], usage: {} }
       : { type: 'error', error: { type: 'x', message: HISTOIRE } }));
   });
-  await new Promise((ok) => { serveur.listen(0, '127.0.0.1', ok); });
+  await new Promise((ok) => { serveur.listen(portIA, '127.0.0.1', ok); });
+  portIA = serveur.address().port;
   process.env.ANTHROPIC_API_KEY = 'cle-de-test';
   process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${serveur.address().port}`;
   const journal = t.mock.method(console, 'error', () => {});
@@ -529,7 +737,7 @@ test('l’IA propose sans rien enregistrer, et n’apprend que le nécessaire', 
   // À plusieurs, rien à inventer : ni bouton, ni appel.
   const bande = await creer('Léa', 'Hugo');
   const sienne = await reussi('deposer', { id: bande.id, sur: bande.sur, texte: HISTOIRE });
-  assert.equal((await reussi('voir', { id: bande.id })).ia, false);
+  assert.equal((await reussi('gerer', { id: bande.id, cle: bande.cle })).ia, false);
   await refuse(409, 'proposer', { id: bande.id, cle: bande.cle, numero: sienne.numero });
   assert.equal(recues.length, 1);
 
