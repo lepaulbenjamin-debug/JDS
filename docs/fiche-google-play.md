@@ -62,6 +62,19 @@ LES PACKS
 Les 481 questions et les 21 thèmes sont inclus. Des packs de questions s'achètent à l'unité ou tous ensemble, sans abonnement. Un seul joueur de la table a besoin de les acheter : ses questions sont posées à tout le monde.
 ```
 
+## Notes de version
+
+Version **1.1** (4). 500 caractères au plus. Si la console propose des balises de
+langue, coller le texte entre `<fr-FR>` et `</fr-FR>`.
+
+```
+Vos parties sont plus fiables, même quand le réseau flanche.
+
+• Une réponse donnée à temps ne se perd plus en route
+• Chaque question s'affiche par le haut, sans avoir à remonter l'écran
+• Les packs de questions corrigés se mettent à jour tout seuls
+```
+
 ## Les visuels
 
 Tout est dans `docs/captures-google-play/`.

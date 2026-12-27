@@ -4747,3 +4747,39 @@ test('le site généré : chiffres justes, liens qui mènent quelque part, sitem
     await rm(sortie, { recursive: true, force: true });
   }
 });
+
+test('la fiche App Store tient dans les limites d’Apple et dit les vrais chiffres', async () => {
+  const { THEMES, QUESTIONS } = await import('../web/quiz/js/questions.js');
+  const fiche = nodeFs.readFileSync('docs/fiche-app-store.md', 'utf8');
+  const bloc = (titre) => new RegExp(`## ${titre}\\n[\\s\\S]*?\`\`\`\\n([\\s\\S]*?)\\n\`\`\``).exec(fiche)[1];
+
+  const description = bloc('Description');
+  const chiffres = `${THEMES.length} THÈMES, ${QUESTIONS.length} QUESTIONS`;
+  assert.ok(description.includes(chiffres), `il y a ${chiffres}`);
+  const limites = { Description: 4000, 'Texte promotionnel': 170, 'Nouveautés de cette version': 4000 };
+  for (const [titre, limite] of Object.entries(limites)) {
+    assert.ok(bloc(titre).length <= limite, `${titre} : ${bloc(titre).length} caractères`);
+  }
+  assert.ok(Buffer.byteLength(bloc('Mots-clés')) <= 100, 'Apple compte les mots-clés en octets');
+  assert.ok(Buffer.byteLength(bloc("Notes à l'examinateur")) <= 4000, 'notes trop longues');
+
+  // Apple garde les retours à la ligne : un texte coupé à 80 colonnes s'affiche
+  // haché. Une ligne qui commence en minuscule est la suite d'une phrase coupée.
+  assert.doesNotMatch(description, /\n[a-zà-ÿ]/, 'la description contient un retour à la ligne forcé');
+});
+
+test('les deux applis portent la même version, et l’iPhone se dit en français', () => {
+  const projet = nodeFs.readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
+  const versions = [...projet.matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map((m) => m[1]);
+  const android = /versionName "([\d.]+)"/.exec(nodeFs.readFileSync('android/app/build.gradle', 'utf8'))[1];
+  assert.deepEqual([...new Set(versions)], [android]);
+  assert.equal(new Set([...projet.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1])).size, 1);
+  for (const fiche of ['docs/fiche-app-store.md', 'docs/fiche-google-play.md']) {
+    assert.ok(nodeFs.readFileSync(fiche, 'utf8').includes(`Version **${android}**`), `${fiche} parle d’une autre version`);
+  }
+
+  // Avec « en », l'App Store affichait « Langue : anglais » pour un jeu français.
+  assert.match(projet, /developmentRegion = fr;/);
+  assert.match(nodeFs.readFileSync('ios/App/App/Info.plist', 'utf8'),
+    /<key>CFBundleDevelopmentRegion<\/key>\s*<string>fr<\/string>/);
+});

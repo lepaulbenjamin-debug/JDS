@@ -8,16 +8,10 @@ gonfle ses chiffres se fait rattraper à la première partie.
 
 ---
 
-## Ordre des opérations, sur le Mac
+## Envoyer une version
 
-1. `npm run build:ios` puis `npm run ios:sync` — le paquet web dans le projet ;
-2. les quatre fichiers Swift dans la cible, les deux capacités, le schéma
-   d'URL de Google : tout est dans **`apple/README.md`**, section « Les trois
-   choses à faire dans Xcode » ;
-3. une exécution sur un vrai téléphone, sans compte, du salon au podium ;
-4. l'archive, puis les métadonnées ci-dessous ;
-5. les achats intégrés (leurs fiches sont à remplir une par une, voir plus bas) ;
-6. soumettre.
+Les étapes sont dans `docs/consignes-session-locale.md`. Un projet Xcode refait de
+zéro demande d'abord `apple/README.md`, « Les trois choses à faire dans Xcode ».
 
 ---
 
@@ -59,71 +53,62 @@ questions,culture,générale,multijoueur,quizz,buzzer,musique,trivia,cinéma,amb
 soirée à thème.*
 
 ```
-Sortez les téléphones : l'appli lit les questions, compte les points et chambre
-les perdants. 493 questions, 22 thèmes, cinq jokers. Sans pub, sans inscription.
+Sortez les téléphones : l'appli lit les questions, compte les points et chambre les perdants. 493 questions, 22 thèmes, cinq jokers. Sans pub, sans inscription.
 ```
 
 ## Description
 
+Un paragraphe tient sur une seule ligne, exprès : Apple garde les retours à la
+ligne tels quels, et la fiche de la 1.0 s'affiche hachée.
+
 ```
-Vous êtes deux ou seize autour d'une table. Chacun sort son téléphone, une
-personne crée la partie, les autres tapent un code à quatre lettres. Il n'y a
-rien à installer pour les invités, et aucun compte à créer.
+Vous êtes deux ou seize autour d'une table. Chacun sort son téléphone, une personne crée la partie, les autres tapent un code à quatre lettres. Il n'y a rien à installer pour les invités, et aucun compte à créer.
 
 L'ANIMATEUR, C'EST L'APPLI
-Elle lit les questions à voix haute, ouvre les réponses, compte les points à la
-seconde près, puis explique la bonne réponse — le moment où tout le monde
-apprend quelque chose. Personne ne reste sur la touche pour tenir le rôle du
-maître du jeu.
+Elle lit les questions à voix haute, ouvre les réponses, compte les points à la seconde près, puis explique la bonne réponse — le moment où tout le monde apprend quelque chose. Personne ne reste sur la touche pour tenir le rôle du maître du jeu.
 
 SIX FAÇONS DE JOUER
 • La question — quatre réponses, un tap, et plus on répond vite plus on marque
 • L'estimation — un nombre à deviner, le plus proche rafle la mise
-• Dans l'ordre — quatre éléments à remettre en place, on marque à chaque
-  position juste
+• Dans l'ordre — quatre éléments à remettre en place, on marque à chaque position juste
 • La rafale — cinq affirmations, vrai ou faux, d'affilée
 • Le mix — « une chanson avec une couleur dans le titre », réponse libre
 • Tu vises combien ? — chacun annonce sa difficulté avant de voir SA question
 
 DES JOKERS POUR RENVERSER LA TABLE
-Doubler la mise, voler des points au leader, le saboter, garder son sang-froid,
-couper deux mauvaises réponses. À jouer avant de voir la question : c'est un
-pari, pas une évidence.
+Doubler la mise, voler des points au leader, le saboter, garder son sang-froid, couper deux mauvaises réponses. À jouer avant de voir la question : c'est un pari, pas une évidence.
 
 LE FIL ROUGE
-Un même mot se cache dans les bonnes réponses de plusieurs manches. Le nommer
-rapporte une grosse prime — qui fond à chaque manche, alors mieux vaut être tôt
-que sûr.
+Un même mot se cache dans les bonnes réponses de plusieurs manches. Le nommer rapporte une grosse prime — qui fond à chaque manche, alors mieux vaut être tôt que sûr.
 
 22 THÈMES, 493 QUESTIONS
-Culture générale, musique, cinéma et séries, années 2000, bouffe, insolite,
-sport, le monde, marques et pubs, mots et expressions, dessins animés, les
-régions de France, nature, histoire, fake news ou pas ?, sorciers, petits
-monstres, serial killers, géopolitique, télé-réalité, Noël insolite, quiz cosmique.
+Culture générale, musique, cinéma et séries, années 2000, bouffe, insolite, sport, le monde, marques et pubs, mots et expressions, dessins animés, les régions de France, nature, histoire, fake news ou pas ?, sorciers, petits monstres, serial killers, géopolitique, télé-réalité, Noël insolite, quiz cosmique.
 
 UN ÉCRAN COMMUN, SI VOUS VOULEZ
-Une télé ou un vidéoprojecteur affiche le classement en grand — et surtout, à
-la révélation, ce que chacun a répondu. C'est là qu'on rit. La question n'y
-apparaît jamais avant d'arriver sur les téléphones.
+Une télé ou un vidéoprojecteur affiche le classement en grand — et surtout, à la révélation, ce que chacun a répondu. C'est là qu'on rit. La question n'y apparaît jamais avant d'arriver sur les téléphones.
 
 CE QU'IL N'Y A PAS
-Pas de publicité. Pas de pistage. Pas d'inscription obligatoire. Pas
-d'abonnement. Le compte est facultatif : il garde vos statistiques, vos
-questions déjà jouées et vos packs d'un appareil à l'autre, et se supprime en
-deux taps.
+Pas de publicité. Pas de pistage. Pas d'inscription obligatoire. Pas d'abonnement. Le compte est facultatif : il garde vos statistiques, vos questions déjà jouées et vos packs d'un appareil à l'autre, et se supprime en deux taps.
 
 GRATUIT, ET HONNÊTE
-Les 493 questions et les 22 thèmes sont inclus. Des packs de questions
-s'achètent à l'unité ou tous ensemble, sans abonnement — et un seul joueur de
-la table a besoin de les acheter : ses questions sont posées à tout le monde.
+Les 493 questions et les 22 thèmes sont inclus. Des packs de questions s'achètent à l'unité ou tous ensemble, sans abonnement — et un seul joueur de la table a besoin de les acheter : ses questions sont posées à tout le monde.
 ```
 
 ## Nouveautés de cette version
 
-Le champ n'existe pas pour une première version. S'il s'affiche :
+Version **1.1**. Obligatoire à partir de la deuxième version, 4 000 caractères au
+plus. Seulement ce qui change **dans l'appli** : le lien d'invitation direct et les
+quiz personnalisés appartiennent au site. Le blind test, lui, était dans la 1.0.
 
 ```
-Première version.
+Vos parties sont plus fiables, même quand le réseau flanche.
+
+• Une réponse donnée à temps ne se perd plus en route
+• Chaque question s'affiche par le haut, sans avoir à remonter l'écran
+• Les packs de questions corrigés se mettent à jour tout seuls
+• Un achat n'est annoncé débloqué qu'une fois vraiment enregistré
+• Nouveau logo et nouvelle icône
+• Le mode blind test fait une pause, le temps d'être retravaillé
 ```
 
 ## URL
@@ -143,38 +128,23 @@ le refus le plus probable : un examinateur seul devant une application qui
 parle de salons et de codes.
 
 ```
-L'application se joue SANS COMPTE et SANS CONNEXION. Aucun identifiant n'est
-nécessaire pour la tester.
+L'application se joue SANS COMPTE et SANS CONNEXION. Aucun identifiant n'est nécessaire pour la tester.
 
-Pour tester seul : écran d'accueil → « Jouer seul ». Une partie complète se
-déroule, avec toutes les formes de manches et l'animateur vocal.
+Pour tester seul : écran d'accueil → « Jouer seul ». Une partie complète se déroule, avec toutes les formes de manches et l'animateur vocal.
 
 Pour tester le multijoueur, il faut deux appareils (ou deux onglets) :
-1. Appareil A : saisir un prénom → « Créer une partie » → « Ouvrir le salon ».
-   Un code à quatre lettres s'affiche.
+1. Appareil A : saisir un prénom → « Créer une partie » → « Ouvrir le salon ». Un code à quatre lettres s'affiche.
 2. Appareil B : saisir un prénom, taper ce code → « Rejoindre ».
 3. Appareil A : « Lancer la partie ».
 La même partie est jouable dans un navigateur sur https://www.quizentreamis.fr/jouer/
 
-Le compte (facultatif) sert uniquement à conserver statistiques, historique et
-achats d'un appareil à l'autre. Il se crée par un code à six chiffres reçu par
-courriel, ou avec Apple ou Google. Il se supprime depuis l'application :
-« Mon compte » → « Supprimer mon compte et mes données », et la même fonction
-existe sur le web, sans installer l'application.
+Le compte (facultatif) sert uniquement à conserver statistiques, historique et achats d'un appareil à l'autre. Il se crée par un code à six chiffres reçu par courriel, ou avec Apple ou Google. Il se supprime depuis l'application : « Mon compte » → « Supprimer mon compte et mes données », et la même fonction existe sur le web, sans installer l'application.
 
-Achats intégrés : huit produits non consommables — sept packs de questions et
-une offre qui les réunit. Pour les voir : écran d'accueil → un prénom →
-« Créer une partie » → faire défiler jusqu'à « Packs de questions ». Ils ne
-débloquent aucune mécanique de jeu, seulement du contenu supplémentaire :
-l'application est entièrement jouable sans eux, avec 493 questions et 22
-thèmes inclus. « Restaurer mes achats » est au bas de cette même page.
+Achats intégrés : huit produits non consommables — sept packs de questions et une offre qui les réunit. Pour les voir : écran d'accueil → un prénom → « Créer une partie » → faire défiler jusqu'à « Packs de questions ». Ils ne débloquent aucune mécanique de jeu, seulement du contenu supplémentaire : l'application est entièrement jouable sans eux, avec 493 questions et 22 thèmes inclus. « Restaurer mes achats » est au bas de cette même page.
 
-Dans une partie à plusieurs, un seul joueur a besoin d'avoir acheté un pack :
-ses questions sont posées à toute la table. C'est le modèle de l'application,
-et il explique pourquoi les invités n'ont ni compte ni achat à faire.
+Dans une partie à plusieurs, un seul joueur a besoin d'avoir acheté un pack : ses questions sont posées à toute la table. C'est le modèle de l'application, et il explique pourquoi les invités n'ont ni compte ni achat à faire.
 
-L'audio est pré-enregistré et embarqué : l'application n'a besoin du réseau que
-pour faire communiquer les téléphones d'une même partie.
+L'audio est pré-enregistré et embarqué : l'application n'a besoin du réseau que pour faire communiquer les téléphones d'une même partie.
 ```
 
 ---

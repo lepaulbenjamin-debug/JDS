@@ -1,157 +1,117 @@
-# Consignes : publier Quiz entre amis depuis le Mac
+# Consignes : envoyer la version 1.1 depuis le Mac
 
 Tu travailles sur le Mac du propriétaire du projet, dans le dossier `JDS`.
 Réponds en français, simplement : cette personne n'est pas développeuse.
 
 ## Le but
 
-Préparer la première version iPhone de Quiz entre amis pour la revue d'Apple :
-un build récent dans App Store Connect, une fiche complète, huit achats
-intégrés remplis. C'est fini quand il ne reste plus qu'à cliquer sur « Ajouter
-pour vérification ».
+Envoyer la version **1.1** aux deux magasins. La 1.0 est déjà en vente sur l'App
+Store ; Google Play en est aux tests.
+
+| | iPhone | Android |
+|---|---|---|
+| Version affichée | 1.1 | 1.1 |
+| Numéro d'envoi | build **2** | versionCode **4** |
+| Où il s'écrit | `ios/App/App.xcodeproj/project.pbxproj` | `android/app/build.gradle` |
+| Textes | `docs/fiche-app-store.md` | `docs/fiche-google-play.md` |
+| Visuels | `docs/captures-app-store/` | `docs/captures-google-play/` |
 
 - App : `fr.quizentreamis.app`, numéro Apple `6807132852`
-- Fiche : https://appstoreconnect.apple.com/apps/6807132852/distribution/ios/version/inflight
-- Branche : `claude/mobile-quiz-room-app-gr69p0`
-
-## Ce qui est décidé, et où le trouver
-
-| Quoi | Où |
-|---|---|
-| Tous les textes de la fiche, les réponses de confidentialité et d'âge, les huit achats | `docs/fiche-app-store.md` |
-| Les huit visuels, à envoyer dans l'ordre des numéros | `docs/captures-app-store/` |
-| La capture et la note de revue de chaque achat | `docs/captures-achats/` et son `README.md` |
-| Le projet Xcode et ses pièges | `apple/README.md` |
-
-Les textes ont été relus et leurs longueurs vérifiées : colle-les tels quels. Si
-Apple en refuse un, dis lequel et pourquoi avant de le réécrire.
+- Branche : `claude/mobile-quiz-room-app-gr69p0`. **Tout ce qui y est poussé
+  publie le site** : ne pousse rien sans accord.
 
 ## Ce qui demande l'accord du propriétaire
 
 Pose la question au moment de le faire, en disant ce qui va partir :
 
-- envoyer un build à Apple : un numéro de build utilisé ne se reprend pas ;
-- créer un achat intégré absent : son identifiant est définitif ;
-- remplacer un texte de la fiche qui a l'air écrit à la main et qui diffère du
-  nôtre : montre les deux ;
-- soumettre à la revue ou publier.
+- envoyer un build à Apple ou à Google : un numéro utilisé ne se reprend pas ;
+- remplacer un texte de la fiche qui diffère du nôtre : montre les deux ;
+- soumettre à la revue, ou publier ;
+- pousser un tag `v…` : il dépose chez Apple.
 
-Le reste (récupérer le projet, compiler, remplir et enregistrer les champs) fait
-partie de la tâche.
-
-La connexion à Apple et la double authentification se font par le propriétaire,
-dans son navigateur ou dans Xcode. Aucun mot de passe, code ou clé ne passe par
-la conversation, ni dans un fichier du projet.
+Les connexions et la double authentification se font par le propriétaire. Aucun
+mot de passe, code ou clé ne passe par la conversation, ni dans un fichier.
 
 ## 1. Le projet
 
-Le 23 décembre, le dossier était propre et sur la bonne branche. Vérifie que
-c'est toujours le cas ; s'il y a des modifications locales, montre-les avant d'y
-toucher.
+S'il y a des modifications locales, montre-les avant d'y toucher. L'équipe de
+signature d'Xcode peut en être une : elle reste sur le Mac.
 
 ```sh
 git status
 git pull origin claude/mobile-quiz-room-app-gr69p0
 npm install
-npm run -s check:quiz
-npm run ios:verifier
 npm run ios:sync
+npm run ios:verifier
+npm run android:sync
+npm run -s check:quiz
 ```
 
-Le dernier commit doit être au moins « L'appli iPhone trouve enfin ses packs » :
-avant lui, la page des packs restait vide sur iPhone.
+Attendu : « 5 fichiers bien construits », puis aucun test en échec. **Jamais
+`cap sync` tout seul** : il poserait le paquet iPhone dans l'appli Android.
 
-Attendu : aucun test en échec, puis « 5 fichiers bien construits ». Node 20 ou
-plus est nécessaire.
+## 2. L'essai sur de vrais téléphones
 
-## 2. L'essai sur un vrai iPhone
+`npm run ios:open` pour l'iPhone, `npm run android:essai` pour un Android (sans
+achats ni connexion Google). À regarder avec le propriétaire :
 
-`npm run ios:open` ouvre Xcode. L'équipe de signature n'est pas enregistrée dans
-le projet : le propriétaire la choisit dans **App › Signing & Capabilities**.
-Cela modifie `project.pbxproj` sur le Mac ; ne l'envoie pas sur GitHub.
+- l'icône et l'écran de démarrage portent le nouveau logo ;
+- une partie seul, du début au podium, avec la voix, téléphone en silencieux ;
+- une partie à deux, l'autre joueur sur https://www.quizentreamis.fr/jouer/ :
+  répondre à la **dernière seconde**, la réponse doit compter ;
+- descendre en bas de l'écran, puis attendre la question suivante : elle doit
+  s'afficher par le haut ;
+- ouvrir le salon : le code à quatre lettres est visible tout de suite ;
+- un pack débloqué : ses questions sont **lues à voix haute** (jamais vérifié sur
+  un vrai téléphone) ;
+- la page des packs : sept packs et l'offre groupée, les prix du magasin, aucun
+  lien vers la vente du site ;
+- « Mon compte » : « Ouvrir mes quiz » **n'apparaît pas**.
 
-Rien de ce style graphique n'a encore été vu sur un vrai téléphone. À regarder
-avec le propriétaire :
+En cas de défaut, note l'écran, ce qui se passe et une capture, puis demande s'il
+faut le corriger avant l'envoi.
 
-- l'icône et l'écran de démarrage ;
-- le titre, qui ne doit pas passer sous l'heure ni sous la caméra ;
-- la voix de l'animateur, y compris avec le téléphone en silencieux ;
-- une partie seul, du début au podium ;
-- une partie à deux, l'autre joueur sur https://www.quizentreamis.fr/jouer/ ;
-- la page des packs : sept packs et l'offre groupée s'affichent, sans « J'ai un
-  code » ; les prix d'Apple et l'achat ne marchent que si les achats existent
-  dans App Store Connect ;
-- « Envoyer le lien » dans le salon : le lien doit commencer par
-  `https://www.quizentreamis.fr/jouer/`.
+## 3. iPhone
 
-En cas de défaut, note l'écran, ce qui se passe et une capture, puis demande au
-propriétaire s'il préfère le corriger avant l'envoi.
+1. Dans **App Store Connect › TestFlight**, relève le plus grand numéro de build.
+   Si 2 est déjà pris, prends le suivant.
+2. Archive, dans Xcode (**Any iOS Device**, puis **Product › Archive**) ou ainsi :
 
-## 3. Le build
+   ```sh
+   xcodebuild archive \
+     -project ios/App/App.xcodeproj -scheme App -configuration Release \
+     -destination 'generic/platform=iOS' \
+     -archivePath ~/Desktop/QuizEntreAmis-1.1.xcarchive \
+     -allowProvisioningUpdates \
+     DEVELOPMENT_TEAM=<équipe>
+   open ~/Desktop/QuizEntreAmis-1.1.xcarchive
+   ```
 
-Relève d'abord dans l'onglet **TestFlight** le plus grand numéro de build déjà
-envoyé, et prends le suivant. Le projet est resté à la version 1.0, build 1.
-Garde 1.0 si c'est le numéro de la version ouverte dans la fiche ; sinon, aligne
-le build sur elle.
+3. Après accord : **Distribute App › App Store Connect › Upload**.
+4. Dans la fiche, crée la version **1.1**, puis remplis : nouveautés, description,
+   texte promotionnel, notes à l'examinateur, les huit visuels, le build.
+5. Vérifie que les huit achats sont toujours approuvés. Ils n'ont pas changé : il
+   n'y a rien à recréer.
+6. La langue affichée doit devenir **Français** une fois la version en ligne :
+   la 1.0 annonçait l'anglais. Dans *Informations sur l'app*, la langue principale
+   doit aussi être Français (France).
 
-Archive dans Xcode (**Any iOS Device**, puis **Product › Archive**) ou en ligne
-de commande, sans modifier le projet :
+Chiffrement : seulement les connexions HTTPS du système. Le propriétaire valide la
+réponse, et choisit la sortie automatique ou manuelle.
 
-```sh
-xcodebuild archive \
-  -project ios/App/App.xcodeproj -scheme App -configuration Release \
-  -destination 'generic/platform=iOS' \
-  -archivePath ~/Desktop/QuizEntreAmis.xcarchive \
-  -allowProvisioningUpdates \
-  DEVELOPMENT_TEAM=<équipe> CURRENT_PROJECT_VERSION=<numéro>
-open ~/Desktop/QuizEntreAmis.xcarchive
-```
+## 4. Android
 
-L'archive s'ouvre dans l'Organizer. Après accord : **Distribute App › App Store
-Connect › Upload**. Cette commande reprend celle du workflow GitHub, mais elle
-n'a pas été essayée sur ce Mac.
-
-Apple peut demander si l'app utilise du chiffrement. Les faits : seulement les
-connexions HTTPS du système, aucun chiffrement maison. Le propriétaire valide la
-réponse.
-
-## 4. La fiche
-
-Il faut un navigateur que tu peux piloter et où le propriétaire est connecté à
-App Store Connect. Si tu n'en as pas, donne-lui les textes champ par champ, dans
-l'ordre de la page.
-
-Avant de modifier, note ce que chaque champ contient déjà. Ensuite :
-
-1. **Page de la version** : visuels, texte promotionnel, description, mots-clés,
-   URL d'assistance et marketing, notes à l'examinateur, choix du build.
-2. **Informations sur l'app** : nom, sous-titre, catégories, URL de
-   confidentialité, classification par âge.
-3. **Confidentialité de l'app** : les cinq données du tableau. Elles doivent
-   correspondre à `ios/App/App/PrivacyInfo.xcprivacy`.
-4. **Achats intégrés** : les huit, avec nom, description, prix, capture et note
-   de revue. Rattache-les à la version, dans sa section « Achats intégrés » : les
-   premiers achats d'une app partent en revue avec elle.
-
-Le questionnaire d'âge a pu changer depuis la dernière réponse. Pour une question
-que la fiche ne couvre pas, demande au propriétaire. À savoir : les joueurs
-choisissent librement leur prénom et tapent des réponses libres dans « Le mix »,
-visibles par leur seule table.
-
-Ces points n'appartiennent qu'au propriétaire ; signale ceux qui manquent :
-
-- ses coordonnées pour la revue et le nom du copyright ;
-- le contrat « Apps payantes », la banque et les impôts, sans lesquels les
-  achats ne fonctionnent pas ;
-- le statut de commerçant demandé pour l'Union européenne ;
-- la sortie, automatique ou manuelle après validation.
+1. Dans **Play Console**, relève le plus grand code de version déposé. Si 4 est
+   pris, augmente `versionCode` et dis-le.
+2. `npm run android:aab` : le fichier sort dans
+   `android/app/build/outputs/bundle/release/`.
+3. Après accord, dépose-le en **test interne**, avec les notes de version.
+4. Les visuels et l'icône sont déjà au nouveau logo : ne change que ce qui
+   diffère. L'avancée vers la production est dans `docs/publication-android.md`.
 
 ## 5. Le compte rendu
 
-Relis chaque page après enregistrement, puis indique :
-
-- le numéro du build envoyé et son état chez Apple ;
+- le numéro de chaque build envoyé et son état ;
 - les champs changés, avec leur ancienne valeur ;
-- l'état des huit achats ;
-- ce qui a été vérifié sur l'iPhone, et ce qui ne l'a pas été ;
-- ce qui bloque encore la soumission.
+- ce qui a été vérifié sur téléphone, et ce qui ne l'a pas été ;
+- ce qui bloque encore.

@@ -144,7 +144,13 @@ const estRegie = () => Boolean(salon?.hostToken) || estSolo();
 /* --- Navigation ---------------------------------------------------------- */
 
 function montrer(nom) {
+  // Un nouvel écran commence par le haut : sans cela il s'ouvre à la hauteur où
+  // l'on avait défilé le précédent. Après les réglages, qui sont longs, le code
+  // du salon passait sous l'en-tête. Seulement au changement : `montrer` est
+  // rappelé à chaque battement, et remonterait la page sous le doigt.
+  const change = $(`[data-screen="${nom}"]`)?.hidden;
   for (const section of $$('[data-screen]')) section.hidden = section.dataset.screen !== nom;
+  if (change) window.scrollTo(0, 0);
   // L'état de la voix change en cours de route — l'index arrive après le
   // premier affichage, et une banque peut se révéler illisible à la première
   // lecture. Le redessiner en revenant évite d'y lire une réponse périmée.
@@ -325,6 +331,8 @@ function appliquer(nouvel) {
   const mancheAvant = etat?.manche;
   etat = nouvel;
 
+  const nouvelleManche = etat.phase === 'manche'
+    && (phaseAvant !== 'manche' || mancheAvant !== etat.manche);
   if (phaseAvant !== etat.phase || mancheAvant !== etat.manche) {
     // L'ouverture est le seul moment calme de la partie : on en profite pour
     // charger toutes les annonces d'un coup. Elles sont courtes, et les avoir
@@ -385,6 +393,9 @@ function appliquer(nouvel) {
 
   montrer(ECRAN_DE_PHASE[etat.phase] ?? 'lobby');
   rendre();
+  // On était descendu voir les réponses de la table : la manche suivante
+  // recommence par le haut.
+  if (nouvelleManche) window.scrollTo(0, 0);
 }
 
 /**
@@ -1437,6 +1448,9 @@ function rafraichirChrono() {
   // question revenait à lire la première case avant d'avoir entendu la fin de
   // la phrase — et la voix de l'animateur ne servait plus à rien.
   const enLecture = !avantDepart && maintenant < etat.reponsesAt;
+  // L'énoncé sort maintenant : il doit se voir, même quand on était descendu
+  // choisir un joker.
+  if (!avantDepart && $('#jeu-question').hidden) window.scrollTo(0, 0);
   $('#jeu-question').hidden = avantDepart;
   $('#jeu-reponses').hidden = avantDepart || enLecture;
   // Pendant qu'on répond, la phrase de l'animateur ne fait que repousser la
