@@ -1707,6 +1707,47 @@ async function repondre(valeur) {
 
 /* --- Création et arrivée dans un salon ----------------------------------- */
 
+// On entre dans un salon par un lien ou après un rechargement. Vide dès que l'on
+// est assis, ou que l'on a fait demi-tour pendant que le relais répondait.
+let arrivee = null;
+
+/**
+ * L'écran d'un invité qui n'a encore jamais joué ici : son prénom, et il est
+ * dans la salle. Le code, il ne le voit même pas : pré-rempli au milieu de
+ * l'accueil, personne ne remarquait qu'il était déjà là.
+ *
+ * Rend le prénom, ou `null` si l'on revient en arrière.
+ */
+function demanderMonPrenom({ phase, presents }) {
+  const noms = presents.map((j) => j.name);
+  const deja = noms.length > 3 ? [...noms.slice(0, 2), `${noms.length - 2} autres`] : noms;
+  const table = deja.length > 1 ? `${deja.slice(0, -1).join(', ')} et ${deja.at(-1)}` : deja[0];
+  $('#invitation-titre').textContent = 'On t’attend pour jouer !';
+  $('#invitation-qui').textContent = [
+    table && `${table} ${deja.length > 1 ? 'sont déjà là' : 'est déjà là'}.`,
+    phase && phase !== 'lobby' && phase !== 'podium' && 'La partie a commencé, tu peux encore entrer.',
+  ].filter(Boolean).join(' ');
+  montrer('invitation');
+  $('#invitation').hidden = false;
+  const champ = $('#invitation-prenom');
+  champ.focus();
+  return new Promise((resolve) => {
+    arrivee.renoncer = () => resolve(null);
+    $('#invitation').onsubmit = (event) => {
+      event.preventDefault();
+      const prenom = champ.value.trim();
+      if (!prenom) { champ.focus(); return; }
+      sons.debloquer();
+      champ.blur();                          // le clavier cacherait la salle
+      $('#invitation').hidden = true;
+      moi.name = prenom;
+      $('#mon-prenom').value = prenom;
+      enregistrerMoi();
+      resolve(prenom);
+    };
+  });
+}
+
 function lireMonPrenom() {
   const prenom = $('#mon-prenom').value.trim();
   if (!prenom) {
@@ -1723,11 +1764,12 @@ function lireMonPrenom() {
  * « Qui es-tu ? », pour un quiz perso. Une faute de frappe, et le jeu ne saurait
  * plus qui connaît déjà quelle histoire : on se choisit donc dans la liste.
  *
- * Rend le prénom, ou `null` si l'on renonce.
+ * Rend le prénom, ou `null` si l'on renonce. `autrement` le demande à qui n'est
+ * pas dans la liste.
  */
-function choisirMonPrenom(prenoms, presents = []) {
+function choisirMonPrenom(prenoms, presents = [], autrement = lireMonPrenom) {
   const dialogue = $('#qui-dialog');
-  if (typeof dialogue.showModal !== 'function') return Promise.resolve(lireMonPrenom());
+  if (typeof dialogue.showModal !== 'function') return Promise.resolve(autrement());
   return new Promise((resolve) => {
     // On répond au tap, pas à l'événement `close` : il peut arriver en retard, et
     // refermer alors le choix suivant.
@@ -1752,7 +1794,7 @@ function choisirMonPrenom(prenoms, presents = []) {
         onclick: () => { sons.debloquer(); fermer(prendre(prenom)); },
       }, [prenom, pris && el('small', { text: 'déjà là' })]));
     }
-    $('#qui-autre').onclick = () => { sons.debloquer(); fermer(lireMonPrenom); };
+    $('#qui-autre').onclick = () => { sons.debloquer(); fermer(autrement); };
     dialogue.oncancel = (event) => { event.preventDefault(); fermer(() => null); };
     dialogue.showModal();
   });
@@ -1762,15 +1804,19 @@ function choisirMonPrenom(prenoms, presents = []) {
  * Prend place dans un salon, en demandant d'abord qui l'on est si c'est un quiz
  * perso. Rend `null` si l'on renonce ou s'il manque un prénom.
  */
-async function prendrePlace(code, { reprise = false } = {}) {
+async function prendrePlace(code, { reprise = null } = {}) {
   const { state, players = [] } = await net.pollRoom(code);
+  if (reprise && arrivee !== reprise) return null;   // demi-tour pendant l'attente
   const prenoms = state?.prenoms ?? [];
+  const autrement = reprise
+    ? () => demanderMonPrenom({ phase: state?.phase, presents: players })
+    : lireMonPrenom;
   // Revenu après un rechargement : on sait déjà qui il est.
   const dejaAssis = reprise && moi.name && players.some((j) => j.id === moi.id);
   const aChoisir = prenoms.length > 0 && !dejaAssis;
   if (aChoisir) {
-    if (!await choisirMonPrenom(prenoms, players)) return null;
-  } else if (reprise ? !moi.name : !lireMonPrenom()) return null;
+    if (!await choisirMonPrenom(prenoms, players, autrement)) return null;
+  } else if (!(reprise && moi.name) && !await autrement()) return null;
 
   let reponse = await net.joinRoom(code, moi);
   moi.id = reponse.playerId;
@@ -1779,7 +1825,7 @@ async function prendrePlace(code, { reprise = false } = {}) {
     && reponse.players.some((j) => j.id !== moi.id && memePrenom(j.name, moi.name));
   while (enDouble()) {
     toast(`${moi.name} est déjà là. C’est bien toi ?`, 'warn');
-    if (!await choisirMonPrenom(prenoms, reponse.players)) break;
+    if (!await choisirMonPrenom(prenoms, reponse.players, autrement)) break;
     reponse = await net.joinRoom(code, moi);
   }
   enregistrerMoi();
@@ -2381,6 +2427,8 @@ function rendreLienPartage() {
 }
 
 async function quitter() {
+  arrivee?.renoncer?.();
+  arrivee = null;
   if (etat && etat.phase !== 'lobby' && etat.phase !== 'podium') {
     // Seul, on n'arrête la partie de personne : l'avertissement de la régie
     // n'aurait aucun sens.
@@ -2686,9 +2734,13 @@ function brancher() {
     event.returnValue = '';
   });
 
-  // Un lien partagé porte le code dans son ancre : autant le pré-remplir.
-  const code = location.hash.replace('#', '').toUpperCase();
-  if (code.length === 4) $('#code-salon').value = code;
+  // Le jeu déjà ouvert dans un onglet, un lien ne recharge pas la page : il n'en
+  // change que l'ancre. Pendant une partie, on ne la quitte pas pour autant.
+  window.addEventListener('hashchange', () => {
+    if (salon || $('#qui-dialog').open || location.hash.length < 2) return;
+    arrivee?.renoncer?.();
+    reprendreLaPartie();
+  });
 
   // Les pages du site ouvrent le jeu déjà réglé : « Jouer ce thème » depuis la
   // page Harry Potter.
@@ -2726,7 +2778,8 @@ function brancher() {
 async function reprendreLaPartie() {
   const memoire = salonRetenu();
   const dansLAdresse = location.hash.replace('#', '').toUpperCase();
-  const code = /^[A-Z0-9]{4}$/.test(dansLAdresse) ? dansLAdresse : memoire?.code;
+  const parUnLien = /^[A-Z0-9]{4}$/.test(dansLAdresse);
+  const code = parUnLien ? dansLAdresse : memoire?.code;
   if (!code) return;
 
   if (memoire?.code === code && memoire.regie) {
@@ -2735,10 +2788,20 @@ async function reprendreLaPartie() {
     return;
   }
 
+  const cetteFois = {};
+  arrivee = cetteFois;
+  if (parUnLien) {
+    // Le code reste dans la case : si la salle ne s'ouvre pas, on réessaie d'un tap.
+    $('#code-salon').value = code;
+    $('#invitation-titre').textContent = 'On ouvre la salle…';
+    $('#invitation').hidden = true;
+    montrer('invitation');
+  }
+
   try {
-    // Sans prénom, on n'a jamais rejoint : on n'entre que si l'on peut se choisir.
-    const reponse = await prendrePlace(code, { reprise: true });
-    if (!reponse) return;
+    const reponse = await prendrePlace(code, { reprise: cetteFois });
+    if (arrivee !== cetteFois) return;
+    if (!reponse) { montrer('accueil'); return; }
     voix.appliquerDefaut(false);
     majBoutonSon();
     salon = { code, hostToken: null };
@@ -2750,9 +2813,22 @@ async function reprendreLaPartie() {
     rendreLobby();
     demarrerBoucle();               // l'état reçu remettra le bon écran
   } catch (erreur) {
-    // Salon fini ou expiré : on reste à l'accueil, le code déjà tapé dans la
-    // case. Rien à dire — c'est le cas normal au lancement suivant.
-    if (erreur?.status === 404) oublierLeSalon();
+    if (arrivee !== cetteFois) return;
+    const fini = erreur?.status === 404;
+    if (fini) oublierLeSalon();
+    // Au lancement suivant, un salon expiré est le cas normal : rien à dire. Mais
+    // qui vient de toucher un lien attend une salle, et doit savoir pourquoi il
+    // n'y est pas.
+    if (parUnLien) {
+      montrer('accueil');
+      if (memoire?.code !== code || !fini) {
+        toast(fini ? 'Cette partie est terminée. Demande un nouveau lien.'
+          : erreur?.status === 409 ? erreur.message
+            : 'La salle ne répond pas. Touche « Rejoindre » pour réessayer.', 'warn');
+      }
+    }
+  } finally {
+    if (arrivee === cetteFois) arrivee = null;
   }
 }
 
