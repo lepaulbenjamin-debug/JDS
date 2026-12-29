@@ -222,6 +222,16 @@ test('un code de réduction : saisi chez Stripe, et le vrai montant dans la conf
   assert.doesNotMatch(lettre, /9,99/);
 });
 
+test('la réduction affichée : un compte juste, et elle s’efface à l’heure dite', async () => {
+  const { promoEnCours } = await import('../web/site/promo.js');
+  const promo = promoEnCours(0);
+  if (!promo) return;                      // rien d'annoncé en ce moment
+  const centimes = (texte) => Math.round(Number.parseFloat(texte.replace(',', '.')) * 100);
+  assert.equal(centimes(promo.prix), PRIX_CENTIMES - centimes(promo.remise));
+  assert.ok(promoEnCours(promo.fin - 1));
+  assert.equal(promoEnCours(promo.fin), null);
+});
+
 test('renommer un quiz payé ne change ni l’achat ni sa date', async (t) => {
   ouvrirLaVente(t);
   const quiz = await creer(9);

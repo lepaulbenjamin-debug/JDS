@@ -16,6 +16,7 @@ import {
   appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer, invitation,
 } from './commun.js';
 import { questionToutePrete } from '/anecdote/idees.js';
+import { promoEnCours } from '/promo.js';
 
 const REPONSE_MAX = 90;
 const RECIT_MAX = 400;
@@ -659,7 +660,13 @@ async function demarrer() {
     // Rechargée, la page ne doit pas annoncer le paiement une seconde fois.
     history.replaceState(null, '', `/quiz-perso/#${id}${cle ? `.${cle}` : ''}`);
     if (retour === 'paye') attendreLePaiement();
-    else dire('Paiement annulé. Rien n’a été débité.');
+    else {
+      // Revenu sans payer : on lui montre l'offre, et la réduction s'il y en a une.
+      // Pas de relance par courriel : l'adresse a été donnée pour se connecter.
+      const promo = promoEnCours();
+      dire(`Paiement annulé. Rien n’a été débité.${promo ? ` Le code ${promo.code} enlève ${promo.remise}.` : ''}`);
+      if (!$('#offre').hidden) $('#payer').scrollIntoView({ block: 'center' });
+    }
   }
 }
 
