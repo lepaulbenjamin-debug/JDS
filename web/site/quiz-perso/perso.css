@@ -45,9 +45,24 @@
 .fiche .fausses { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .fiche .fausses legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 
+/* Où l'on en est : la prochaine chose à faire, puis toute la liste. */
+.ou-en-est { margin: 26px 0 0; padding: 24px 28px; border-radius: 28px; background: var(--jaune); }
+.ou-en-est p { margin: 0 0 14px; }
+#suite-titre { margin-bottom: 6px; font: 400 27px/1.12 var(--titre); }
+#etapes { counter-reset: etape; margin: 22px 0 0; padding: 0; list-style: none; }
+#etapes li { counter-increment: etape; display: grid; grid-template-columns: 1.3em 1fr auto; align-items: baseline; gap: 0 8px; margin: 0; padding: 8px 0; }
+#etapes li::before { content: counter(etape) "."; font-weight: 700; }
+#etapes small { margin-left: 8px; font-size: 16px; white-space: nowrap; }
+#etapes .en-cours a { font-weight: 700; }
+#etapes .fait { white-space: nowrap; color: #0a5a2f; font-weight: 700; }
+.etape > .aide { color: var(--muted); font-size: 16px; }
+.regle { margin-top: 24px; }
+#pas-a-pas { margin-top: 28px; }
+#pas-a-pas ol { padding: 0 24px 6px 46px; }
+
 #connexion h2 { margin-top: 0; }
-.offre { margin: 40px 0 0; padding: 26px 28px 24px; border-radius: 26px; background: var(--soleil); }
-.offre h2 { margin-top: 0; }
+.offre { margin: 18px 0 0; padding: 26px 28px 24px; border-radius: 26px; background: var(--soleil); }
+.offre h3 { margin-top: 0; font-size: 28px; }
 .offre ul { margin: 0 0 16px; padding-left: 1.2em; }
 .offre li { margin: 6px 0; }
 .accord { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 18px; font-size: 16px; line-height: 1.45; cursor: pointer; }

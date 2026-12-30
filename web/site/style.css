@@ -96,6 +96,13 @@ h3 { line-height: 1.12; }
   font: 700 17px/1.2 Outfit, system-ui, sans-serif;
 }
 
+/* Les badges officiels d'Apple et de Google, à ne pas redessiner. Celui de Google
+   porte sa marge dans l'image : on la reprend pour aligner les deux. */
+.boutiques { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 22px; }
+.boutiques a { display: block; border-radius: 9px; }
+.boutiques img { display: block; width: auto; height: 48px; }
+.boutiques .play { height: 62.5px; margin: -7.25px 0; }
+
 /* --- Le plateau ----------------------------------------------------------- */
 
 /* Le soleil part du sol du plateau, et ses rayons se comptent en hauteurs de

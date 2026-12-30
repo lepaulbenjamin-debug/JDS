@@ -330,6 +330,10 @@ ${exemples}
       <h2>On joue ?</h2>
       <p style="color:var(--muted);max-width:46ch;margin:0 auto 22px">La partie s’ouvre réglée sur ce thème. Il ne reste qu’à faire tourner le code autour de la table.</p>
       <a class="bouton bouton-primaire" href="/jouer/?theme=${theme.id}">Lancer un ${echapper(`quiz ${page.titre}`)}</a>
+      <div class="boutiques">
+        <a href="https://apps.apple.com/fr/app/quiz-entre-amis/id6807132852" rel="noopener"><img src="/app-store.svg" alt="Télécharger dans l’App Store" width="152" height="48"></a>
+        <a href="https://play.google.com/store/apps/details?id=fr.quizentreamis.app" rel="noopener"><img class="play" src="/google-play.png" alt="Disponible sur Google Play" width="162" height="63"></a>
+      </div>
     </div>
    </div>
   </div>

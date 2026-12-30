@@ -51,6 +51,7 @@ function rendreMesQuiz(duCompte = []) {
   const ailleurs = aJour.filter((q) => !ici.some((i) => i.id === q.id));
   const connus = [...ici, ...ailleurs];
   $('#mes-quiz').hidden = !connus.length;
+  if (connus.length) $('#pas-a-pas').open = false;   // il sait déjà faire
   clear($('#liste-quiz')).append(...connus.map((q) => el('a', {
     class: 'bouton bouton-second', href: `#${q.id}${q.cle ? `.${q.cle}` : ''}`, text: q.nom,
   })));
@@ -276,7 +277,7 @@ function rendreLesAnecdotes() {
     clear($('#anecdotes'));
     fiches.clear();
     enCours.clear();
-    $('#titre-preparer').textContent = aDeviner ? '2. Rien à préparer' : '2. Ajoute les fausses réponses';
+    $('#titre-preparer').textContent = aDeviner ? 'Fais relire les anecdotes' : 'Ajoute les fausses réponses';
     $('#relire').hidden = !cachees;
     $('#aide-preparer').textContent = cachees
       ? 'Les joueurs devineront de qui parle chaque anecdote : « cette personne » remplace le prénom. Les textes restent cachés, pour que tu puisses jouer aussi.'
@@ -380,6 +381,7 @@ function rendreLesTotaux() {
   rendreLeTri();
   rendreLOffre();
   rendreLaVoix();
+  rendreLesEtapes();
 
   // Une copie est déjà dans le jeu : une anecdote retirée doit en sortir aussi.
   if (persoInstalles().some((q) => q.id === quiz.pack)) {
@@ -394,6 +396,101 @@ async function relever() {
   rendreLesAnecdotes();
   rendreLesTotaux();
 }
+
+/* --- Où l'on en est --------------------------------------------------------- */
+
+/**
+ * Les étapes de ce quiz-ci, dans l'ordre : celles qui ne le concernent pas n'y
+ * sont pas. `suite` et `aide` disent quoi faire quand c'est leur tour.
+ */
+function lesEtapes() {
+  const { total, ouvert, tri, lu, anecdotes, personnes, paye, offre } = quiz;
+  const aRelire = anecdotes.filter((a) => !a.tri).length;
+  const pretes = anecdotes.filter((a) => estPrete(a, personnes)).length;
+  const jeu = versLeJeu(quiz);
+  const clips = clipsDuQuiz(jeu).length;
+  const muets = clipsAFaire(jeu).length;
+  const relu = total > 0 && (aDeviner ? !tri || lu || !aRelire : pretes === anecdotes.length);
+  const enregistree = !$('#voix').hidden && !muets;
+
+  return [
+    {
+      ancre: 'etape-recolte',
+      nom: 'Récolter les anecdotes',
+      etat: `${total} reçue${s(total)}`,
+      // Fermer la récolte n'est pas obligatoire : qui a fait la suite en a fini ici.
+      faite: total > 0 && (!ouvert || enregistree || (aDeviner && tri && !aRelire)),
+      suite: total ? 'Attends que tout le monde ait écrit' : 'Envoie le lien au groupe',
+      aide: total ? 'Relance les retardataires. Quand c’est bon, ferme la récolte et passe à la suite.'
+        : 'Chacun raconte depuis son téléphone. Les réponses arrivent ici toutes seules.',
+      bouton: total ? 'Voir le compteur' : 'Voir le lien',
+    },
+    {
+      ancre: 'etape-preparer',
+      nom: aDeviner ? 'Faire relire par l’IA' : 'Ajouter les fausses réponses',
+      // Sans l'achat, le serveur n'envoie que les anecdotes gratuites : on compte celles-là.
+      etat: !anecdotes.length || (aDeviner && !tri) ? '' : `${aDeviner ? anecdotes.length - aRelire : pretes} sur ${anecdotes.length}`,
+      faite: relu,
+      suite: aDeviner ? 'Fais relire les anecdotes par l’IA' : 'Ajoute les fausses réponses',
+      aide: aDeviner ? 'Elle enlève ce qui trahirait la réponse, sans rien te dévoiler.' : 'Trois par anecdote, pour faire hésiter tout le monde.',
+      bouton: 'Y aller',
+    },
+    !$('#etape-offre').hidden && {
+      ancre: 'etape-offre',
+      nom: 'Débloquer le quiz complet',
+      etat: paye ? 'payé' : 'facultatif',
+      faite: Boolean(paye) || !offre,
+      suite: 'Débloque le quiz complet, ou joue déjà',
+      aide: offre ? `${offre.gratuites} questions sont gratuites. Le quiz complet ajoute toutes les autres, et la voix de Troy si l’on devine de qui on parle.` : '',
+      bouton: 'Voir ce que ça ajoute',
+    },
+    !$('#voix').hidden && {
+      ancre: 'voix',
+      nom: 'Enregistrer la voix de Troy',
+      etat: muets && muets < clips ? 'à finir' : '',
+      faite: enregistree,
+      suite: 'Enregistre la voix de Troy',
+      aide: 'Fais-le sur l’appareil qui lancera la partie, et garde la page ouverte.',
+      bouton: 'Y aller',
+    },
+    {
+      ancre: 'etape-jouer',
+      nom: 'Jouer',
+      etat: '',
+      faite: false,
+      suite: 'Tout est prêt, à vous de jouer',
+      aide: 'Lance la partie depuis cet appareil, puis envoie le lien du salon à tes invités.',
+      bouton: 'Voir comment lancer',
+    },
+  ].filter(Boolean);
+}
+
+function rendreLesEtapes() {
+  const etapes = lesEtapes();
+  const tour = etapes.find((e) => !e.faite);
+  $('#suite-titre').textContent = tour.suite;
+  $('#suite-aide').textContent = tour.aide;
+  $('#suite-aller').textContent = tour.bouton;
+  $('#suite-aller').dataset.vers = tour.ancre;
+  $('#suite-aller').href = `#${tour.ancre}`;
+  clear($('#etapes')).append(...etapes.map((e) => {
+    const lien = el('a', { href: `#${e.ancre}`, 'data-vers': e.ancre, text: e.nom });
+    const ligne = el('li', { class: e.faite ? 'faite' : e === tour ? 'en-cours' : '' }, [
+      el('span', {}, [lien, e.etat && el('small', { text: e.etat })]), e.faite && el('span', { class: 'fait', text: '✔ fait' }),
+    ]);
+    if (e === tour) ligne.setAttribute('aria-current', 'step');
+    return ligne;
+  }));
+  etapes.forEach((e, i) => { $(`#${e.ancre} .numero`).textContent = `${i + 1}.`; });
+}
+
+// L'ancre de l'adresse porte la clé du quiz : on défile sans jamais y toucher.
+document.querySelector('.ou-en-est').addEventListener('click', (evenement) => {
+  const lien = evenement.target.closest('[data-vers]');
+  if (!lien) return;
+  evenement.preventDefault();
+  $(`#${lien.dataset.vers}`).scrollIntoView();
+});
 
 /* --- La relecture par l'IA ------------------------------------------------- */
 
@@ -491,6 +588,7 @@ function rendreLOffre() {
   $('#offre').hidden = !offre;
   $('#vente-fermee').hidden = complet || Boolean(offre);
   $('#achete').hidden = !paye;
+  $('#etape-offre').hidden = complet && !paye;
   if (paye) $('#achete').textContent = `✔ Quiz complet, payé. Il est gardé jusqu’au ${leJourEtLAn(quiz.expire)}.`;
   if (!offre) return;
   const { gratuites } = offre;
@@ -563,6 +661,7 @@ async function faireLaVoix() {
   }));
   enregistre = false;
   rendreLaVoix();
+  rendreLesEtapes();
   if (panne) throw panne;
 }
 
