@@ -459,7 +459,7 @@ function lesEtapes() {
       etat: '',
       faite: false,
       suite: 'Tout est prêt, à vous de jouer',
-      aide: 'Lance la partie depuis cet appareil, puis envoie le lien du salon à tes invités.',
+      aide: 'Lance la partie d’ici, pas depuis l’application, puis envoie le lien du salon à tes invités.',
       bouton: 'Voir comment lancer',
     },
   ].filter(Boolean);
