@@ -713,7 +713,7 @@ function brancherLaGestion() {
       dire('Cet appareil refuse de garder les questions. Quitte la navigation privée.');
       return;
     }
-    if (jeu.questions.length > MANCHES_MAX) alert(`Une partie compte ${MANCHES_MAX} questions au plus : elles seront tirées au sort.`);
+    if (jeu.questions.length > MANCHES_MAX) alert(`Une partie compte ${MANCHES_MAX} questions au plus. Pour jouer les autres, touche « Une autre ! » à la fin.`);
     enCours.clear();
     location.href = `/jouer/?perso=${jeu.id}`;
   });
