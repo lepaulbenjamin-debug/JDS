@@ -408,11 +408,22 @@ $('#sans-fin').addEventListener('click', () => pendant($('#sans-fin'), async () 
   dire('Plus d’heure de fin : la récolte reste ouverte.');
 }));
 
+/** Combien jouent, combien sont retirées et, quand le quiz est presque plein, combien de places restent. */
+function lesPlaces({ total, places, ouvert, anecdotes }) {
+  const retirees = anecdotes.filter((a) => a.tri?.hors).length;
+  const enJeu = total - retirees;
+  const compte = retirees
+    ? `${enJeu} anecdote${s(enJeu)} dans le jeu, ${retirees} retirée${s(retirees)}.`
+    : `${total} anecdote${s(total)}.`;
+  if (places > 10) return compte;
+  if (!places) return `${compte} Le quiz est plein : retire des doublons pour libérer des places.`;
+  return `${compte} Il reste ${places} place${s(places)}${ouvert ? '' : ' : rouvre la récolte pour en profiter'}.`;
+}
+
 function rendreLesTotaux() {
   const { total } = quiz;
   const pretes = quiz.anecdotes.filter((a) => estPrete(a, quiz.personnes)).length;
-  $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${(quiz.paye ? leJourEtLAn : leJour)(quiz.expire)}.`;
-  if (quiz.places === 0 && quiz.ouvert) $('#etat').textContent += ' Le quiz est plein : retire des doublons pour libérer des places.';
+  $('#etat').textContent = `${lesPlaces(quiz)} ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${(quiz.paye ? leJourEtLAn : leJour)(quiz.expire)}.`;
   $('#vide').hidden = total > 0;
   $('#avec-ia').hidden = !quiz.ia;
   $('#raconter').hidden = !quiz.ouvert;
