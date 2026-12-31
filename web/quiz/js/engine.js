@@ -13,7 +13,7 @@
 // sort un état. `app.js` s'occupe de faire tourner la boucle.
 
 import {
-  repliqueDe, dureeDeLaReplique, annonceDeManche, paroleDe, cleDuType, cleDuTheme, SITUATIONS,
+  repliqueDe, tirerParmi, dureeDeLaReplique, annonceDeManche, paroleDe, cleDuType, cleDuTheme, SITUATIONS,
 } from './emcee.js';
 import { typeDeManche } from './manches/index.js';
 import { filRougeTrouve } from './questions.js';
@@ -512,12 +512,15 @@ export function creerRegie({
     const choix = derniers
       .map((j) => (retardataires.find((r) => memePrenom(r.nom, j.name))?.piques ?? []))
       .map((piques) => ({
+        piques,
         reste: piques.filter((p) => !piquesDites.some((d) => d.id === p.id)),
         visee: piques.some((p) => p.id === piquesDites.at(-1)?.id),
       }))
       .filter((c) => c.reste.length);
-    const { reste } = choix.find((c) => !c.visee) ?? choix[0] ?? {};
-    return reste ? reste[Math.floor(Math.random() * reste.length)] : null;
+    const choisi = choix.find((c) => !c.visee) ?? choix[0];
+    // Sans redite d'une partie à l'autre non plus : la mémoire est celle de la personne.
+    return choisi
+      ? tirerParmi(choisi.piques[0].id.replace(/-\d+$/, ''), choisi.piques, (p) => choisi.reste.includes(p)) : null;
   }
 
   /**

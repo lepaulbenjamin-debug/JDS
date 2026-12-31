@@ -21,7 +21,7 @@ import { clipsDicibles } from '../web/quiz/js/emcee.js';
 import { AVANT, APRES, texteDit } from '../lib/voix-perso.js';
 import {
   versLeJeu, installerLePerso, oublierLePerso, persoInstalles, questionsPerso, estPerso,
-  sansLePrenom, estPrete, dejaLue, prenomsDe, piquesDeRetard, clipsPerso, clipsAFaire, clipsDuQuiz, rangerUnClip,
+  sansLePrenom, estPrete, dejaLue, prenomsDe, piquesDeRetard, clipsPerso, clipsAFaire, clipsDuQuiz, rangerUnClip, PHRASES,
 } from '../web/quiz/js/perso.js';
 import {
   ajouterQuestions, oublierLesPacks, tirerQuestions, themesDisponibles, nomDuTheme, QUESTIONS,
@@ -369,6 +369,28 @@ test('les piques de Troy : assez variées, sans accord sur la personne', () => {
   assert.match(texteDit('question', { recit: 'Avait 18 ans…', nom: 'Léa', rang: 0 }), /dix-huit ans… Alors/);
 });
 
+test('dans une partie, Troy ne présente pas deux anecdotes avec la même phrase', () => {
+  assert.equal(AVANT.length % PHRASES, 0);
+  assert.equal(APRES.length % PHRASES, 0);
+  const jeu = versLeJeu({
+    pack: 'perso-phrases000', expire: Date.now() + 1e6,
+    personnes: [{ id: 'l', nom: 'Léa' }, { id: 'a', nom: 'Ana' }],
+    anecdotes: Array.from({ length: 99 }, (_, i) => ({ id: `n${i}`, sur: 'l', texte: HISTOIRE, question: null })),
+  });
+  ajouterQuestions(jeu.questions);
+  const vues = {};
+  const rang = new Map(jeu.questions.map((q, i) => [q.id, i]));
+  for (let partie = 0; partie < 4; partie += 1) {
+    const tirees = tirerQuestions({ sources: [jeu.id], nombre: 20, vues });
+    assert.equal(tirees.length, 20);
+    assert.ok(tirees.every((q) => vues[q.id] == null), 'les anecdotes neuves restent devant');
+    for (const liste of [32, AVANT.length]) {
+      assert.equal(new Set(tirees.map((q) => rang.get(q.id) % liste)).size, 20, `partie ${partie + 1}`);
+    }
+    for (const q of tirees) vues[q.id] = partie;
+  }
+});
+
 test('les clips restent sur l’appareil, se refont si le texte change, et partent avec le quiz', async () => {
   const boite = new Map();
   const sons = new Map();
@@ -382,19 +404,21 @@ test('les clips restent sur l’appareil, se refont si le texte change, et parte
     };
     const jeu = versLeJeu(quiz);
     const aFaire = clipsAFaire(jeu);
-    assert.equal(aFaire.length, 2 + 2 * 6, 'deux clips par anecdote, six piques par joueur');
+    assert.equal(aFaire.length, 2 + 2 * 10, 'deux clips par anecdote, dix piques par joueur');
     assert.deepEqual(aFaire.slice(0, 2).map((c) => [c.clip, c.numero]), [['question/perso-aaaaaaaaaa-abc', 'abc'], ['reponse/perso-aaaaaaaaaa-abc', 'abc']]);
     await rangerUnClip(aFaire[0], { audio: 'AAAA', secondes: 4.2 });
     assert.deepEqual(clipsPerso().durees, {}, 'un quiz qui n’est pas installé ne dit rien');
     installerLePerso(jeu);
     assert.deepEqual(clipsPerso().durees, { 'question/perso-aaaaaaaaaa-abc': 4.2 });
-    assert.equal(clipsAFaire(jeu).length, 13);
+    assert.equal(clipsAFaire(jeu).length, 21);
     const pique = clipsAFaire(jeu).at(-1);
     await rangerUnClip(pique, { audio: 'AAAA', secondes: 3 });
     assert.equal(clipsPerso().durees[pique.clip], 3);
-    assert.deepEqual(piquesDeRetard(jeu.questions).map((p) => p.nom), ['Léa', 'Ana']);
+    const prevues = piquesDeRetard(jeu.questions);
+    assert.deepEqual(prevues.map((p) => p.nom), ['Léa', 'Ana']);
+    assert.deepEqual(prevues.map((p) => p.piques.length), [10, 1], 'les piques enregistrées, s’il y en a');
     const corrige = versLeJeu({ ...quiz, anecdotes: [{ ...quiz.anecdotes[0], question: { texte: 'Cette personne a perdu un gâteau.' } }] });
-    assert.equal(clipsAFaire(corrige).length, 2 + 11);
+    assert.equal(clipsAFaire(corrige).length, 2 + 19);
     oublierLePerso(jeu.id);
     await new Promise((ok) => setTimeout(ok, 10));
     assert.equal(sons.size, 0);

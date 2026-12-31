@@ -225,7 +225,7 @@ export function enService() {
 }
 
 /** La voix choisie a-t-elle ce clip, elle ou un pack ? */
-const dansLaVoix = (id) => manifeste?.clips?.[id] != null || extras.durees[id] != null;
+export const dansLaVoix = (id) => !cassee && (manifeste?.clips?.[id] != null || extras.durees[id] != null);
 
 /** Ce clip existe-t-il ? */
 export function existe(id) {

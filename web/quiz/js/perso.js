@@ -120,6 +120,12 @@ function enQuestion(anecdote, personnes) {
   };
 }
 
+// Le serveur donne à chaque anecdote la phrase de Troy de son rang. Les premiers
+// enregistrements tournaient sur trente-deux ; les listes en comptent depuis un
+// multiple. Deux anecdotes de `phrase` différente n'ont donc jamais la même, et
+// le tirage d'une partie s'en sert.
+export const PHRASES = 32;
+
 /** Le quiz tel que le jeu le lit, depuis ce que rend l'API à l'organisateur. */
 export function versLeJeu({ pack, nom, personnes, organisateur, lu, expire, anecdotes, complet = true }) {
   // Les fausses réponses ne s'écrivent pas sans avoir tout lu.
@@ -134,11 +140,12 @@ export function versLeJeu({ pack, nom, personnes, organisateur, lu, expire, anec
     prenoms: onDevineQui(personnes) ? personnes.map((p) => p.nom) : [],
     // Sans eux, pas de piques aux retardataires : elles viennent avec le quiz complet.
     joueurs: complet && onDevineQui(personnes) ? personnes.map((p) => ({ id: p.id, nom: p.nom })) : [],
-    questions: anecdotes.filter((a) => estPrete(a, personnes)).map((a) => ({
+    questions: anecdotes.map((a, rang) => ({ ...a, phrase: rang % PHRASES })).filter((a) => estPrete(a, personnes)).map((a) => ({
       id: `${pack}-${a.id}`,
       theme: THEME_PERSO,
       pack,
       bonne: 0,
+      phrase: a.phrase,
       // Ceux qui connaissent la réponse d'avance : de qui l'on parle, qui
       // raconte, et l'organisateur s'il a tout lu. Voir `resoudreManche`.
       inities: [personnes.find((p) => p.id === a.sur)?.nom, a.auteur, aToutLu && organisateur].filter(Boolean),
@@ -185,6 +192,10 @@ export const RETARD = [
   '{nom}, tu peux répondre au hasard. Ce sera mieux.',
   'Quelqu’un peut réveiller {nom} ? On est en train de jouer.',
   '{nom}, tu connais vraiment ces gens, ou tu es là pour l’apéro ?',
+  '{nom}, la remontée, c’est pour ce soir ou pour l’an prochain ?',
+  'On a retrouvé le score de {nom}. Il était sous la table.',
+  '{nom}, ton téléphone est à l’endroit ? Je vérifie.',
+  'Courage, {nom}. Il en faut bien un en bas.',
 ];
 
 const piquesDe = ({ id, joueurs = [] }) => joueurs.map((p) => ({
@@ -195,9 +206,17 @@ const piquesDe = ({ id, joueurs = [] }) => joueurs.map((p) => ({
 }));
 
 /** Les piques prêtes pour cette partie : `[{ nom, piques: [{ id, texte }] }]`. */
-export const piquesDeRetard = (questions) => persoInstalles()
-  .filter((quiz) => questions.some((q) => String(q.id).startsWith(`${quiz.id}-`)))
-  .flatMap(piquesDe);
+export const piquesDeRetard = (questions) => {
+  const faits = lireLaVoix();
+  return persoInstalles()
+    .filter((quiz) => questions.some((q) => String(q.id).startsWith(`${quiz.id}-`)))
+    .flatMap(piquesDe)
+    .map(({ nom, piques }) => {
+      // Celles que Troy sait déjà dire, s'il en sait : les autres resteraient muettes.
+      const dites = piques.filter((p) => faits[p.id]?.dit === p.texte);
+      return { nom, piques: dites.length ? dites : piques };
+    });
+};
 
 export const questionsPerso = () => Object.values(lire()).flatMap((q) => q.questions);
 

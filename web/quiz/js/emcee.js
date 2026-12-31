@@ -390,6 +390,8 @@ const BANQUE = {
     ouverture: [
       'Vous êtes {nb}. Ça fait {nb} occasions de se ridiculiser. Profitez-en.',
       'Bonsoir. {nb} joueurs, et déjà des doutes sur au moins la moitié.',
+      'Bonsoir. {nb} joueurs. On m’avait promis des cerveaux, je vois surtout des verres.',
+      'Vous êtes {nb}. Rangez vos ego, ils vont prendre cher.',
     ],
     ouvertureSolo: [
       'Tout seul ? Au moins, personne ne verra ça. Profitez-en.',
@@ -402,10 +404,18 @@ const BANQUE = {
       'Question {manche}. Tâchez de suivre.',
       'Manche {manche} sur {total}. Au point où vous en êtes.',
       'Question {manche}. Celle-là ne pardonne pas.',
+      'Question {manche}. Rangez les téléphones et sortez les excuses.',
+      'Question {manche}. J’ai baissé le niveau. De rien.',
+      'Manche {manche} sur {total}. Je n’attends rien. Surprenez-moi.',
+      'Question {manche}. On inspire, on expire, on se trompe.',
+      'Question {manche}. Le hasard est votre meilleur ami.',
+      'Manche {manche} sur {total}. Allez, on repart au casse-pipe.',
     ],
     derniereManche: [
       'Dernière question, points doublés. Dernière chance de sauver l’honneur.',
       'Dernière manche, elle vaut double. Autant finir en beauté, ou en fanfare de casseroles.',
+      'Dernière question, points doublés. Même les cancres ont encore une chance.',
+      'Ultime question, double mise. Après, il faudra assumer.',
     ],
     mixTrouve: [
       '{nb} titres corrects. Le reste, c’était du vent. Voici la vraie liste.',
@@ -433,6 +443,11 @@ const BANQUE = {
       'Rien. Pas une. C’était {reponse}, et c’était écrit noir sur blanc.',
       'Zéro. La table au complet est passée à côté de {reponse}.',
       'Personne. {reponse}. Il va falloir réviser, et vite.',
+      'Zéro bonne réponse. C’était {reponse}. Même le chat le savait.',
+      'Personne n’a trouvé {reponse}. Au moins, vous êtes solidaires dans le vide.',
+      'C’était {reponse}. Personne. Tant d’assurance pour si peu de résultat.',
+      'Naufrage collectif. La bouée, c’était {reponse}.',
+      'C’était {reponse}. Même le hasard a refusé de vous aider.',
     ],
     tous: [
       'Tout le monde a bon. Voilà, c’est fait, je peux corser la suite.',
@@ -440,6 +455,11 @@ const BANQUE = {
       'Tout le monde a bon. J’ai dû viser trop bas.',
       'Sans faute général. Ne vous emballez pas, ça ne durera pas.',
       'Toute la table a trouvé. Profitez, la suite pique.',
+      'Tout le monde a bon. Je demande un contrôle antidopage.',
+      'Carton plein. Même les cas désespérés ont suivi.',
+      'Que des bonnes réponses. Vous m’avez gâché ma vanne.',
+      'Sans faute. Savourez, c’est le sommet de votre soirée.',
+      'Toute la table a trouvé. Bon, j’arrête les questions pour enfants.',
     ],
     unSeul: [
       '{nom} a trouvé. Un sur toute la table. La lumière était allumée chez une seule personne.',
@@ -447,6 +467,12 @@ const BANQUE = {
       '{nom} a trouvé. Un. Sur toute la table.',
       'Une seule bonne réponse, et c’est celle de {nom}.',
       '{nom} sauve les meubles. Les autres ont bien travaillé le vide.',
+      '{nom} a trouvé. Les autres sont là pour le buffet.',
+      '{nom} porte toute la table. Attention au dos.',
+      'Un cerveau pour toute la pièce, et c’est celui de {nom}. Partagez-le bien.',
+      '{nom}, et personne d’autre. On tient l’adulte responsable de la soirée.',
+      'Bonne réponse de {nom}. Le reste, c’est du mobilier.',
+      '{nom} va devenir insupportable. C’est entièrement votre faute.',
     ],
     plusieurs: [
       '{nb} bonnes réponses. C’était {reponse}, pour ceux qui étaient réveillés.',
@@ -454,6 +480,12 @@ const BANQUE = {
       '{nb} bonnes réponses. Les autres visaient une autre question, visiblement.',
       'On en compte {nb}. C’était {reponse}. Pour les autres, c’était pourtant marqué.',
       '{nb} au tableau. Le reste, on n’en parle pas.',
+      '{nb} bonnes réponses. Il y a ceux qui savent, et ceux qui boivent.',
+      '{nb} ont trouvé. Les autres ont surtout du culot.',
+      'C’était {reponse}. {nb} marquent, les autres décorent.',
+      '{nb} bonnes réponses. Pour les autres, courage à la famille.',
+      '{nb} ont suivi. Les autres ont suivi leur voisin.',
+      'C’était {reponse}. {nb} peuvent sourire. Pas trop, c’est vexant.',
     ],
     rapide: [
       '{nom}, {secondes} secondes. Soit le temps qu’il a fallu aux autres pour finir de lire.',
@@ -461,6 +493,10 @@ const BANQUE = {
       '{nom}, {secondes} secondes. Les autres cherchent encore le bouton.',
       'Plus rapide : {nom} en {secondes} secondes. Le reste dormait.',
       '{secondes} secondes pour {nom}. Un record local, ne nous emballons pas.',
+      '{nom}, {secondes} secondes. Certains n’avaient pas encore posé leur verre.',
+      '{secondes} secondes pour {nom}. Soit de la culture, soit de la triche.',
+      '{nom} dégaine en {secondes} secondes. Les autres cherchent encore l’étui.',
+      '{nom} en {secondes} secondes. Et vous, vous lisiez avec le doigt ?',
     ],
     leader: [
       '{nom} mène avec {points} points, et va devenir invivable.',
@@ -468,20 +504,41 @@ const BANQUE = {
       '{nom} écrase le tableau avec {points} points. Personne ne bouge ?',
       'En tête : {nom}, {points} points. Et un silence gêné.',
       '{nom} mène, {points} points. Le reste du classement est décoratif.',
+      '{nom} en tête, {points} points. Quelqu’un pour lui couper le Wi-Fi ?',
+      '{points} points pour {nom}. Les autres jouent pour la photo.',
+      '{nom} caracole avec {points} points. Le sabotage, ça existe, je dis ça comme ça.',
+      '{nom}, {points} points, et déjà le sourire en coin. Insupportable.',
     ],
     vol: [
       '{nom} braque {cible} en plein jour. Aucun remords, aucun témoin utile.',
       'Et voilà, {nom} rafle les points de {cible}. L’amitié aura duré une manche.',
+      '{nom} fait les poches de {cible}, et avec le sourire.',
+      '{cible} vient de se faire plumer par {nom}, devant témoins.',
+      '{nom} vole {cible}. Et vous partiez en vacances ensemble ?',
     ],
     sabotage: [
       '{nom} sabote {cible}. Ça va se régler dehors, apparemment.',
       'Sabotage de {nom} sur {cible}. On vous laisse en discuter au dessert.',
+      '{nom} fait un croche-pied à {cible}. C’est mesquin, et très bien joué.',
+      'Coup bas de {nom}. {cible} s’en souviendra au moment des cadeaux.',
     ],
-    doubleReussi: ['{nom} a doublé et ça passe. Insupportable, mais mérité.'],
-    doubleRate: ['{nom} a doublé et s’écrase en beauté. C’était magnifique à voir.'],
+    doubleReussi: [
+      '{nom} a doublé et ça passe. Insupportable, mais mérité.',
+      '{nom} double la mise, et la taille de son ego.',
+      'Double réussi pour {nom}. On va en entendre parler jusqu’au dessert.',
+    ],
+    doubleRate: [
+      '{nom} a doublé et s’écrase en beauté. C’était magnifique à voir.',
+      '{nom} a doublé zéro. Ça fait toujours zéro.',
+      'Double raté pour {nom}. Tant d’audace pour une si belle gamelle.',
+    ],
     podium: [
       '{nom} gagne avec {points} points. Les autres, il y a de la marge. Beaucoup de marge.',
       'Victoire de {nom}, {points} points. Le reste du classement, on va éviter d’en parler.',
+      '{nom} gagne avec {points} points. Les autres peuvent débarrasser la table.',
+      '{points} points pour {nom}. Félicitations, et condoléances aux autres.',
+      'Victoire de {nom}, {points} points. Non, on ne recompte pas.',
+      '{nom} finit en tête avec {points} points. Prévoyez une semaine de vantardise.',
     ],
   },
 };
@@ -983,16 +1040,42 @@ const DIT = {
       'Quelqu’un s’en est approché. De très loin. La réponse exacte, la voici.',
       'Le moins loin l’emporte. Ce qui en dit long.',
       'Personne n’est tombé juste. Très loin du compte, même.',
+      'Personne n’a visé juste. On récompense le moins perdu.',
+      'C’est loin, mais les autres sont encore plus loin.',
+      'On va dire que c’est dans l’idée. Une idée très vague.',
+      'Le plus proche gagne. Proche, c’est un grand mot.',
+      'À ce niveau, ce n’est plus une estimation, c’est un appel au secours.',
+      'Quelqu’un marque des points. Par élimination.',
     ],
     partiel: [
       'Personne n’a tout bon. On va faire semblant que c’était difficile.',
       'Aucun sans-faute. J’ai connu des tables pires. Une fois.',
       'Pas de sans-faute. On va appeler ça un effort.',
       'Aucun parcours parfait. Le mot « parfait » était optimiste.',
+      'Tout le monde a eu un bout. Personne n’a eu le tout.',
+      'C’est à moitié juste. Donc à moitié faux, je précise.',
+      'On ramasse les miettes, et on fait semblant d’avoir dîné.',
+      'Du correct, du n’importe quoi. Surtout du n’importe quoi.',
+      'Presque. C’est joli, presque. Ça ne vaut pas grand-chose.',
     ],
-    filTrouve: ['Le fil rouge est tombé, pendant que les autres regardaient le plafond.'],
-    filManque: ['Le fil rouge est passé devant vous toute la soirée. Vous avez regardé ailleurs.'],
-    ouverture: ['Bonsoir. Autant d’occasions de se ridiculiser que de joueurs. Profitez-en.'],
+    filTrouve: [
+      'Le fil rouge est tombé, pendant que les autres regardaient le plafond.',
+      'Le fil rouge est démasqué. Comme quoi, il restait un cerveau en service.',
+      'Fil rouge trouvé. Je commençais à désespérer.',
+    ],
+    filManque: [
+      'Le fil rouge est passé devant vous toute la soirée. Vous avez regardé ailleurs.',
+      'Personne n’a vu le fil rouge. Il était rouge, pourtant.',
+      'Le fil rouge rentre chez lui, intact et vexé.',
+    ],
+    ouverture: [
+      'Bonsoir. Autant d’occasions de se ridiculiser que de joueurs. Profitez-en.',
+      'Bonsoir. Je ne vous connais pas encore, mais je suis déjà déçu.',
+      'Bienvenue. Rangez vos ego, ils vont prendre cher.',
+      'Bonsoir à toutes et à tous. Le ridicule ne tue pas, on va le vérifier.',
+      'Installez-vous bien. Certains vont tomber de haut.',
+      'Bonsoir. On m’a promis des cerveaux. Je vois surtout des verres.',
+    ],
     avantManche: [
       'Visez la bonne case.',
       'On verra qui suit encore.',
@@ -1018,6 +1101,42 @@ const DIT = {
       'Ne cherchez pas la réponse au plafond.',
       'Celle-là, même vous, vous pouvez.',
       'Préparez vos excuses à l’avance.',
+      'Rangez les téléphones et sortez les excuses.',
+      'Ça va mal finir. J’ai hâte.',
+      'Celle-ci est facile. Donc elle va faire mal.',
+      'On inspire, on expire, on se trompe.',
+      'Ne me regardez pas comme ça.',
+      'Je vous sens fébriles. C’est justifié.',
+      'Le hasard est votre meilleur ami.',
+      'Posez le verre, prenez le téléphone.',
+      'Montrez-moi ce dont vous êtes incapables.',
+      'Je n’attends rien. Surprenez-moi.',
+      'Votre prof avait raison, vous savez.',
+      'Mettez les deux neurones en contact.',
+      'On ne souffle pas à son voisin.',
+      'Celle-là, ma grand-mère l’a eue.',
+      'Tout est possible, surtout le pire.',
+      'Un peu de courage, bande de touristes.',
+      'Faites comme si vous saviez jouer.',
+      'C’est maintenant que ça dérape.',
+      'J’ai baissé le niveau. De rien.',
+      'Attention, il va falloir réfléchir.',
+      'Le bouton, c’est sur l’écran. Au cas où.',
+      'Prudence. La dernière fois, c’était laid.',
+      'Je pose la question, vous posez problème.',
+      'Votre réputation est en jeu. Enfin, ce qu’il en reste.',
+      'On se redresse, ça se voit que vous coulez.',
+      'Pas de panique. Enfin, si, un peu.',
+      'Accrochez-vous à la nappe.',
+      'Le niveau est bas, passez dessous.',
+      'Celle-là sépare les malins des autres.',
+      'Faites chauffer la machine. Doucement.',
+      'On reste digne, quoi qu’il arrive.',
+      'Qui va se ridiculiser cette fois ?',
+      'Un miracle serait le bienvenu.',
+      'Ne répondez pas tous n’importe quoi.',
+      'Je vous préviens, je note tout.',
+      'Allez, on repart au casse-pipe.',
     ],
     derniereManche: [
       'Dernière question, points doublés. Dernière chance de sauver l’honneur.',
@@ -1026,115 +1145,331 @@ const DIT = {
       'La dernière. Elle vaut double. Ne gâchez pas tout maintenant.',
       'Points doublés pour finir. Le ridicule compte double aussi.',
       'Dernière question, et elle vaut double. Prenez une grande inspiration.',
+      'Points doublés pour la dernière. Même les cancres ont encore une chance.',
+      'C’est la dernière, elle compte double. Vos excuses, elles, ne comptent pas.',
+      'Ultime question, points doublés. Après, il faudra assumer.',
+      'Dernière balle, et elle vaut double. Évitez votre propre pied.',
+      'Dernière question, double mise. On va voir qui transpire.',
     ],
-    mixTrouve: ['Voici la vraie liste. Regardez tout ce qui vous est passé au-dessus.'],
-    mixPersonne: ['Zéro titre. Vous écoutez quoi, au juste ? Voici la liste.'],
-    ttmcTrouve: ['Quelques rescapés. Le reste s’est envoyé des fleurs pour rien.'],
-    ttmcGrosPari: ['Un gros pari, tenu. Voilà quelqu’un qui se connaît, pour une fois.'],
+    mixTrouve: [
+      'Voici la vraie liste. Regardez tout ce qui vous est passé au-dessus.',
+      'Il y avait mieux à trouver. Beaucoup mieux. La liste est là.',
+      'Quelques bonnes pioches. Et voici tout ce que vous avez raté.',
+    ],
+    mixPersonne: [
+      'Zéro titre. Vous écoutez quoi, au juste ? Voici la liste.',
+      'Pas un seul titre. Même la radio de l’ascenseur fait mieux.',
+      'Rien du tout. Voici la liste, prenez des notes.',
+    ],
+    ttmcTrouve: [
+      'Quelques rescapés. Le reste s’est envoyé des fleurs pour rien.',
+      'Certains connaissent leurs limites. Les autres viennent de les rencontrer.',
+      'Il y a des survivants. Je ne dis pas des champions, des survivants.',
+    ],
+    ttmcGrosPari: [
+      'Un gros pari, tenu. Voilà quelqu’un qui se connaît, pour une fois.',
+      'Ça a visé haut, et c’est passé. Je ravale ma vanne.',
+      'Un pari énorme, et ça passe. L’ego ne va plus tenir dans la pièce.',
+    ],
     ttmcPersonne: [
       'Personne. Vous vous êtes tous mis très haut pour finir très bas.',
       'Pas une bonne réponse. L’écart avec ce que vous croyez savoir fait peur.',
+      'Beaucoup d’assurance, zéro résultat. Magnifique.',
+      'Que des paris perdus. L’humilité, ça s’apprend aussi.',
     ],
     personne: [
       'Rien. Le néant complet. Et ce n’était pas si dur.',
       'Personne. Pas le tiroir le mieux garni en couteaux, cette table.',
       'Rien. Le néant complet. Et ce n’était pas si dur.',
       'Zéro. La table au complet est passée à côté.',
+      'Personne. Le grand désert, sans même un chameau.',
+      'Zéro pointé pour toute la table. Au moins, vous êtes solidaires.',
+      'Aucune bonne réponse. J’ai relu la question, elle était claire.',
+      'Le vide. Même l’écho n’a pas répondu.',
+      'Pas une. Une chaise vide aurait fait le même score.',
+      'Naufrage collectif. Et personne n’a pensé au canot.',
+      'Rien de rien. On peut couler plus bas ? Je sens que oui.',
+      'Personne n’a trouvé. Et vous aviez l’air si sûrs.',
+      'Zéro sur toute la ligne. Je vais faire comme si je n’avais rien vu.',
+      'Encadrez ce moment. Tant de confiance pour si peu de résultat.',
+      'Tout le monde a faux. C’est beau, l’esprit d’équipe.',
+      'Aucune bonne réponse. Votre prof d’école vient de sentir un frisson.',
+      'C’est non. Pour tout le monde. Sans exception.',
+      'Un silence, s’il vous plaît, pour cette question morte pour rien.',
+      'Personne. Et le pire, c’est que ça ne m’étonne même plus.',
+      'Même le hasard a refusé de vous aider.',
+      'Pas une seule. J’ai honte, et je ne joue même pas.',
+      'Personne n’a trouvé. J’ai pourtant articulé.',
     ],
     tous: [
       'Tout le monde a bon. Voilà, c’est fait. Je corse la suite.',
       'Sans faute général. Je note la date, ça ne se reproduira pas.',
       'Tout le monde a bon. J’ai dû viser trop bas.',
       'Sans faute général. Ne vous emballez pas, ça ne durera pas.',
+      'Tout le monde a juste. Quelqu’un a triché, ce n’est pas possible.',
+      'Carton plein. Même les cas désespérés ont suivi.',
+      'Unanimité. Une horloge cassée aussi a raison deux fois par jour.',
+      'Toute la table a trouvé. Vous m’avez gâché ma vanne.',
+      'Que des bonnes réponses. Je suis presque fier, c’est désagréable.',
+      'Tout le monde l’a eue. C’était la question cadeau, n’en parlez à personne.',
+      'Personne ne s’est trompé. Je vérifie que l’appareil fonctionne.',
+      'Tout juste, partout. Bon, on arrête les questions pour enfants.',
+      'Sans faute. Savourez, c’est le sommet de votre soirée.',
+      'Tout le monde marque. Donc personne ne se détache. Bravo pour rien.',
+      'La table entière a bon. Je demande un contrôle antidopage.',
+      'Vous l’avez tous. Même moi, je n’y croyais pas.',
     ],
     unSeul: [
       'Une seule bonne réponse. La lumière était allumée chez une seule personne.',
       'Un sur toute la table. La question était pourtant écrite en français.',
       'Une seule bonne réponse. Une. Sur toute la table.',
       'Une seule bonne réponse. Les autres ont bien travaillé le vide.',
+      'Une seule personne a suivi. Les autres sont là pour le buffet.',
+      'Une bonne réponse, une seule. Le reste, c’est du mobilier.',
+      'Quelqu’un vient de porter toute la table sur son dos.',
+      'Un cerveau pour toute la pièce. Partagez-le bien.',
+      'Une personne a trouvé. Les autres peuvent baisser les yeux.',
+      'Une personne contre toute la table, et elle gagne. Humiliant.',
+      'Une seule bonne réponse. Demandez-lui son secret : elle a réfléchi.',
+      'Une personne brille. Il faut dire que le fond est très sombre.',
+      'Un point de lumière dans un océan de n’importe quoi.',
+      'Une seule bonne réponse. Les autres vont dire que c’était la chance.',
+      'Quelqu’un savait. Les autres ont fait confiance à leur instinct. Mauvaise idée.',
+      'Un contre le reste du monde. Et le reste du monde a perdu.',
+      'Une réponse juste. Pour le reste, je préfère ne pas commenter. Si, c’est nul.',
+      'Une personne va devenir insupportable. C’est entièrement votre faute.',
+      'Un seul point pour toute la table. On se cotise ?',
+      'Une bonne réponse. On tient enfin l’adulte responsable de la soirée.',
     ],
     plusieurs: [
       'Quelques bonnes réponses, pour ceux qui étaient réveillés.',
       'Quelques-uns ont trouvé. Les autres ont visé à côté de la plaque.',
       'Quelques bonnes réponses. Les autres visaient ailleurs.',
       'Il y a du monde sur la bonne case. Le reste, on n’en parle pas.',
+      'Il y a ceux qui savent, et ceux qui boivent.',
+      'La table est coupée en deux. Je sais de quel côté je m’assois.',
+      'Certains ont bon. Les autres ont surtout du culot.',
+      'Des bonnes réponses, et des réponses. On va dire ça.',
+      'Une partie de la table a un cerveau. L’autre a un avis.',
+      'Bien joué pour les uns. Pour les autres, courage à la famille.',
+      'Il y a du bon. Il y a aussi vous, là, au fond.',
+      'Quelques points tombent. Quelques masques aussi.',
+      'Ceux qui ont faux, ne cherchez pas d’excuse, j’ai tout entendu.',
+      'Ça trie. Doucement, mais ça trie.',
+      'Des gagnants, des perdants, et des gens qui n’ont pas lu la question.',
+      'Certains marquent. D’autres décorent.',
+      'Bravo à ceux qui ont trouvé. Les autres, on se parle après.',
+      'Pas mal pour certains. Pour les autres, c’était pourtant du français.',
+      'Les bons se reconnaissent. Les autres regardent leurs chaussures.',
+      'Un peu de lumière, beaucoup de brouillard.',
+      'Il y en a qui suivent. Et il y en a qui suivent le voisin.',
+      'Des points pour les uns, une leçon pour les autres.',
+      'Le niveau monte. D’un côté de la table seulement.',
+      'Ceux qui ont trouvé peuvent sourire. Pas trop, c’est vexant.',
     ],
     vol: [
       'Braquage en plein jour. Aucun remords, aucun témoin utile.',
       'Braquage en plein jour. Aucun remords.',
       'Les points changent de camp. L’amitié aura duré une manche.',
+      'On vide les poches de quelqu’un, et avec le sourire en plus.',
+      'Vol à main levée. La victime n’a rien vu venir, comme d’habitude.',
+      'Les points s’en vont, la confiance aussi.',
+      'C’est du vol, et c’est autorisé. J’adore ce jeu.',
+      'Quelqu’un vient de se faire plumer devant témoins.',
+      'Un pickpocket à table. Surveillez vos couverts aussi.',
     ],
     sabotage: [
       'Sabotage en règle. Ça va se régler dehors, apparemment.',
       'Sabotage en règle. Ça va se régler dehors, apparemment.',
       'Sabotage réussi. Cette manche ne rapportera rien du tout.',
+      'Coup bas validé. C’est mesquin, et c’est très bien joué.',
+      'Sabotage. On sait maintenant qui ne sera plus invité.',
+      'Quelqu’un vient de prendre un croche-pied. En pleine course.',
+      'Zéro point, merci qui ? Réglez ça entre vous.',
+      'Du travail de sape, propre et sans pitié.',
+      'Une manche ruinée, une amitié avec. Joli travail.',
     ],
-    doubleReussi: ['Doublé, et ça passe. Insupportable, mais mérité.'],
-    doubleRate: ['Doublé, et écrasé en beauté. C’était magnifique à voir.'],
+    doubleReussi: [
+      'Doublé, et ça passe. Insupportable, mais mérité.',
+      'Points doublés, tête doublée de volume. Attention aux portes.',
+      'Le pari est gagné. On va en entendre parler jusqu’au dessert.',
+      'Double réussi. C’est rageant pour tous les autres, et j’en profite.',
+    ],
+    doubleRate: [
+      'Doublé, et écrasé en beauté. C’était magnifique à voir.',
+      'Le double est raté. Tant d’audace pour une aussi belle gamelle.',
+      'Pari perdu. L’ambition était là, le cerveau en congé.',
+      'Doublé dans le vide. Deux fois zéro, ça fait toujours zéro.',
+    ],
     // « C'est fini » s'entend « ces filles » quand c'est dit vite : à éviter dans
     // une banque qui se garde de tout accord sur les joueurs.
-    podium: ['Terminé. Le classement est à l’écran, et il y a de la marge. Beaucoup de marge.'],
+    podium: [
+      'Terminé. Le classement est à l’écran, et il y a de la marge. Beaucoup de marge.',
+      'Terminé. Regardez l’écran. Quelqu’un va fanfaronner, les autres vont débarrasser.',
+      'Voilà le classement. En haut, l’orgueil. En bas, les excuses.',
+      'Rideau. Le classement est affiché. Non, on ne recompte pas.',
+      'Terminé. Le tableau est à l’écran, et il ne ment pas, lui.',
+      'Voilà, tout est joué. Il y a un podium, et il y a la honte.',
+    ],
     typeQcm: [
       'Quatre réponses. Même au hasard, vous avez vos chances.',
       'Un QCM. Le niveau minimum, pile pour vous.',
+      'Quatre choix. Trois pièges, et vous foncez dessus.',
+      'La réponse est sous vos yeux. Essayez de ne pas la rater.',
+      'Un choix à faire. Ce n’est jamais votre point fort.',
     ],
     typeEstimation: [
       'Une estimation. Visez large, c’est ce que vous faites de mieux.',
       'Un nombre à deviner. J’attends des réponses délirantes.',
+      'Donnez un nombre. Un vrai, si possible.',
+      'À vue de nez. Et je connais vos nez.',
+      'Il faut un chiffre. Votre premier instinct sera mauvais.',
     ],
     typeOrdre: [
       'Un classement. Remettez de l’ordre, ça vous changera.',
       'Quatre trucs à ranger. Comme une chambre, mais en plus dur.',
+      'Remettez tout dans l’ordre. Je sais, ce n’est pas votre genre.',
+      'Du premier au dernier. Vous connaissez surtout le dernier.',
+      'Un peu de rangement. Comme à la maison, mais bien fait.',
     ],
     typeRafale: [
       'Rafale. Vrai ou faux, et ne réfléchissez pas trop.',
       'Une série de vrai ou faux. Ça va piquer.',
+      'Vrai ou faux, à la chaîne. Une chance sur deux, et vous allez la rater.',
+      'On accélère. Ceux qui rament vont couler.',
+      'Des affirmations, vite. Pas le temps de copier.',
     ],
     typeMix: [
       'Réponse libre. Je vais lire des horreurs, je le sens.',
       'À vous de taper. Les fautes seront relevées.',
+      'Pas de propositions. Vous êtes seuls avec votre mémoire. Courage.',
+      'Il faut écrire. Avec des lettres. Dans le bon ordre.',
+      'Pas de choix, pas de filet, pas d’excuse.',
     ],
     typeTtmc: [
       'Tu vises combien ? Visez haut, la chute n’en sera que plus belle.',
       'Pariez sur votre niveau. Je prévois des chutes.',
+      'Choisissez votre niveau. Mentez-vous un peu moins que d’habitude.',
+      'Combien vous visez ? L’ego propose, la réalité dispose.',
     ],
     miParcours: [
       'Mi-parcours. Certains n’ont toujours pas démarré.',
       'La moitié est faite. L’autre ne sera pas plus glorieuse.',
+      'On est à la moitié. Pour certains, c’était déjà trop long.',
+      'Mi-temps. Il est encore temps de simuler une urgence.',
+      'Moitié du chemin. Le bas du tableau peut toujours prier.',
+      'On bascule dans la seconde moitié. Les excuses de la première ne valent plus.',
     ],
     ligneDroite: [
       'Dernière ligne droite. C’est maintenant qu’on voit qui craque.',
       'La fin approche, et le niveau ne remonte pas.',
+      'On approche de la fin. Les miracles, c’est maintenant.',
+      'Plus que quelques questions. Sortez ce qu’il vous reste, même si c’est peu.',
+      'Ça sent la fin. Et un peu la sueur.',
+      'Bientôt fini de souffrir. Tenez bon.',
     ],
     coudeACoude: [
       'En tête, ça se joue à rien. Enfin un peu de suspense.',
       'Coude à coude en haut. Le reste regarde le match.',
+      'Un cheveu les sépare en tête. Que quelqu’un craque, je m’ennuie.',
+      'Ça se marche dessus tout en haut. J’adore.',
+      'En tête, c’est la guerre. En bas, c’est la sieste.',
+      'Deux ego, une seule place. Ça va faire du bruit.',
+      'Ça se tient, devant. Derrière, on ne se tient plus à rien.',
     ],
     echappee: [
       'La tête s’est envolée. Le peloton fait de la figuration.',
       'Un fossé en tête du classement. Le reste se bat pour l’honneur.',
+      'Devant, c’est une promenade. Derrière, un enterrement.',
+      'Quelqu’un joue tout seul, là-haut. Dérangez un peu, non ?',
+      'L’écart se creuse. Et les autres tiennent la pelle.',
+      'En tête, on prend le soleil. Les autres prennent l’eau.',
+      'Quelqu’un pourrait rattraper la tête ? Non ? D’accord.',
     ],
-    themeCulture: ['Culture générale. Votre point faible, je crois.'],
-    themeMusique: ['Musique. Les oreilles, ça sert aussi à ça.'],
-    themeCinema: ['Cinéma et séries. Enfin un sujet que vous avez travaillé.'],
-    themeAnnees2000: ['Les années deux mille. Les souvenirs vont faire mal.'],
-    themeBouffe: ['Bouffe. Le seul domaine où certains sont experts.'],
-    themeInsolite: ['Insolite. Comme vos réponses, en général.'],
-    themeSport: ['Sport. La télécommande ne compte pas comme une discipline.'],
-    themeMonde: ['Le monde. Il est plus grand que votre quartier, vous allez voir.'],
-    themeMarques: ['Marques et pubs. Tout ce temps d’écran va enfin servir.'],
-    themeMots: ['Des mots. Ceux qu’on trouve dans les livres, oui.'],
-    themeDisney: ['Disney et Pixar. Retour en enfance, votre niveau naturel.'],
-    themeRegions: ['Les régions. Non, le canapé n’en est pas une.'],
-    themeNature: ['La nature. Ce truc vert derrière la fenêtre.'],
-    themeHistoire: ['Histoire. Ceux qui dormaient en cours, ça va se voir.'],
-    themeFake: ['Fake news ou pas ? Vous qui croyez tout, régalez-vous.'],
-    themePotter: ['Harry Potter. Même avec une baguette, ça ne suffira pas.'],
-    themePokemon: ['Pokémon. Enfin une matière que vous avez révisée.'],
-    themeCrimes: ['Affaires criminelles. Ne prenez pas de notes, ça m’inquiéterait.'],
-    themeGeopolitique: ['Géopolitique. Le journal de vingt heures ne suffira pas.'],
-    themeTelerealite: ['Télé-réalité. Enfin votre spécialité.'],
-    themeNoel: ['Noël. Votre cadeau, il va falloir le mériter.'],
+    themeCulture: [
+      'Culture générale. Votre point faible, je crois.',
+      'Culture générale. Pour certains, la visite sera courte.',
+    ],
+    themeMusique: [
+      'Musique. Les oreilles, ça sert aussi à ça.',
+      'Musique. Chanter sous la douche ne compte pas.',
+    ],
+    themeCinema: [
+      'Cinéma et séries. Enfin un sujet que vous avez travaillé.',
+      'Cinéma et séries. Dormir devant, ça ne compte pas comme voir.',
+    ],
+    themeAnnees2000: [
+      'Les années deux mille. Les souvenirs vont faire mal.',
+      'Années deux mille. Ressortez vos pires coupes de cheveux.',
+    ],
+    themeBouffe: [
+      'Bouffe. Le seul domaine où certains sont experts.',
+      'On parle de bouffe. Là, d’un coup, tout le monde écoute.',
+    ],
+    themeInsolite: [
+      'Insolite. Comme vos réponses, en général.',
+      'De l’insolite. Rien d’aussi bizarre que cette table.',
+    ],
+    themeSport: [
+      'Sport. La télécommande ne compte pas comme une discipline.',
+      'Du sport. Monter l’escalier, ça ne suffit pas.',
+    ],
+    themeMonde: [
+      'Le monde. Il est plus grand que votre quartier, vous allez voir.',
+      'Le monde. Votre GPS ne peut rien pour vous.',
+    ],
+    themeMarques: [
+      'Marques et pubs. Tout ce temps d’écran va enfin servir.',
+      'Marques et pubs. Votre compte en banque connaît la réponse.',
+    ],
+    themeMots: [
+      'Des mots. Ceux qu’on trouve dans les livres, oui.',
+      'La langue française. Vos messages me font déjà peur.',
+    ],
+    themeDisney: [
+      'Disney et Pixar. Retour en enfance, votre niveau naturel.',
+      'Disney et Pixar. Interdit de pleurer, ou alors en silence.',
+    ],
+    themeRegions: [
+      'Les régions. Non, le canapé n’en est pas une.',
+      'Les régions. On va encore se fâcher pour rien.',
+    ],
+    themeNature: [
+      'La nature. Ce truc vert derrière la fenêtre.',
+      'La nature. Vos plantes mortes ne vous aideront pas.',
+    ],
+    themeHistoire: [
+      'Histoire. Ceux qui dormaient en cours, ça va se voir.',
+      'Histoire. Vous étiez au fond de la classe, ça s’entend.',
+    ],
+    themeFake: [
+      'Fake news ou pas ? Vous qui croyez tout, régalez-vous.',
+      'Vrai ou faux. Votre oncle, lui, partage tout.',
+    ],
+    themePotter: [
+      'Harry Potter. Même avec une baguette, ça ne suffira pas.',
+      'Harry Potter. Le Choixpeau aurait hésité, et pas en bien.',
+    ],
+    themePokemon: [
+      'Pokémon. Enfin une matière que vous avez révisée.',
+      'Pokémon. Des années de cour de récré, enfin rentables.',
+    ],
+    themeCrimes: [
+      'Affaires criminelles. Ne prenez pas de notes, ça m’inquiéterait.',
+      'Affaires criminelles. Si quelqu’un sait tout, on s’éloigne.',
+    ],
+    themeGeopolitique: [
+      'Géopolitique. Le journal de vingt heures ne suffira pas.',
+      'Géopolitique. Les experts de comptoir ont la parole.',
+    ],
+    themeTelerealite: [
+      'Télé-réalité. Enfin votre spécialité.',
+      'Télé-réalité. Ne niez pas, on connaît votre historique.',
+    ],
+    themeNoel: [
+      'Noël. Votre cadeau, il va falloir le mériter.',
+      'Noël. La dinde n’est pas la seule à être farcie.',
+    ],
     themeCosmique: ['Quiz cosmique. Même les extraterrestres ont vu vos scores, et ils sont repartis.'],
     typeDj: [
       'Blind test. On va voir qui a vraiment de la culture musicale.',
@@ -1371,13 +1706,28 @@ function remplir(gabarit, vars) {
  * doit pas hériter des tirages de l'autre. Et il se refait quand la liste des
  * candidates change — un clip qui vient d'arriver entre dans le jeu tout de
  * suite.
+ *
+ * Les sacs restent sur l'appareil : perdus au premier rechargement de la page,
+ * ils laissaient la partie suivante rouvrir sur les phrases de la veille.
  */
-const sacs = new Map();
+const SACS_KEY = 'quizroom.sacs';
+let sacs = null;
+
+function lesSacs() {
+  if (sacs) return sacs;
+  sacs = new Map();
+  try {
+    for (const [memoire, sac] of Object.entries(JSON.parse(lire(SACS_KEY) ?? '{}'))) {
+      if (Array.isArray(sac?.reste) && Array.isArray(sac.recentes)) sacs.set(memoire, sac);
+    }
+  } catch { /* illisible : on repart de sacs neufs */ }
+  return sacs;
+}
 
 function tirerUneVariante(memoire, candidates) {
   if (candidates.length <= 1) return candidates[0] ?? 0;
   const empreinte = candidates.join(',');
-  let sac = sacs.get(memoire);
+  let sac = lesSacs().get(memoire);
   const recentes = sac?.recentes ?? [];
   if (!sac || sac.empreinte !== empreinte || !sac.reste.length) {
     const melange = [...candidates];
@@ -1395,10 +1745,23 @@ function tirerUneVariante(memoire, candidates) {
   }
   const tiree = sac.reste.pop();
   sac.recentes = [...recentes, tiree].slice(-Math.floor(candidates.length / 2));
+  ecrire(SACS_KEY, JSON.stringify(Object.fromEntries(sacs)));
   return tiree;
 }
 
-const tous = (liste) => liste.map((_, i) => i);
+/** Le même tirage sans redite, pour une liste tenue ailleurs : les piques par prénom. */
+export function tirerParmi(memoire, liste, permise) {
+  // Deux sacs au plus : le second les contient toutes, la première permise en sort.
+  for (let i = 0; i < 2 * liste.length; i += 1) {
+    const tiree = liste[tirerUneVariante(memoire, liste.map((_, n) => n))];
+    if (permise(tiree)) return tiree;
+  }
+  return null;
+}
+
+// Une phrase écrite deux fois ne compte qu'une : sa place ne peut pas être
+// retirée, les enregistrements portent son rang.
+const tous = (liste) => liste.map((_, i) => i).filter((i) => liste.indexOf(liste[i]) === i);
 
 /**
  * Les variantes qu'on peut réellement dire.
@@ -1407,10 +1770,16 @@ const tous = (liste) => liste.map((_, i) => i);
  * phrase écrite mais pas encore générée laisserait le silence, et avec lui tout
  * le passage. Sans enregistrements, toutes — c'est la synthèse qui parle, et
  * elle sait tout lire.
+ *
+ * Celles de la voix choisie d'abord : la voix par défaut en a davantage, et lui
+ * emprunter une phrase sur deux ferait changer l'animateur de timbre sans cesse.
  */
 function variantesDicibles(nom, cle, liste) {
   if (!audio.enService()) return tous(liste);
-  const enregistrees = tous(liste).filter((i) => audio.existe(`emcee/${nom}/${cle}/${i}`));
+  const clip = (i) => `emcee/${nom}/${cle}/${i}`;
+  const siennes = tous(liste).filter((i) => audio.dansLaVoix(clip(i)));
+  if (siennes.length) return siennes;
+  const enregistrees = tous(liste).filter((i) => audio.existe(clip(i)));
   return enregistrees.length ? enregistrees : tous(liste);
 }
 

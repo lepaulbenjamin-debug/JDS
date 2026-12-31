@@ -2802,7 +2802,10 @@ test('toutes les banques de voix disent exactement la même chose', () => {
   // Même chose pour les annonces de « Tu vises combien ? » : renommée après ces
   // enregistrements-là, la manche y portait encore son ancien nom.
   const deTuVisesCombien = new Set(QUESTIONS.filter((q) => q.type === 'ttmc').map((q) => `question/${q.id}`));
+  // Et pour la panoplie du clasheur, enregistrée par Troy seul : les autres voix
+  // gardent leurs premières phrases, mais il leur en faut au moins une partout.
   const prete = (id) => /\/(themeNoel|themeCosmique|typeTtmc)\/0$/.test(id)
+    || /^emcee\/clasheur\/(?!manche\/)\w+\/[1-9]\d*$/.test(id)
     || deTuVisesCombien.has(id) || surDemande.has(id.split('/')[1]);
 
   const complet = inventaire().map((c) => c.id).sort();
@@ -4479,6 +4482,40 @@ test('une partie ne ressert pas deux fois la même formule d’annonce', () => {
     const dites = [];
     for (let i = 0; i < 12; i += 1) dites.push(paroleDe(persona, 'avantManche').id);
     assert.equal(new Set(dites).size, dites.length, `${persona} se répète : ${dites.join(', ')}`);
+  }
+});
+
+test('le clasheur a de quoi tenir une partie de vingt questions sans se répéter', () => {
+  const phrases = {};
+  for (const { id, texte } of inventaireDesParoles()) {
+    const [, persona, cle] = id.split('/');
+    if (persona === 'clasheur') (phrases[cle] ??= new Set()).add(texte);
+  }
+  for (const [cle, mini] of Object.entries({ plusieurs: 20, unSeul: 20, personne: 20, tous: 15, avantManche: 40 })) {
+    assert.ok(phrases[cle].size >= mini, `${cle} : ${phrases[cle].size} phrases`);
+    const dites = Array.from({ length: Math.min(mini, 20) }, () => paroleDe('clasheur', cle).texte);
+    // La couture entre deux sacs peut tomber au milieu : elle ne répète pas non plus
+    // une phrase entendue dans la dernière moitié.
+    for (let i = 1; i < dites.length; i += 1) assert.ok(!dites.slice(Math.max(0, i - 7), i).includes(dites[i]), dites[i]);
+  }
+});
+
+test('ce qui a été dit reste en mémoire après un rechargement de la page', async () => {
+  const boite = new Map();
+  const avant = globalThis.localStorage;
+  globalThis.localStorage = { getItem: (k) => boite.get(k) ?? null, setItem: (k, v) => boite.set(k, String(v)) };
+  try {
+    const page = (n) => import(`../web/quiz/js/emcee.js?page=${n}`);
+    const dites = [];
+    for (let n = 0; n < 3; n += 1) {
+      const { paroleDe: parole } = await page(n);
+      for (let i = 0; i < 8; i += 1) dites.push(parole('clasheur', 'plusieurs').texte);
+    }
+    assert.equal(new Set(dites).size, 24, 'trois parties, trois pages, aucune redite');
+    boite.set('quizroom.sacs', '{abîmé');
+    assert.ok((await page('casse')).paroleDe('clasheur', 'tous').texte);
+  } finally {
+    if (avant === undefined) delete globalThis.localStorage; else globalThis.localStorage = avant;
   }
 });
 

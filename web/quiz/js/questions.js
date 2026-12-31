@@ -5037,6 +5037,35 @@ function parFraicheur(liste, vues) {
 }
 
 /**
+ * Les anecdotes d'un quiz personnalisé ont chacune leur phrase de présentation,
+ * enregistrée : deux qui partagent la même (`phrase`) ne sortent pas ensemble si
+ * l'on peut l'éviter. À fraîcheur égale seulement, sans quoi une anecdote déjà
+ * jouée passerait devant une neuve. Les phrases les plus chargées d'abord, pour
+ * que la dernière partie n'hérite pas de tous les doubles.
+ */
+function sansLaMemePhrase(liste, vues) {
+  if (!liste.some((q) => q.phrase != null)) return liste;
+  const groupes = new Map();
+  for (const q of liste) {
+    const quand = vues?.[q.id] ?? -1;
+    if (!groupes.has(quand)) groupes.set(quand, []);
+    groupes.get(quand).push(q);
+  }
+  const sorties = new Map();
+  return [...groupes.values()].flatMap((groupe) => {
+    const reste = new Map();
+    for (const q of groupe) reste.set(q.phrase, (reste.get(q.phrase) ?? 0) + 1);
+    const places = groupe.map((q) => {
+      if (q.phrase == null) return { q, tour: 0, charge: 0 };
+      const tour = sorties.get(q.phrase) ?? 0;
+      sorties.set(q.phrase, tour + 1);
+      return { q, tour, charge: reste.get(q.phrase) };
+    });
+    return places.sort((a, b) => a.tour - b.tour || b.charge - a.charge).map(({ q }) => q);
+  });
+}
+
+/**
  * Le tirage d'une partie.
  *
  * Chaque entrée passe par son type de manche, qui sait la préparer — mélanger
@@ -5064,9 +5093,9 @@ export function tirerQuestions({
   // questions aussi neuves l'une que l'autre restent dans l'ordre du hasard.
   // Puis remélangé après la sélection : sans ça, l'ordre des manches raconterait
   // l'historique, les jamais-vues en premier et les revenantes à la fin.
-  const candidates = parFraicheur(
+  const candidates = sansLaMemePhrase(parFraicheur(
     melange(poolDe(themes, types, niveau, sources).filter((q) => !q.fil)), vues,
-  );
+  ), vues);
   const reste = melange(candidates.slice(0, Math.max(0, nombre - duFil.length)));
 
   if (!duFil.length) return reste.map(preparer);
