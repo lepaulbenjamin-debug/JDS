@@ -143,6 +143,22 @@
         <button id="cloturer" class="bouton bouton-second" type="button"></button>
       </div>
 
+      <form id="minuteur">
+        <h3>Heure de fin <small>(facultatif)</small></h3>
+        <p id="fin-prevue" class="rebours" role="timer" hidden></p>
+        <p>La récolte se fermera toute seule. Tes proches verront le temps qu’il leur reste.</p>
+        <div class="personnes" role="group" aria-label="Durées toutes prêtes">
+          <button class="idee" type="button" data-minutes="30">Dans 30 min</button>
+          <button class="idee" type="button" data-minutes="60">Dans 1 h</button>
+          <button class="idee" type="button" data-minutes="1440">Dans 24 h</button>
+        </div>
+        <div class="ligne">
+          <input id="fin" type="datetime-local" required aria-label="Date et heure de fin">
+          <button id="regler-la-fin" class="bouton bouton-second" type="submit"></button>
+        </div>
+        <button id="sans-fin" class="idee idee-autres" type="button" hidden>Enlever l’heure de fin</button>
+      </form>
+
       <p class="aide">Quand tout le monde a écrit, ferme la récolte et passe à la suite. Tu peux la rouvrir à tout moment.</p>
 
       <h3>Combien d’anecdotes sur chacun&nbsp;?</h3>

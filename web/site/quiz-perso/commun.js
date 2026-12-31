@@ -71,13 +71,48 @@ export const leJourEtLAn = (date) => new Date(date).toLocaleDateString('fr-FR', 
 
 export const leJour = (date) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
+/** « jeudi 31 décembre à 18:00 » : lu demain dans une conversation, « ce soir » serait faux. */
+export const leJourEtLHeure = (date) => new Date(date).toLocaleString('fr-FR', {
+  weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+});
+
+/** Sur la page, l'heure suffit si c'est aujourd'hui. */
+export const laFin = (date) => (new Date(date).toDateString() === new Date().toDateString()
+  ? `à ${new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : leJourEtLHeure(date));
+
+/** « 2 jours 3 h », « 2 h 05 min », puis « 4 min 09 s » dans la dernière heure. */
+export function enClair(ms) {
+  const secondes = Math.ceil(ms / 1000);
+  const [j, h, m, sec] = [secondes / 86400, (secondes / 3600) % 24, (secondes / 60) % 60, secondes % 60].map(Math.floor);
+  const deux = (n) => String(n).padStart(2, '0');
+  if (j) return `${j} jour${j > 1 ? 's' : ''}${h ? ` ${h} h` : ''}`;
+  if (h) return `${h} h ${deux(m)} min`;
+  return m ? `${m} min ${deux(sec)} s` : `${sec} s`;
+}
+
+let battement = null;
+/** Un seul compte à rebours par page. Il part de ce qu'il reste, pas de l'heure du téléphone. */
+export function decompter(cloture, montrer, finir) {
+  clearInterval(battement);
+  if (!cloture) return;
+  const terme = Date.now() + cloture.reste;
+  const tour = () => {
+    const reste = terme - Date.now();
+    if (reste > 0) { montrer(reste); return; }
+    clearInterval(battement);
+    finir();
+  };
+  battement = setInterval(tour, 1000);
+  tour();
+}
+
 const enumerer = (noms) => (noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0]);
 
 /**
  * Le message qui part avec le lien. Il doit se suffire : celui qui le reçoit ne
  * connaît ni le site ni le jeu, et un lien nu dans une conversation n'invite pas.
  */
-export function invitation(personnes, lien, nom = '') {
+export function invitation(personnes, lien, nom = '', fin = null) {
   const noms = personnes.map((p) => p.nom);
   const seule = noms.length === 1;
   const qui = noms.length <= 6 ? enumerer(noms) : 'chacun de nous';
@@ -90,6 +125,7 @@ export function invitation(personnes, lien, nom = '') {
     seule
       ? `🤫 N’en parle pas à ${qui}, c’est peut-être une surprise.`
       : '🤫 Personne d’autre que moi ne peut lire les anecdotes avant la partie : garde la surprise.',
+    ...(fin ? [`⏳ Dernier délai pour raconter : ${leJourEtLHeure(fin)}.`] : []),
     `👉 Ça prend deux minutes, sans inscription :\n${lien}`,
   ].join('\n\n');
 }

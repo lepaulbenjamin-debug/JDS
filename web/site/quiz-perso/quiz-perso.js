@@ -13,7 +13,7 @@ import {
   recitDe, onDevineQui, estPrete,
 } from '/jouer/js/perso.js';
 import {
-  appeler, carnet, dire, pendant, leJour, leJourEtLAn, enEuros, pourEquilibrer, invitation,
+  appeler, carnet, dire, pendant, leJour, leJourEtLAn, laFin, enClair, decompter, enEuros, pourEquilibrer, invitation,
 } from './commun.js';
 import { questionToutePrete } from '/anecdote/idees.js';
 import { promoEnCours } from '/promo.js';
@@ -367,6 +367,47 @@ $('#ajout').addEventListener('submit', (evenement) => {
   });
 });
 
+/* --- L'heure de fin --------------------------------------------------------- */
+
+/** Ce qu'un champ de date attend : l'heure d'ici, sans fuseau. */
+const pourLeChamp = (date) => new Date(date - new Date(date).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+function rendreLaFin() {
+  const { ouvert, cloture } = quiz;
+  $('#minuteur').hidden = !ouvert;
+  $('#fin-prevue').hidden = !cloture;
+  $('#sans-fin').hidden = !cloture;
+  $('#regler-la-fin').textContent = cloture ? 'Changer l’heure' : 'Fixer l’heure';
+  decompter(cloture, (reste) => {
+    $('#fin-prevue').textContent = `⏳ Fermeture ${laFin(cloture.fin)}, dans ${enClair(reste)}.`;
+  }, () => relever().catch(() => { /* au prochain tour */ }));
+}
+
+async function fixerLaFin(fin) {
+  quiz.cloture = (await gerer('minuter', { fin })).cloture;
+  if (!fin) $('#fin').value = '';
+  rendreLaFin();
+  rendreLesEtapes();
+}
+
+for (const bouton of document.querySelectorAll('#minuteur [data-minutes]')) {
+  // Arrondi à la minute du dessus : le champ ne connaît pas les secondes.
+  bouton.addEventListener('click', () => {
+    $('#fin').value = pourLeChamp(Math.ceil(Date.now() / 60000 + Number(bouton.dataset.minutes)) * 60000);
+  });
+}
+$('#minuteur').addEventListener('submit', (evenement) => {
+  evenement.preventDefault();
+  pendant($('#regler-la-fin'), async () => {
+    await fixerLaFin(new Date($('#fin').value).getTime());
+    dire('C’est noté. Tes proches voient le compte à rebours.');
+  });
+});
+$('#sans-fin').addEventListener('click', () => pendant($('#sans-fin'), async () => {
+  await fixerLaFin(null);
+  dire('Plus d’heure de fin : la récolte reste ouverte.');
+}));
+
 function rendreLesTotaux() {
   const { total } = quiz;
   const pretes = quiz.anecdotes.filter((a) => estPrete(a, quiz.personnes)).length;
@@ -378,6 +419,7 @@ function rendreLesTotaux() {
   $('#jouer').disabled = !pretes;
   $('#jouer').textContent = pretes ? `Jouer avec ${pretes} question${s(pretes)}` : 'Aucune question prête';
 
+  rendreLaFin();
   rendreLeTri();
   rendreLOffre();
   rendreLaVoix();
@@ -404,7 +446,7 @@ async function relever() {
  * sont pas. `suite` et `aide` disent quoi faire quand c'est leur tour.
  */
 function lesEtapes() {
-  const { total, ouvert, tri, lu, anecdotes, personnes, paye, offre } = quiz;
+  const { total, ouvert, cloture, tri, lu, anecdotes, personnes, paye, offre } = quiz;
   const aRelire = anecdotes.filter((a) => !a.tri).length;
   const pretes = anecdotes.filter((a) => estPrete(a, personnes)).length;
   const jeu = versLeJeu(quiz);
@@ -421,7 +463,8 @@ function lesEtapes() {
       // Fermer la récolte n'est pas obligatoire : qui a fait la suite en a fini ici.
       faite: total > 0 && (!ouvert || enregistree || (aDeviner && tri && !aRelire)),
       suite: total ? 'Attends que tout le monde ait écrit' : 'Envoie le lien au groupe',
-      aide: total ? 'Relance les retardataires. Quand c’est bon, ferme la récolte et passe à la suite.'
+      aide: total && cloture ? `Relance les retardataires. La récolte se fermera toute seule ${laFin(cloture.fin)}.`
+        : total ? 'Relance les retardataires. Quand c’est bon, ferme la récolte et passe à la suite.'
         : 'Chacun raconte depuis son téléphone. Les réponses arrivent ici toutes seules.',
       bouton: total ? 'Voir le compteur' : 'Voir le lien',
     },
@@ -683,7 +726,7 @@ function brancherLaGestion() {
   $('#raconter').href = lienDepot;
 
   $('#partager').addEventListener('click', async () => {
-    const message = invitation(quiz.personnes, lienDepot, quiz.nom);
+    const message = invitation(quiz.personnes, lienDepot, quiz.nom, quiz.cloture?.fin);
     if (!navigator.share) { await copier(message, 'Message et lien copiés. Colle-les dans votre conversation.'); return; }
     // Le lien est dans le texte, et non à part : « Copier », dans le menu de
     // partage d'un téléphone, peut sinon n'emporter que l'adresse.
@@ -700,6 +743,7 @@ function brancherLaGestion() {
   $('#faire-la-voix').addEventListener('click', () => pendant($('#faire-la-voix'), faireLaVoix));
   $('#cloturer').addEventListener('click', () => pendant($('#cloturer'), async () => {
     quiz.ouvert = (await gerer('ouvrir', { ouvert: !quiz.ouvert })).ouvert;
+    quiz.cloture = null;                   // l'heure de fin part avec
     rendreLesTotaux();
     dire(quiz.ouvert ? 'La récolte est rouverte.' : 'La récolte est fermée.');
   }));

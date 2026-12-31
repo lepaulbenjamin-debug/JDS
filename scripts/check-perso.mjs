@@ -90,9 +90,9 @@ test('un proche ne voit ni les anecdotes ni les secrets', async () => {
   const { id, cle, sur } = await creer();
   await reussi('deposer', { id, sur, texte: HISTOIRE });
   const vu = await reussi('voir', { id });
-  assert.deepEqual(Object.keys(vu).sort(), ['expire', 'ia', 'nom', 'organisateur', 'ouvert', 'personnes']);
+  assert.deepEqual(Object.keys(vu).sort(), ['cloture', 'expire', 'ia', 'nom', 'organisateur', 'ouvert', 'personnes']);
 
-  for (const action of ['gerer', 'preparer', 'ecarter', 'ajouter', 'enlever', 'ouvrir', 'supprimer']) {
+  for (const action of ['gerer', 'preparer', 'ecarter', 'ajouter', 'enlever', 'ouvrir', 'minuter', 'supprimer']) {
     await refuse(403, action, { id });
     await refuse(403, action, { id, cle: `${cle}x` });
     await refuse(403, action, { id, cle: { length: 3 } });
@@ -462,6 +462,50 @@ test('la récolte se ferme, se rouvre, et tout s’efface', async () => {
   await refuse(404, 'voir', { id });
   await refuse(404, 'gerer', { id, cle });
   await refuse(404, 'deposer', { id, sur, texte: HISTOIRE });
+});
+
+test('l’heure de fin : facultative, elle ferme la récolte toute seule', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const MINUTE = 60 * 1000;
+  const { id, cle, sur } = await creer();
+  const raconter = { id, sur, texte: HISTOIRE };
+  assert.equal((await reussi('voir', { id })).cloture, null);
+
+  for (const fin of [Date.now(), Date.now() - 1, 'demain', NaN, 1.5, {}, Date.now() + DUREE_JOURS * 24 * 60 * MINUTE]) {
+    await refuse(400, 'minuter', { id, cle, fin });
+  }
+  const fin = Date.now() + 30 * MINUTE;
+  assert.deepEqual((await reussi('minuter', { id, cle, fin })).cloture, { fin, reste: 30 * MINUTE });
+  t.mock.timers.tick(29 * MINUTE);
+  assert.deepEqual((await reussi('voir', { id })).cloture, { fin, reste: MINUTE });
+  await reussi('deposer', raconter);
+
+  // Repoussée, puis passée : fermée pour tous, sans que personne n'ait rien touché.
+  await reussi('minuter', { id, cle, fin: fin + 10 * MINUTE });
+  t.mock.timers.tick(2 * MINUTE);
+  await reussi('deposer', raconter);
+  t.mock.timers.tick(9 * MINUTE);
+  await refuse(409, 'deposer', raconter);
+  for (const vu of [await reussi('voir', { id }), await reussi('gerer', { id, cle })]) {
+    assert.equal(vu.ouvert, false);
+    assert.equal(vu.cloture, null);
+  }
+  assert.equal((await reussi('gerer', { id, cle })).total, 2);
+  await refuse(409, 'minuter', { id, cle, fin: Date.now() + MINUTE });
+
+  // Rouverte, elle ne se referme pas aussitôt. L'heure s'enlève aussi.
+  await reussi('ouvrir', { id, cle, ouvert: true });
+  await reussi('deposer', raconter);
+  await reussi('minuter', { id, cle, fin: Date.now() + MINUTE });
+  assert.equal((await reussi('minuter', { id, cle, fin: null })).cloture, null);
+  t.mock.timers.tick(2 * MINUTE);
+  await reussi('deposer', raconter);
+
+  const { enClair, invitation } = await import('../web/site/quiz-perso/commun.js');
+  assert.deepEqual([51 * 60, 24 * 60, 125, 59.99, 4.15, 0.15].map((m) => enClair(Math.round(m * MINUTE))),
+    ['2 jours 3 h', '1 jour', '2 h 05 min', '1 h 00 min', '4 min 09 s', '9 s']);
+  assert.match(invitation([{ nom: 'Léa' }], 'x', '', new Date(2026, 11, 31, 18).getTime()), /délai pour raconter : jeudi 31 décembre à 18:00\./);
+  assert.doesNotMatch(invitation([{ nom: 'Léa' }], 'x'), /délai/);
 });
 
 test('les textes sont bornés et nettoyés, jamais coupés en silence', async () => {

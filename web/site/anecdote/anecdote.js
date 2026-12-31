@@ -5,7 +5,7 @@
 
 import { $, el, clear } from '/jouer/js/ui.js';
 import {
-  appeler, carnet, dire, pendant, leJour, pourEquilibrer,
+  appeler, carnet, dire, pendant, leJour, laFin, enClair, decompter, pourEquilibrer,
 } from '/quiz-perso/commun.js';
 import { creerLaDictee } from './dictee.js';
 import { pioche, mettreEnForme } from './idees.js';
@@ -79,8 +79,25 @@ function rendreLaForme() {
 
 async function relever() {
   quiz = await appeler('voir', { id });
-  if (quiz.ouvert) rendreLesPersonnes();
-  else fermer(`La récolte est terminée. ${quiz.organisateur} prépare le quiz !`);
+  if (!quiz.ouvert) { terminer(); return; }
+  rendreLesPersonnes();
+  rendreLeRebours();
+}
+
+/** Ce qu'il reste pour raconter, si l'organisateur a mis une heure de fin. */
+function rendreLeRebours() {
+  const { cloture } = quiz;
+  $('#rebours').hidden = !cloture;
+  decompter(cloture, (reste) => {
+    $('#rebours').textContent = `⏳ Fin ${laFin(cloture.fin)}, dans ${enClair(reste)}`;
+    $('#rebours').classList.toggle('bientot', reste < 60 * 60 * 1000);
+    $('#rebours').classList.toggle('presse', reste < 5 * 60 * 1000);
+  }, () => relever().catch(terminer));     // l'heure a pu être repoussée entre-temps
+}
+
+function terminer() {
+  quiz.ouvert = false;
+  fermer(`La récolte est terminée. ${quiz.organisateur} prépare le quiz !`);
 }
 
 function rendreLesMiennes() {
@@ -110,8 +127,11 @@ function rendreLesMiennes() {
 
 function fermer(texte) {
   dictee?.couper();
+  decompter(null);
+  $('#rebours').hidden = true;
+  const perdu = !$('#depot').hidden && $('#texte').value.trim();
   $('#depot').hidden = true;
-  $('#chapo').textContent = texte;
+  $('#chapo').textContent = perdu ? `${texte} Ce que tu écrivais n’a pas été envoyé.` : texte;
 }
 
 /** L'organisateur raconte aussi : son appareil a noté sa clé, on le ramène chez lui. */
@@ -142,7 +162,7 @@ async function demarrer() {
   $('#regles').hidden = false;
   rendreLesMiennes();
   if (!quiz.ouvert) {
-    fermer(`La récolte est terminée. ${organisateur} prépare le quiz !`);
+    terminer();
     return;
   }
   $('#chapo').textContent = vedette
@@ -152,6 +172,7 @@ async function demarrer() {
   rendreLesIdees();
   rendreLaForme();
   $('#depot').hidden = false;
+  rendreLeRebours();
   // Le compteur bouge pendant qu'on écrit : les autres racontent aussi.
   setInterval(() => { if (!document.hidden && quiz.ouvert) relever().catch(() => {}); }, RELEVE_MS);
 }
@@ -221,7 +242,7 @@ $('#depot').addEventListener('submit', (evenement) => {
         envois.ajouter({ id, numero, retrait, texte, sur: nom, expire: quiz.expire });
       }
     } catch (erreur) {
-      if (erreur.status === 409) fermer(erreur.message);
+      if (erreur.status === 409) { quiz.ouvert = false; fermer(erreur.message); }
       throw erreur;
     }
     $('#texte').value = '';
