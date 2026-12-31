@@ -412,6 +412,7 @@ function rendreLesTotaux() {
   const { total } = quiz;
   const pretes = quiz.anecdotes.filter((a) => estPrete(a, quiz.personnes)).length;
   $('#etat').textContent = `${total} anecdote${s(total)}, ${pretes} question${s(pretes)} prête${s(pretes)}. Tout s’efface du site le ${(quiz.paye ? leJourEtLAn : leJour)(quiz.expire)}.`;
+  if (quiz.places === 0 && quiz.ouvert) $('#etat').textContent += ' Le quiz est plein : retire des doublons pour libérer des places.';
   $('#vide').hidden = total > 0;
   $('#avec-ia').hidden = !quiz.ia;
   $('#raconter').hidden = !quiz.ouvert;
@@ -576,7 +577,7 @@ function ligneADecider([avis, titre, aide]) {
   }) : [];
   return el('div', { class: 'fiche' }, [
     el('p', { class: 'recit', text: titre(siennes.length) }),
-    el('p', { class: 'auteur', text: hors ? 'Hors du jeu.' : aide }),
+    el('p', { class: 'auteur', text: hors ? `Hors du jeu : ${siennes.length > 1 ? 'leurs places sont libérées' : 'sa place est libérée'}.` : aide }),
     ...textes,
     el('div', { class: 'actions' }, [changer, voir]),
   ]);

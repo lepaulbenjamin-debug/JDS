@@ -692,6 +692,21 @@ test('l’IA relit à la place de l’organisateur : elle corrige, il décide', 
   assert.equal(versLeJeu(await reussi('gerer', { id, cle })).questions.length, 5);
   await refuse(404, 'mettreDeCote', { id, cle, numeros: ['inconnu'], hors: true });
 
+  // Quiz plein : ce qu'on retire du jeu rend sa place, et ne revient que s'il en reste.
+  const libres = (await reussi('gerer', { id, cle })).places;
+  assert.equal(libres, ANECDOTES_MAX - 5);
+  const remplir = (i) => reussi('deposer', { id, sur: lea.id, texte: HISTOIRE }, `7.7.7.${i % 4}`);
+  const ajoutees = [];
+  for (let i = 0; i < libres; i += 1) ajoutees.push(await remplir(i));
+  await refuse(409, 'deposer', { id, sur: lea.id, texte: HISTOIRE }, '7.7.8.1');
+  await reussi('mettreDeCote', { id, cle, numeros: [envois.dur.numero], hors: true });
+  assert.equal((await reussi('gerer', { id, cle })).places, 1);
+  ajoutees.push(await remplir(0));
+  await refuse(409, 'deposer', { id, sur: lea.id, texte: HISTOIRE }, '7.7.8.1');
+  await refuse(409, 'mettreDeCote', { id, cle, numeros: [envois.dur.numero], hors: false });
+  for (const a of ajoutees) await reussi('retirer', { id, ...a });
+  await reussi('mettreDeCote', { id, cle, numeros: [envois.dur.numero], hors: false });
+
   // Tout est relu : plus d'appel payant. Une nouvelle arrive : elle seule part.
   const avant = recues.length;
   assert.deepEqual(await reussi('trier', { id, cle }), { relues: 0, reste: 0 });

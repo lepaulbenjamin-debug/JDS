@@ -339,6 +339,9 @@ body::before {
   font-size: 15px; font-weight: 700;
 }
 .pastille-douce { background: var(--prune); color: #fff; }
+.jeu-pause { margin: 14px 0; padding: 12px 16px; border-radius: 16px; background: var(--jaune); color: var(--prune); font-weight: 700; text-align: center; }
+.deux-boutons { display: flex; gap: 12px; }
+.deux-boutons > .btn { flex: 1; }
 
 .chrono {
   position: relative;

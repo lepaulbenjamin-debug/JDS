@@ -194,7 +194,9 @@ if (/\/jouer$/.test(location.pathname)) location.replace(location.pathname + '/'
     <div class="jeu-entete">
       <span id="jeu-manche" class="pastille"></span>
       <span id="jeu-theme" class="pastille pastille-douce"></span>
+      <button id="btn-pause-haut" class="btn btn-ghost btn-petit" type="button" aria-label="Mettre la partie en pause" hidden>⏸</button>
     </div>
+    <p id="jeu-pause" class="jeu-pause" role="status" hidden></p>
 
     <div id="jeu-chrono" class="chrono"><div id="chrono-jauge" class="chrono-jauge"></div></div>
 
@@ -222,7 +224,11 @@ if (/\/jouer$/.test(location.pathname)) location.replace(location.pathname + '/'
     <!-- Collé en bas de l'écran : on passe une explication quand on en a assez
          lu, donc sans avoir à retrouver un bouton au bout du classement. -->
     <div id="zone-passer" class="sticky-actions" hidden>
-      <button id="btn-passer" class="btn btn-block" type="button">Passer →</button>
+      <div class="deux-boutons">
+        <button id="btn-pause" class="btn" type="button">⏸ Pause</button>
+        <button id="btn-passer" class="btn" type="button">Passer →</button>
+        <button id="btn-reprendre" class="btn btn-primary" type="button" hidden>▶ Reprendre</button>
+      </div>
     </div>
   </section>
 

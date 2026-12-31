@@ -306,6 +306,7 @@ function rendreJeu() {
     ? `${etat.total} manches`
     : etat.finale ? 'Dernière manche — points doublés'
       : `Manche ${etat.manche} / ${etat.total}`;
+  if (etat.pause && ['pause', 'revelation'].includes(etat.phase)) $('#tv-manche').textContent += ' · ⏸ Pause';
   $('#tv-theme').textContent = question ? (typeDeManche(question.type).nom ?? '') : '';
   $('#tv-theme').hidden = !question;
 
@@ -314,6 +315,7 @@ function rendreJeu() {
   const leDJ = etat.dj?.name ?? 'Le DJ';
   $('#tv-annonce').textContent = etat.phase === 'vote'
     ? 'À la table de trancher — regardez vos téléphones.'
+    : etat.phase === 'pause' ? '⏸ Pause. On reprend dans un instant.'
     : etat.phase === 'verdict' ? `🎧 ${leDJ} vérifie les réponses…`
     : revele ? (etat.resultat?.commentaireDit || etat.resultat?.commentaire || '')
       // Pendant la lecture et la fenêtre des jokers, l'écran dit ce qui se

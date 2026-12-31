@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 
 import {
   DUREE_GRACE_MS,
-  resoudreManche, pointsDeRapidite, creerRegie, JOKERS, DUREE_JOKERS_MS, DUREE_SURSIS_MS,
+  resoudreManche, pointsDeRapidite, creerRegie, JOKERS, DUREE_JOKERS_MS, DUREE_JOKERS_MAX_MS, DUREE_SURSIS_MS,
   PLAFOND_REVELATION_MS, budgetDIntro, MARGE_AVANT_ENONCE_MS,
 } from '../web/quiz/js/engine.js';
 import {
@@ -857,7 +857,8 @@ test('la fenêtre de jokers précède la question', () => {
     regie.avancer(horloge, JOUEURS);
   }
   const vue = regie.etatPublic(JOUEURS);
-  assert.equal(vue.startAt - horloge, DUREE_JOKERS_MS);
+  // Sept secondes, et jusqu'à dix quand l'animateur a plus long à dire.
+  assert.ok(vue.startAt - horloge >= DUREE_JOKERS_MS && vue.startAt - horloge <= DUREE_JOKERS_MAX_MS);
   // L'énoncé se lit entre le top et l'ouverture des réponses ; le chrono, lui,
   // ne compte qu'à partir de cette ouverture.
   assert.ok(vue.reponsesAt > vue.startAt, 'aucun temps laissé pour lire l’énoncé');
@@ -882,9 +883,62 @@ test('le TTMC laisse plus de temps avant la question que les autres types', () =
   };
 
   const surTtmc = fenetre(carteTtmc());
-  assert.equal(fenetre(QUESTION), DUREE_JOKERS_MS);
+  assert.ok(fenetre(QUESTION) >= DUREE_JOKERS_MS && fenetre(QUESTION) <= DUREE_JOKERS_MAX_MS);
   assert.ok(surTtmc >= DUREE_JOKERS_MS + 5000,
     `fenêtre TTMC de ${surTtmc} ms, trop courte pour choisir un niveau`);
+});
+
+test('la pause : tout de suite avant la question, après la réponse sinon', () => {
+  const regie = creerRegie({ questions: troisQuestions(), dureeMs: DUREE });
+  let horloge = 0;
+  const jusqua = (phase) => {
+    for (let i = 0; regie.phase !== phase; i += 1) {
+      assert.ok(i < 5000, `jamais arrivé à ${phase}`);
+      horloge += 100;
+      regie.avancer(horloge, JOUEURS);
+    }
+  };
+  const attendre = (ms) => { horloge += ms; return regie.avancer(horloge, JOUEURS); };
+  const vue = () => regie.etatPublic(JOUEURS);
+  assert.equal(regie.pause(horloge), false, 'rien à suspendre au salon');
+  regie.lancer(0, JOUEURS);
+
+  // Avant la question : arrêt net, énoncé caché, et la fenêtre repart entière.
+  jusqua('manche');
+  assert.equal(regie.pause(horloge), true);
+  assert.equal(regie.pause(horloge), false);
+  assert.equal(vue().phase, 'pause');
+  assert.equal(vue().question, null, 'l’énoncé part pendant la pause');
+  assert.equal(attendre(3600_000), false);
+  assert.equal(regie.reprendre(horloge), true);
+  assert.equal(regie.reprendre(horloge), false);
+  assert.equal(vue().phase, 'manche');
+  assert.equal(vue().manche, 1);
+  assert.equal(vue().startAt - horloge, DUREE_JOKERS_MS);
+  assert.equal(vue().deadline - vue().reponsesAt, DUREE);
+
+  // Pendant la question : on la finit au même chrono, puis on s'arrête.
+  horloge = vue().reponsesAt + 100;
+  const fin = vue().deadline;
+  assert.equal(regie.pause(horloge), true);
+  assert.equal(vue().phase, 'manche');
+  assert.equal(vue().pause, true);
+  assert.equal(vue().deadline, fin);
+  jusqua('revelation');
+  assert.equal(regie.passer(horloge), false);
+  assert.equal(attendre(3600_000), false);
+  assert.equal(regie.phase, 'revelation');
+  regie.reprendre(horloge);
+  assert.equal(attendre(100), true);
+  assert.equal(vue().manche, 2);
+
+  // Demandée puis annulée, elle ne laisse rien derrière elle.
+  horloge = vue().reponsesAt + 100;
+  regie.pause(horloge);
+  regie.reprendre(horloge);
+  jusqua('revelation');
+  jusqua('manche');
+  assert.equal(vue().manche, 3);
 });
 
 test('passer coupe la révélation, et rien d’autre', () => {
@@ -4384,7 +4438,8 @@ test('une annonce tient toujours dans la fenêtre des jokers', async () => {
   // annonces qui débordent.
   assert.ok(BLANC_ENTRE_CLIPS_MS >= 1400, `blanc de ${BLANC_ENTRE_CLIPS_MS} ms, mesuré à 1400`);
 
-  const budget = DUREE_JOKERS_MS - MARGE_AVANT_ENONCE_MS;
+  const budget = DUREE_JOKERS_MAX_MS - MARGE_AVANT_ENONCE_MS;
+  const budgetFormule = DUREE_JOKERS_MS - MARGE_AVANT_ENONCE_MS;
   const contextes = [null, ...TYPES.map((t) => cleDuType(t.id)), ...THEMES.map((t) => cleDuTheme(t.id)), ...SITUATIONS];
   try {
     for (const { id: persona } of PERSONAS) {
@@ -4393,7 +4448,7 @@ test('une annonce tient toujours dans la fenêtre des jokers', async () => {
       for (const cle of ['avantManche', 'derniereManche']) {
         for (const contexte of contextes) {
           for (let essai = 0; essai < 30; essai += 1) {
-            const dite = annonceDeManche(persona, cle, 20, contexte ? [contexte] : [], budget);
+            const dite = annonceDeManche(persona, cle, 20, contexte ? [contexte] : [], budget, budgetFormule);
             const textes = new Map(inventaireDesParoles().map((c) => [c.id, c.texte]));
             const duree = dureeDeLAnnonce(dite.clips, dite.clips.map((id) => textes.get(id)));
             assert.ok(duree <= budget,

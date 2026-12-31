@@ -38,10 +38,12 @@ export { JOKERS, jokersPossibles } from './jokers.js';
 // l'énoncé. Un joker choisi la question sous les yeux n'est plus un pari, c'est
 // une évidence — « je connais celle-là, je double ».
 //
-// Dix secondes et non six : il faut lire cinq intitulés qu'on ne connaît pas
-// encore par cœur, se rappeler qui mène au classement, et décider. Six
-// secondes suffisaient à taper sur un bouton, pas à choisir lequel.
-export const DUREE_JOKERS_MS = 10000;
+// Sept secondes : à dix, la table attendait entre deux questions. Six, essayées
+// au début, laissaient à peine le temps de choisir son joker.
+export const DUREE_JOKERS_MS = 7000;
+// Une annonce qui a quelque chose à dire, une pique ou un thème, peut dépasser :
+// la question attend alors que l'animateur ait fini, sans aller au-delà.
+export const DUREE_JOKERS_MAX_MS = 10000;
 // Le sursis avant de clore une manche où tout le monde a répondu. C'est le
 // temps laissé au dernier pour se raviser — et à celui qui a répondu trop vite
 // pour rattraper son tap. Court : passé quelques secondes, la table attend.
@@ -470,9 +472,9 @@ export function creerRegie({
    */
   function poserLAnnonce(cle, {
     numero = 0, variables = {}, cleTexte = cle, complementaire = false, contextes = [],
-    budgetMs = Infinity,
+    budgetMs = Infinity, budgetFormuleMs = budgetMs,
   } = {}) {
-    const dite = annonceDeManche(persona, cle, numero, contextes, budgetMs);
+    const dite = annonceDeManche(persona, cle, numero, contextes, budgetMs, budgetFormuleMs);
     if (dite.contexte?.startsWith('theme')) themesAnnonces.add(dite.contexte);
     if (dite.contexte?.startsWith('retard/')) piquesDites.push({ id: dite.contexte, numero });
     if (SITUATIONS.includes(dite.contexte)) situationsDites.set(dite.contexte, numero);
@@ -490,6 +492,7 @@ export function creerRegie({
     // annonce sans relief à chaque manche.
     etat.annonce = [repliqueDe(persona, cleTexte, variables), dite.texteDuContexte]
       .filter(Boolean).join(' ');
+    return dite.dureeMs;
   }
 
   /**
@@ -588,6 +591,7 @@ export function creerRegie({
 
   const etat = {
     phase: 'lobby',
+    pause: false,        // demandée ou en cours : voir `pause`
     manche: 0,
     total,
     themes,
@@ -681,6 +685,16 @@ export function creerRegie({
     return true;
   }
 
+  const fenetreAvantQuestion = () => typeDeManche(etat.question.type).avantQuestionMs ?? DUREE_JOKERS_MS;
+
+  /** Le top de la question, et les heures qui en découlent. */
+  function partirA(top) {
+    etat.startAt = top;
+    etat.reponsesAt = top + tempsDeLecture(etat.question);
+    etat.deadline = etat.reponsesAt + tempsDeReponse(etat.question);
+    etat.finPhase = etat.deadline;
+  }
+
   function prepareManche(numero, now, joueurs) {
     etat.manche = numero;
     etat.question = questions[numero - 1];
@@ -690,24 +704,23 @@ export function creerRegie({
     etat.phase = 'manche';
     // La fenêtre d'avant-question appartient au type : le TTMC y fait annoncer
     // un niveau, ce qui demande plus que le temps de sortir un joker.
-    const fenetre = typeDeManche(etat.question.type).avantQuestionMs ?? DUREE_JOKERS_MS;
-    // Au top manuel, l'heure de départ n'est pas connue : on la pose très loin,
-    // et c'est `topDepart` qui la ramènera à l'instant où le DJ appuie. Une
-    // date lointaine plutôt que rien : tout le reste du jeu — jokers ouverts,
-    // réponses fermées — se déduit déjà de « on est avant le départ ».
-    etat.attenteDJ = Boolean(typeDeManche(etat.question.type).departManuel);
-    etat.startAt = now + (etat.attenteDJ ? ATTENTE_DJ_MS : fenetre);
-    etat.reponsesAt = etat.startAt + tempsDeLecture(etat.question);
-    etat.deadline = etat.reponsesAt + tempsDeReponse(etat.question);
-    etat.finPhase = etat.deadline;
-    poserLAnnonce(numero === total ? 'derniereManche' : 'avantManche', {
+    const fenetre = fenetreAvantQuestion();
+    const dureeAnnonce = poserLAnnonce(numero === total ? 'derniereManche' : 'avantManche', {
       numero,
       variables: { manche: numero, total },
       contextes: contextesDeLaManche(numero, joueurs),
       // La fenêtre d'avant-question, moins une marge : l'annonce doit être
       // finie quand l'énoncé démarre, pas en même temps.
-      budgetMs: fenetre - MARGE_AVANT_ENONCE_MS,
+      budgetMs: Math.max(fenetre, DUREE_JOKERS_MAX_MS) - MARGE_AVANT_ENONCE_MS,
+      budgetFormuleMs: fenetre - MARGE_AVANT_ENONCE_MS,
     });
+    // Au top manuel, l'heure de départ n'est pas connue : on la pose très loin,
+    // et c'est `topDepart` qui la ramènera à l'instant où le DJ appuie. Une
+    // date lointaine plutôt que rien : tout le reste du jeu — jokers ouverts,
+    // réponses fermées — se déduit déjà de « on est avant le départ ».
+    etat.attenteDJ = Boolean(typeDeManche(etat.question.type).departManuel);
+    partirA(now + (etat.attenteDJ ? ATTENTE_DJ_MS
+      : Math.max(fenetre, Math.min(DUREE_JOKERS_MAX_MS, Math.ceil((dureeAnnonce + MARGE_AVANT_ENONCE_MS) / 100) * 100))));
   }
 
   /**
@@ -964,8 +977,34 @@ export function creerRegie({
      * phase ramènerait un écran que la table a déjà quitté des yeux.
      */
     passer(now) {
-      if (etat.phase !== 'revelation' || etat.finPhase <= now) return false;
+      if (etat.phase !== 'revelation' || etat.pause || etat.finPhase <= now) return false;
       etat.finPhase = now;
+      return true;
+    },
+
+    /**
+     * Suspendre la partie, jusqu'à `reprendre`.
+     *
+     * Avant la question, tout s'arrête et elle reste cachée. Une fois la
+     * question lancée, on la finit : la geler à l'écran donnerait tout le temps
+     * d'y réfléchir. La pause tombe alors sur la réponse.
+     */
+    pause(now) {
+      if (etat.pause || !['manche', 'vote', 'verdict', 'revelation'].includes(etat.phase)) return false;
+      etat.pause = true;
+      if (etat.phase === 'manche' && !etat.attenteDJ && now < etat.startAt) etat.phase = 'pause';
+      return true;
+    },
+
+    /** Reprendre, ou renoncer à une pause qui n'a pas encore commencé. */
+    reprendre(now) {
+      if (!etat.pause) return false;
+      etat.pause = false;
+      // La fenêtre repart entière : le temps de se remettre dans le jeu.
+      if (etat.phase === 'pause') {
+        etat.phase = 'manche';
+        partirA(now + fenetreAvantQuestion());
+      }
       return true;
     },
 
@@ -978,10 +1017,7 @@ export function creerRegie({
     topDepart(now) {
       if (etat.phase !== 'manche' || !etat.attenteDJ) return false;
       etat.attenteDJ = false;
-      etat.startAt = now;
-      etat.reponsesAt = now + tempsDeLecture(etat.question);
-      etat.deadline = etat.reponsesAt + tempsDeReponse(etat.question);
-      etat.finPhase = etat.deadline;
+      partirA(now);
       return true;
     },
 
@@ -1118,7 +1154,7 @@ export function creerRegie({
 
     /** Fait avancer l'horloge. Renvoie `true` si l'état publié doit changer. */
     avancer(now, tous) {
-      if (etat.phase === 'lobby' || etat.phase === 'podium') return false;
+      if (['lobby', 'podium', 'pause'].includes(etat.phase)) return false;
       const joueurs = enJeu(tous);
 
       if (etat.phase === 'intro') {
@@ -1175,7 +1211,7 @@ export function creerRegie({
         return false;
       }
 
-      if (etat.phase === 'revelation' && now >= etat.finPhase) {
+      if (etat.phase === 'revelation' && !etat.pause && now >= etat.finPhase) {
         if (etat.manche < total) {
           prepareManche(etat.manche + 1, now, joueurs);
         } else {
@@ -1205,7 +1241,8 @@ export function creerRegie({
       const joueurs = enJeu(tous);
       const revele = etat.phase === 'revelation';
       const type = etat.question && typeDeManche(etat.question.type);
-      const question = etat.question && {
+      // En pause, l'énoncé ne part pas : personne ne doit pouvoir y réfléchir.
+      const question = etat.phase !== 'pause' && etat.question && {
         id: etat.question.id,
         type: type.id,
         theme: etat.question.theme,
@@ -1223,6 +1260,7 @@ export function creerRegie({
 
       return {
         phase: etat.phase,
+        pause: etat.pause,
         manche: etat.manche,
         total,
         // Quiz perso : la liste où l'arrivant se choisit, au lieu de taper son prénom.
@@ -1245,7 +1283,7 @@ export function creerRegie({
         dj: dj ? { id: dj, name: (tous ?? []).find((j) => j.id === dj)?.name ?? 'DJ' } : null,
         attenteDJ: etat.phase === 'manche' && Boolean(etat.attenteDJ),
         finale: etat.manche === total,
-        question,
+        question: question || null,
         // `annonceDite` est le mot pour mot des clips — c'est lui qui s'affiche
         // quand ils sont là. `annonce` est la version écrite, qui porte les
         // prénoms et les points : le repli de la synthèse, et le texte du

@@ -1188,7 +1188,7 @@ const numeroDeManche = (persona, n) => ({
  * `contexte` rend aussi, à part, ce qui a été retenu : la régie s'en sert pour
  * ne pas annoncer deux fois le même thème dans la soirée.
  */
-export function annonceDeManche(persona, cle, numero, contextes = [], budgetMs = Infinity) {
+export function annonceDeManche(persona, cle, numero, contextes = [], budgetMs = Infinity, budgetFormuleMs = budgetMs) {
   const nom = DIT[persona] ? persona : 'classique';
   const clips = [];
   const morceaux = [];
@@ -1208,7 +1208,8 @@ export function annonceDeManche(persona, cle, numero, contextes = [], budgetMs =
   // une annonce trop longue se fait couper par sa propre question. Le contexte
   // passe avant la formule — il dit quelque chose, elle meuble. S'il ne tient
   // pas, on essaie le suivant : un thème court vaut mieux que rien.
-  const tient = (dit) => dureeDeLAnnonce([...clips, dit.id], [...morceaux, dit.texte]) <= budgetMs;
+  // La formule a son propre budget : on n'allonge pas l'attente pour meubler.
+  const tient = (dit, budget = budgetMs) => dureeDeLAnnonce([...clips, dit.id], [...morceaux, dit.texte]) <= budget;
   let contexte = null;
   let ditDuContexte = null;
   for (const candidat of contextes) {
@@ -1227,9 +1228,9 @@ export function annonceDeManche(persona, cle, numero, contextes = [], budgetMs =
 
   if (cle === 'avantManche') {
     const formule = paroleDe(persona, 'avantManche');
-    if (formule && tient(formule)) ajouter(formule);
+    if (formule && tient(formule, budgetFormuleMs)) ajouter(formule);
   }
-  return { clips, texte: morceaux.join(' '), contexte, texteDuContexte: ditDuContexte?.texte ?? '' };
+  return { clips, texte: morceaux.join(' '), dureeMs: dureeDeLAnnonce(clips, morceaux), contexte, texteDuContexte: ditDuContexte?.texte ?? '' };
 }
 
 /**

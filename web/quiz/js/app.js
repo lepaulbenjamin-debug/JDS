@@ -173,6 +173,7 @@ const ECRAN_DE_PHASE = {
   lobby: 'lobby',
   intro: 'jeu',
   manche: 'jeu',
+  pause: 'jeu',
   vote: 'jeu',
   verdict: 'jeu',
   revelation: 'jeu',
@@ -346,7 +347,8 @@ function appliquer(nouvel) {
     }
 
     // Nouvelle manche : l'écho local d'une réponse précédente n'a plus cours.
-    if (etat.phase === 'manche') {
+    // Au retour d'une pause c'est la même, et le joker déjà sorti tient toujours.
+    if (etat.phase === 'manche' && !(phaseAvant === 'pause' && mancheAvant === etat.manche)) {
       monChoix = null;
       jokerArme = null;
       cibleVisee = null;
@@ -414,6 +416,10 @@ function parler() {
   // moment où la table s'apprête à juger une réponse.
   // Le verdict non plus : c'est le DJ qui délibère, en silence.
   if (etat.phase === 'vote' || etat.phase === 'verdict') return;
+  if (etat.phase === 'pause') {
+    voix.taire();
+    return;
+  }
   const clips = [];
   const repli = [];
   const qid = etat.question?.id;
@@ -568,7 +574,7 @@ function rendreJeu() {
   // Hors du garde ci-dessous, et volontairement : la banque de clips arrive de
   // façon asynchrone, donc la phrase à afficher peut changer après le premier
   // rendu. Une affectation de texte par battement ne coûte rien.
-  if (etat.phase !== 'revelation') $('#jeu-annonce').textContent = annonceAffichee();
+  if (etat.phase !== 'revelation') $('#jeu-annonce').textContent = etat.phase === 'pause' ? '' : annonceAffichee();
 
   if (cle !== cleRendue) {
     cleRendue = cle;
@@ -608,7 +614,29 @@ function rendreJeu() {
   // c'est elle qui parle. Sur un pupitre, il ne pourrait qu'avancer un écran
   // sans avancer la partie — et couper l'explication des autres depuis sa
   // poche n'est de toute façon pas un pouvoir à donner à tout le monde.
-  $('#zone-passer').hidden = !(estRegie() && etat.phase === 'revelation');
+  rendreLaPause();
+}
+
+/**
+ * La pause, que seule la régie commande. Pendant une question elle attend la
+ * réponse (voir le moteur) : le bouton du haut permet alors d'y renoncer.
+ */
+function rendreLaPause() {
+  const arretee = Boolean(etat.pause) && ['pause', 'revelation'].includes(etat.phase);
+  const regieIci = estRegie();
+  $('#jeu-pause').hidden = !etat.pause;
+  $('#jeu-pause').textContent = !arretee ? '⏸ Pause juste après cette question.'
+    : regieIci ? '⏸ Pause. Touche « Reprendre » quand vous êtes prêts.'
+      : '⏸ Pause. La partie reprend au signal de l’organisateur.';
+  $('#btn-pause-haut').hidden = !regieIci || !['manche', 'vote', 'verdict'].includes(etat.phase);
+  // Court : la ligne porte déjà la manche et le thème, sur un téléphone.
+  $('#btn-pause-haut').textContent = etat.pause ? 'Annuler' : '⏸';
+  $('#btn-pause-haut').setAttribute('aria-label', etat.pause ? 'Annuler la pause' : 'Mettre la partie en pause');
+
+  $('#zone-passer').hidden = !regieIci || !['pause', 'revelation'].includes(etat.phase);
+  $('#btn-reprendre').hidden = !arretee;
+  $('#btn-pause').hidden = arretee;
+  $('#btn-passer').hidden = arretee;
 }
 
 /**
@@ -708,11 +736,15 @@ function rendreJokers() {
   $('#jeu-jokers').hidden = false;
   // Une partie peut se jouer sans jokers, ou avec seulement quelques-uns : la
   // section disparaît alors au lieu d'afficher une rangée de boutons morts.
-  const actifs = etat.jokersActifs ?? JOKERS.map((j) => j.id);
+  const actifs = etat.phase === 'pause' ? [] : etat.jokersActifs ?? JOKERS.map((j) => j.id);
   $('#titre-jokers').hidden = !actifs.length;
   $('#joker-note').hidden = !actifs.length;
   hote.hidden = !actifs.length;
-  if (!actifs.length) return;
+  if (!actifs.length) {
+    $('#joker-legende').hidden = true;
+    $('#joker-cible').hidden = true;
+    return;
+  }
 
   const restants = etat.jokers?.[moi.id] ?? [];
   // Uniquement pendant la fenêtre d'avant-question, puis verrouillé : on parie
@@ -2634,6 +2666,16 @@ function brancher() {
     // terminée et enchaîne par le chemin ordinaire. Forcer la main ici
     // dédoublerait la publication en cours.
   });
+
+  const suspendre = () => {
+    if (!regie) return;
+    const maintenant = net.serverNow();
+    if (etat?.pause ? regie.reprendre(maintenant) : regie.pause(maintenant)) {
+      aPublier = regie.etatPublic(joueurs);
+      appliquer(aPublier);
+    }
+  };
+  for (const id of ['#btn-pause-haut', '#btn-pause', '#btn-reprendre']) $(id).addEventListener('click', suspendre);
 
   $('#btn-rejouer').addEventListener('click', () => {
     const encoreSeul = estSolo();

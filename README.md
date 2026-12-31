@@ -75,7 +75,7 @@ tout le monde joue.
   **Seul l'appareil qui tient la régie parle** : sinon toute la table récite la
   même phrase en canon. Le bouton 🔊 l'active ou la coupe sur chaque appareil.
 - **Des jokers pour renverser la table.** Un usage chacun par partie, et une
-  seule fenêtre pour les jouer : les six secondes qui précèdent la question,
+  seule fenêtre pour les jouer : les sept secondes qui précèdent la question,
   **avant d'avoir vu l'énoncé**. Passé le top, la barre se verrouille — un
   joker choisi la question sous les yeux ne serait plus un pari mais une
   évidence. Au menu : **quitte ou double**, **vol** (prendre la moitié de ce
